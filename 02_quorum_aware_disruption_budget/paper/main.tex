@@ -33,6 +33,11 @@
 \definecolor{navyblue}{RGB}{0,0,128}
 \hypersetup{colorlinks=true,allcolors=navyblue}
 
+% The WileyNJDv5 class sets secnumdepth=5, which numbers run-in \paragraph lead-ins
+% (yielding refs like "Section 2.4.0.7"). We use \paragraph only as unnumbered bold
+% lead-ins, so restrict numbering to \section/\subsection.
+\setcounter{secnumdepth}{2}
+
 \graphicspath{{figures/}{../figures/}{../../diagrams/mechanisms/}}
 
 \lstdefinelanguage{Elixir}{
@@ -97,7 +102,8 @@ Container orchestrators and clustered application runtimes both provide fault to
 granularities. Stateful cloud-native systems increasingly run both at once. A typical setup is a
 Kubernetes (a system that automates deploying and managing containers) Deployment of pods (a pod is the
 smallest deployable unit, one or more containers run together). Each pod hosts a node of an Erlang/BEAM
-cluster (BEAM is the virtual machine that runs Erlang and Elixir programs). Such a cluster holds
+cluster (BEAM, Bogdan/Bj\"orn's Erlang Abstract Machine, is the virtual machine that runs Erlang and
+Elixir programs). Such a cluster holds
 distributed state and relies on a \emph{quorum} (a minimum number of live members, usually a majority)
 to stay authoritative. The two layers do not coordinate by default. Their boundary is where availability
 is quietly lost.
@@ -132,7 +138,7 @@ the disruption budget from the runtime rather than guessing it in advance:
   \item a \emph{quorum-aware disruption-budget controller} (Section~\ref{sec:design}). It reads cluster
         size and the declared quorum threshold from the BEAM cluster. It then continuously sets the PDB's
         \texttt{minAvailable}/\texttt{maxUnavailable} and denies evictions that would break quorum;
-  \item an \emph{open reference implementation} on Kubernetes (Section~\ref{sec:impl})---a
+  \item an \emph{open reference implementation} on Kubernetes (Section~\ref{sec:impl}): a
         BEAM-cluster-aware operator plus a quorum probe; and
   \item an \emph{evaluation} (Section~\ref{sec:eval}) on emulated clusters under real rolling updates. It
         shows the controller removes the quorum violations a static budget incurs on every rollout,
@@ -145,7 +151,7 @@ loss where a static, quorum-unaware budget does not? \textbf{RQ2 (efficiency)}: 
 over-blocking of a defensively tight budget? \textbf{RQ3 (adaptivity)}: does the granted budget track
 the live cluster size? \textbf{RQ4 (overhead)} and \textbf{RQ6 (scalability)}: what does it cost, and
 how does that scale? \textbf{RQ5 (robustness)}: how sensitive is the budget to the quorum estimate?
-\textbf{RQ7 (real cluster)}: does the Kubernetes eviction API actually deny the quorum-breaking drains a
+\textbf{RQ7 (real cluster)}: does the Kubernetes eviction API (application programming interface) actually deny the quorum-breaking drains a
 static PDB admits? \textbf{RQ8 (realistic workload)}: on a real quorum-dependent workload, does a quorum
 break actually stall the surviving members? \textbf{RQ9 (versus an adaptive baseline)}: does a reactive,
 model-free budget do as well? \textbf{RQ10 (membership flapping)}: is the controller stable when the
@@ -176,7 +182,8 @@ Kubernetes offers a single guard, the PDB. This is a policy object that states e
 \texttt{minAvailable} (the fewest pods that must stay \emph{Ready}) or \texttt{maxUnavailable} (the most
 that can be down)~\cite{k8sPDB}. The eviction API and the node-drain workflow honour the PDB. They block
 any eviction that would violate it. A Deployment's rolling update has its own
-\texttt{maxUnavailable}/\texttt{maxSurge} knobs that govern how fast pods are replaced. Both are fixed,
+\texttt{maxUnavailable}/\texttt{maxSurge} knobs (how many pods may be down, and how many extra may be
+created above the replica count, during the update) that govern how fast pods are replaced. Both are fixed,
 declared ahead of time, and expressed purely in pod counts.
 
 \subsection{Quorum in BEAM clusters}\label{sec:bg-quorum}
@@ -210,7 +217,7 @@ Four partial fixes leave the gap open. (i)~A hand-set conservative \texttt{minAv
 prevents the break but over-blocks. Maintenance then proceeds one pod at a time. The value is also still
 wrong once the cluster scales, because a fixed pod count cannot track a majority that moves with $N$.
 (ii)~One can gate cluster membership into pod \emph{readiness}, as Akka's \texttt{ClusterMembershipCheck}
-does on the JVM~\cite{akkaHealth}. This stops traffic reaching unjoined pods, but it does not bound how
+does on the JVM (Java Virtual Machine)~\cite{akkaHealth}. This stops traffic reaching unjoined pods, but it does not bound how
 many members can be \emph{evicted} at once. (iii)~\texttt{:global} conflict resolution and split-brain
 resolvers recover \emph{after} a partition, rather than preventing the disruption that causes it.
 (iv)~Akka's \texttt{lease-majority} split-brain resolver~\cite{akkaSBR} fences a minority partition using
@@ -227,7 +234,9 @@ Let a Deployment run $N$ pods, each a member of one BEAM cluster. The applicatio
 \emph{quorum threshold} $Q$. This is the fewest live, connected members for which the cluster remains
 authoritative. For majority consensus, $Q=\lfloor N/2\rfloor+1$; for CRDT/\texttt{:global} setups, it is
 an operator-declared floor. A voluntary disruption makes some members \emph{leave}. Let $A$ be the number
-that remain available and connected at a given instant.
+that remain available and connected at a given instant. All four quantities ($N$, $Q$, $A$, and the
+budget $\texttt{minAvailable}=m$ below) are integer pod counts (numbers of instances), not fractions or
+percentages.
 
 \subsection{Quorum-safety invariant}\label{sec:model-invariant}
 The cluster retains quorum exactly while
@@ -270,11 +279,11 @@ within it proceed. Figure~\ref{fig:m7-seq} sketches the loop.
 
 \subsection{Quorum probe}\label{sec:design-probe}
 Each application pod runs a small read-only \texttt{GenServer} (a standard OTP process that handles
-requests one at a time; OTP is Erlang's framework for building reliable systems). It reports the cluster
+requests one at a time; OTP, Open Telecom Platform, is Erlang's framework for building reliable systems). It reports the cluster
 size it sees (\texttt{length(Node.list())+1}) and the quorum threshold $Q$. $Q$ is either the majority
 $\lfloor N/2\rfloor+1$ of the desired replica count, or a fixed floor the application declares for
 CRDT/\texttt{:global} workloads whose quorum is not a simple majority. The reading is served over HTTP
-(\texttt{GET /probe}). The operator runs in a separate pod, so it can collect the reading without joining
+(HyperText Transfer Protocol, \texttt{GET /probe}). The operator runs in a separate pod, so it can collect the reading without joining
 the BEAM cluster itself.
 
 \subsection{Controller and budget computation}\label{sec:design-coord}
@@ -323,8 +332,8 @@ Those hypotheses become the threats we test in Section~\ref{sec:eval}. \qed
 %======================================================================
 \section{Implementation}\label{sec:impl}
 %======================================================================
-The reference implementation is an open Elixir/OTP application of $\approx$$0.5$\,KLOC (Elixir is a
-language that runs on the BEAM). It is deliberately small. The mechanism's value is in \emph{where} the
+The reference implementation is an open Elixir/OTP application of $\approx$$0.5$\,KLOC (thousand lines of
+code; Elixir is a language that runs on the BEAM). It is deliberately small. The mechanism's value is in \emph{where} the
 budget comes from, not in heavy machinery.
 
 \subsection{Policy}\label{sec:impl-policy}
@@ -350,7 +359,7 @@ end
 
 \subsection{Probe, operator, and packaging}\label{sec:impl-operator}
 \texttt{QuorumBudget.QuorumProbe} is a read-only \texttt{GenServer} that reports the cluster size and
-quorum threshold. A small Bandit/Plug endpoint serves this as JSON over \texttt{GET /probe}.
+quorum threshold. A small Bandit/Plug endpoint serves this as JSON (JavaScript Object Notation) over \texttt{GET /probe}.
 \texttt{QuorumBudget.PDBOperator} runs in a separate pod. On each $5$\,s cycle it lists the application
 pods through \texttt{kubectl}, reads every \texttt{/probe}, and takes the \emph{largest}
 \texttt{minAvailable} across them (the conservative choice while membership is changing). It then patches
@@ -378,7 +387,7 @@ below is from a real run (\texttt{harness/\{run,policy,workload,reactive\}.exs} 
 
 \paragraph{Environment.} Experiments run on an Intel Core i9-11900H ($16$ logical cores at $2.5$\,GHz)
 with $30$\,GiB RAM under Ubuntu~$24.04$ (Linux~$6.8$). The runtime is Erlang/OTP~$29$
-(\texttt{erts}~$17.0.2$, JIT) with Elixir~$1.20$. The application depends only on
+(\texttt{erts}~$17.0.2$, JIT, i.e.\ just-in-time compilation) with Elixir~$1.20$. The application depends only on
 \texttt{libcluster}~$3.5$, \texttt{bandit}~$1.12$, \texttt{plug}~$1.20$, and \texttt{jason}~$1.4$. The
 live-cluster experiment (RQ7) uses \texttt{kind}~$0.23$ provisioning Kubernetes~$1.30$
 (\texttt{containerd}~$1.7.15$), driven by \texttt{kubectl}~$1.30$. Figures are rendered with
@@ -586,7 +595,8 @@ count, whether absolute or a percentage, and nothing in the platform derives it 
 runtime quorum. Percentage budgets do not help. A fixed fraction is still wrong whenever the safe
 fraction depends on a majority that moves with $N$ (RQ3). Coordinated-shutdown frameworks~\cite{akkacoordinated}
 and graceful-termination practice~\cite{k8sgraceful} sequence a single pod's exit, draining
-connections and running \texttt{preStop} hooks. But they govern \emph{one} pod's departure, not how many
+connections and running \texttt{preStop} hooks (a command Kubernetes runs inside the pod just before
+shutdown). But they govern \emph{one} pod's departure, not how many
 can depart at once. Studies of dependable microservices on Kubernetes~\cite{souza2024dependable,
 singh2025istio} and of stateful lifecycle management across clusters~\cite{meliani2025proactive} improve
 rolling-update resilience and placement. Fault-tolerant time-critical

@@ -38,9 +38,19 @@
 % define a uniquely-named environment for our one lightweight safety proposition (Design section).
 \newtheorem{gcprop}{Proposition}
 
+% RQ cross-linking: \rqdef{5} anchors the original statement of RQ5 in the RQ list;
+% \rqref{5} renders "RQ5" as a clickable link back to that statement (text unchanged).
+\newcommand{\rqdef}[1]{\phantomsection\label{rq:#1}RQ#1}
+\newcommand{\rqref}[1]{\hyperref[rq:#1]{RQ#1}}
+
 % hyperref and xcolor are already loaded by the WileyNJDv5 class; only set link colours here.
 \definecolor{navyblue}{RGB}{0,0,128}
 \hypersetup{colorlinks=true,allcolors=navyblue}
+
+% The WileyNJDv5 class sets secnumdepth=5, which numbers run-in \paragraph lead-ins
+% (yielding refs like "Section 2.4.0.7"). We use \paragraph only as unnumbered bold
+% lead-ins, so restrict numbering to \section/\subsection.
+\setcounter{secnumdepth}{2}
 
 \graphicspath{{figures/}{../figures/}}
 
@@ -52,7 +62,10 @@
 }
 \lstset{basicstyle=\ttfamily\footnotesize, keywordstyle=\bfseries,
   commentstyle=\itshape, showstringspaces=false, breaklines=true,
-  frame=lines, numbers=left, numberstyle=\tiny, numbersep=6pt, tabsize=2}
+  frame=lines, numbers=left, numberstyle=\tiny, numbersep=6pt, tabsize=2,
+  escapeinside={(*@}{@*)}}
+% escapeinside lets us drop \label{} on a specific code line so prose can \ref its
+% line number; the number auto-updates if the listing changes.
 
 \raggedbottom
 
@@ -103,8 +116,9 @@ fault tolerance, cross-layer coordination, Horde, libcluster}
 %====================================================================
 \section{Introduction}\label{sec:intro}
 
-The Erlang BEAM virtual machine (the runtime that executes Erlang and Elixir programs) is often used
-through Elixir and the OTP framework (a standard library of patterns for building reliable systems).
+The Erlang BEAM virtual machine (Bogdan/Bj\"orn's Erlang Abstract Machine, the runtime that executes
+Erlang and Elixir programs) is often used through Elixir and the OTP framework (Open Telecom Platform, a
+standard library of patterns for building reliable systems).
 Services built on it are organised as large numbers of lightweight processes. These processes run under
 supervision trees (hierarchies that watch child processes) that restart failed processes in
 microseconds. A growing number of these services are deployed on Kubernetes (a system that runs and
@@ -114,8 +128,8 @@ containers), and replaces nodes. The two tiers are complementary. They operate a
 granularities and timescales, and stateful BEAM applications routinely rely on both at once. Process
 state that must survive a pod's disappearance is held in distributed registries such as
 Horde~\cite{horde} (a library that keeps process identity and state across a cluster). It is made
-discoverable through cluster-formation libraries such as libcluster~\cite{libcluster} (which connects
-the runtime nodes into one cluster).
+discoverable through cluster-formation libraries such as libcluster~\cite{libcluster}, which connects
+the runtime nodes into one cluster.
 
 The two tiers must nonetheless cooperate at one specific moment: when a pod is deliberately removed.
 This happens during a rolling update (replacing pods a few at a time to roll out a new version) or a
@@ -150,8 +164,9 @@ a guessed interval. The result is a deadline that is just long enough to be safe
 
 This paper makes the following contributions:
 \begin{enumerate}
-  \item A \emph{grace-safety invariant} that formalises, across the orchestrator/runtime boundary,
-        when a graceful termination is safe (Section~\ref{sec:model}). We give a policy that provably
+  \item A \emph{grace-safety invariant} that formalises, across the orchestrator/runtime boundary (the
+        dividing line between the Kubernetes layer that controls the deadline and the BEAM layer that
+        holds the state), when a graceful termination is safe (Section~\ref{sec:model}). We give a policy that provably
         satisfies it under a conservative rate estimate (Proposition~\ref{prop:safety}), and an
         analysis of why both static and over-provisioned grace periods fall short.
   \item The design of a cross-layer grace-convergence controller. It is decomposed into
@@ -174,7 +189,8 @@ container receives \texttt{SIGTERM}. After at most \texttt{terminationGracePerio
 30\,s) the container is forcibly killed with \texttt{SIGKILL}. The grace period is thus a hard upper
 bound on whatever cleanup the application performs after \texttt{SIGTERM}, including any \texttt{preStop}
 work. Deliberate removals happen routinely. A \emph{rolling update} replaces pods a few at a time,
-bounded by \texttt{maxUnavailable} and \texttt{maxSurge}. A \emph{node drain} (for maintenance or
+bounded by \texttt{maxUnavailable} (how many pods may be down during the update) and \texttt{maxSurge}
+(how many extra pods may be created above the replica count during the update). A \emph{node drain} (for maintenance or
 scale-down) evicts every pod on a node. In all of these, the grace period governs how long each pod
 has to wind down cleanly.
 
@@ -183,8 +199,11 @@ A BEAM application is a cluster of nodes (one per pod, typically). Within a node
 supervised by OTP. Across nodes, they are discovered through a membership layer such as
 libcluster~\cite{libcluster}. That layer forms the cluster from Kubernetes endpoints and must
 \emph{converge} after any topology change (settle into a consistent view of who is in the cluster).
-Stateful work is commonly placed in a distributed registry and supervisor such as Horde~\cite{horde}.
-Horde uses delta-CRDTs (a data structure that lets replicas merge changes without conflicts). So when a
+On top of the cluster that libcluster forms (Horde is a separate library that depends on such a cluster
+existing, not a part of libcluster), stateful work is commonly placed in a distributed registry and
+supervisor such as Horde~\cite{horde}. Horde uses delta-CRDTs~\cite{shapiro2011crdt,almeida2018delta} (a data structure that lets
+\emph{replicas}, the full local copies of the registry that each node holds, merge
+changes without conflicts). So when a
 node leaves, the processes it owned can be \emph{handed off} and restarted on surviving nodes, and
 cluster-wide singletons re-registered. Handoff and re-convergence are not instantaneous. Their
 duration grows with the number of processes a departing node holds and with the time the membership
@@ -254,11 +273,12 @@ per-phase timeouts. Those timeouts live inside the runtime and are never communi
 orchestrator's grace period. The phases are better-structured guesses, but they are still guesses, and
 the cross-layer deadline stays uninformed.
 
-\paragraph{Speeding up or sharding the handoff.} Reducing $|H_p|$ or raising the handoff rate $\rho$
-shrinks the time needed and certainly helps. But it is a mitigation, not a fix. The required time
+\paragraph{Speeding up or sharding the handoff.} Reducing $|H_p|$ (the number of stateful processes a
+leaving pod must hand off) or raising the handoff rate $\rho$ (rho, processes migrated per second, both
+made precise in Section~\ref{sec:model}) shrinks the time needed and certainly helps. But it is a mitigation, not a fix. The required time
 still varies with load, and the deadline is still set without reference to it.
 
-\paragraph{Cross-layer coordination exists---but for other concerns.} A body of work \emph{does} cross
+\paragraph{Cross-layer coordination exists, but for other concerns.} A body of work \emph{does} cross
 the boundary, which makes the specific omission sharper. Signal-based health monitoring derives a
 pod's Kubernetes health from runtime state instead of polling it~\cite{roberts2025}, and actor
 frameworks expose comparable runtime health to the orchestrator~\cite{akkaHealth}. But this
@@ -292,7 +312,7 @@ Readiness / liveness probes~\cite{k8sgraceful} & orchestrator & gate traffic/res
 PodDisruptionBudget~\cite{k8sPDB} & orchestrator & limits disrupted pod \emph{count}, not handoff completion; never extends grace \\
 App-level graceful shutdown alone & runtime & races a fixed external deadline it cannot influence \\
 Runtime-native coordinated shutdown~\cite{akkacoordinated,orleans} & runtime & configured internal timeouts; not fed to the orchestrator grace \\
-Signal-based health / lease / autonomic lifecycle~\cite{roberts2025,akkaLease,kephart2003} & both layers & genuinely cross-layer, but coordinate health/quorum/placement---not the grace deadline \\
+Signal-based health / lease / autonomic lifecycle~\cite{roberts2025,akkaLease,kephart2003} & both layers & genuinely cross-layer, but coordinate health/quorum/placement, not the grace deadline \\
 Faster / sharded handoff~\cite{elnozahy2002} & runtime & mitigation only; required time still varies, deadline still blind \\
 \bottomrule
 \end{tabular}
@@ -302,22 +322,55 @@ Faster / sharded handoff~\cite{elnozahy2002} & runtime & mitigation only; requir
 \section{System Model and Problem Definition}\label{sec:model}
 
 \subsection{Model}\label{sec:model-model}
+Table~\ref{tab:notation} summarises the symbols used throughout. A hat denotes an estimate
+($\hat\rho$ is the estimated rate, $\rho$ the true one), a star denotes the ideal (unclamped) value
+($g^\star$), and bars denote set size ($|H_p|$ is the number of processes in the set $H_p$).
+
+\begin{table}[t]
+\centering
+\caption{Notation. All times are in seconds; rates in processes per second; $|H_p|$ is a process
+count.}\label{tab:notation}
+\begin{tabular}{@{}ll l@{}}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} & \textbf{Unit} \\
+\midrule
+$p$              & the pod being terminated                                   & --- \\
+$H_p$            & set of stateful processes the pod must hand off            & --- \\
+$|H_p|$          & backlog: number of processes in $H_p$                      & processes \\
+$\rho(p)$        & true achievable handoff rate                               & proc./s \\
+$\hat\rho$       & coordinator's \emph{estimate} of the handoff rate          & proc./s \\
+$T_d$            & drain time (finish in-flight requests)                     & s \\
+$T_c$            & convergence time (cluster re-settles)                      & s \\
+$\sigma$         & safety margin added to the grace                           & s \\
+$g^\star$        & ideal (unclamped) grace $=T_d+|H_p|/\hat\rho+T_c+\sigma$    & s \\
+$g$              & granted grace, $g^\star$ clamped to $[g_{\min},g_{\max}]$   & s \\
+$g_{\min},g_{\max}$ & lower/upper bounds on the grace                         & s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 We consider a BEAM application running as a Kubernetes \emph{Deployment} of $n$ pods. Each pod is a
 cluster node. When a pod $p$ is selected for termination, it must perform three actions before it can
 disappear safely:
 \begin{enumerate}
-  \item \emph{drain} in-flight requests, taking time $T_d(p)$;
-  \item \emph{hand off} the set $H_p$ of stateful processes it owns to surviving pods, at an
-        achievable rate $\rho(p)$ processes per second, taking time $|H_p|/\rho(p)$; and
-  \item allow the cluster to \emph{re-converge}---membership stabilises and registries reconcile---
-        taking time $T_c$.
+  \item \emph{drain} in-flight requests (stop accepting new work and finish the requests already in
+        progress), taking a \emph{drain time} $T_d(p)$ seconds, measured from \texttt{SIGTERM} until the
+        last in-flight request completes (state migration is \emph{not} counted here; that is the next
+        step);
+  \item \emph{hand off} the set $H_p$ of stateful processes it owns to surviving pods (a stateful process
+        is a long-lived BEAM process holding in-memory state that must survive the pod, e.g.\ a session,
+        a game room, or a cluster-wide singleton), at an achievable rate $\rho(p)$ processes per second,
+        taking a \emph{handoff time} of $\dfrac{|H_p|}{\rho(p)}$ seconds (backlog divided by rate); and
+  \item allow the cluster to \emph{re-converge} (membership stabilises and registries reconcile),
+        taking a \emph{convergence time} $T_c$ seconds.
 \end{enumerate}
 Throughout, \emph{drain} refers narrowly to the first step (finishing in-flight work, $T_d$) and
-\emph{handoff} to the second (relocating in-memory state, $|H_p|/\rho$). The two are distinct and
+\emph{handoff} to the second (relocating in-memory state, $\dfrac{|H_p|}{\rho}$). The two are distinct and
 additive, and ``a drain'' in the implementation denotes one full pass of the handoff loop.
 The orchestrator grants the pod a grace period $g$: it sends \texttt{SIGTERM} at time $0$ and
-\texttt{SIGKILL} at time $g$. Of these quantities, $|H_p|$, $\rho(p)$, $T_d(p)$ and $T_c$ are
-properties of the \emph{runtime under its current load}, whereas $g$ is set by the \emph{orchestrator}.
+\texttt{SIGKILL} at time $g$. Of these quantities, the backlog $|H_p|$, the handoff rate $\rho(p)$, the
+drain time $T_d(p)$, and the convergence time $T_c$ are properties of the \emph{runtime under its current
+load}, whereas $g$ is set by the \emph{orchestrator}.
 In standard practice $g$ is a single constant configured at deploy time and shared by all pods.
 
 \subsection{Grace-safety invariant}\label{sec:model-invariant}
@@ -327,12 +380,13 @@ covers drain, handoff, and convergence:
   g \;\ge\; T_d(p) \;+\; \frac{|H_p|}{\rho(p)} \;+\; T_c .
 \end{equation}
 The right-hand side is load-dependent and time-varying: it rises as a pod accumulates stateful
-processes ($|H_p|\!\uparrow$), as contention lowers the handoff rate ($\rho\!\downarrow$), or as a
+processes ($|H_p|\!\uparrow$), as contention for shared computing resources (CPU, network, and the
+distributed registry) lowers the handoff rate ($\rho\!\downarrow$), or as a
 larger or busier cluster takes longer to converge ($T_c\!\uparrow$).
 
 \subsection{Why a constant fails}\label{sec:model-constant}
 A small static grace $g_0$ (e.g.\ the 30\,s default) violates Equation~\eqref{eq:invariant} whenever
-the load term $|H_p|/\rho(p)$ is large. This produces exactly the truncated-handoff loss of
+the load term $\dfrac{|H_p|}{\rho(p)}$ is large. This produces exactly the truncated-handoff loss of
 Section~\ref{sec:bg-gap}. Over-provisioning ($g_0$ set to a large worst-case, e.g.\ 300\,s) restores
 safety but is bad for throughput. In a rolling update the wall-clock time is bounded below by the
 sum of the grace periods actually waited, so a grace far larger than needed directly inflates
@@ -369,18 +423,20 @@ vocabulary lets us compare with other actor runtimes in Section~\ref{sec:related
 \begin{table}[t]
 \centering
 \caption{Roles in the mechanism and the concrete components that realise them.
-Roles are runtime-agnostic; the rightmost column is specific to our BEAM/Kubernetes
-reference implementation (Section~\ref{sec:impl}).}\label{tab:roles}
-\begin{tabular}{@{}p{0.30\linewidth}p{0.40\linewidth}p{0.22\linewidth}@{}}
+Roles are runtime-agnostic; the two rightmost columns are specific to our BEAM/Kubernetes
+reference implementation (Section~\ref{sec:impl}). The \emph{Layer} column shows which side of the
+orchestrator/runtime boundary each component lives on: \emph{BEAM} components run inside the application
+pod's runtime, \emph{Kubernetes} components in the orchestrator; the controller spans both.}\label{tab:roles}
+\begin{tabular}{@{}p{0.24\linewidth}p{0.34\linewidth}p{0.17\linewidth}p{0.13\linewidth}@{}}
 \toprule
-\textbf{Role} & \textbf{Responsibility} & \textbf{Component} \\
+\textbf{Role} & \textbf{Responsibility} & \textbf{Component} & \textbf{Layer} \\
 \midrule
-Membership layer & Form the runtime cluster; signal membership convergence & libcluster \\
-Registry \& handoff layer & Hold stateful processes; hand them off on shutdown & Horde (delta-CRDT) \\
-Convergence probe & Expose handoff backlog, observed handoff rate $\rho$, convergence state & app endpoint \\
-Adaptive termination hook & On \texttt{SIGTERM}: drain, then block until handoff completes (not a fixed sleep) & preStop hook \\
-Coordinator (operator) & Watch pods; compute and patch the grace period; pace \texttt{maxUnavailable} & \texttt{kubectl}-based operator \\
-Grace-convergence controller \emph{(our contribution)} & Close the loop: set grace $g=f(\text{backlog},\rho,T_c)$ from runtime signals & --- (new) \\
+Membership layer & Form the runtime cluster; signal membership convergence & libcluster & BEAM \\
+Registry \& handoff layer & Hold stateful processes; hand them off on shutdown & Horde (delta-CRDT) & BEAM \\
+Convergence probe & Expose handoff backlog, observed handoff rate $\rho$, convergence state & app endpoint & BEAM \\
+Adaptive termination hook & On \texttt{SIGTERM}: drain, then block until handoff completes (not a fixed sleep) & preStop hook & BEAM / K8s \\
+Coordinator (operator) & Watch pods; compute and patch the grace period; pace \texttt{maxUnavailable} & \texttt{kubectl}-based operator & Kubernetes \\
+Grace-convergence controller \emph{(our contribution)} & Close the loop: set grace $g=f(\text{backlog},\rho,T_c)$ from runtime signals & --- (new) & spans both \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -413,11 +469,15 @@ single termination and Figure~\ref{fig:act} the control loop.
 \end{figure}
 
 
-Each pod exposes a lightweight endpoint reporting (i) its current handoff backlog $B_p$ (the number of
-stateful processes it would need to hand off), (ii) a smoothed estimate of the achievable handoff rate
-$\rho_p$, and (iii) the membership layer's convergence state and a recent estimate of $T_c$. The rate
-is smoothed with an exponentially weighted moving average (a running average that weights recent samples
-more) over recent handoff activity. This way a transient stall does not produce a wildly large estimate.
+The BEAM does not expose these three quantities natively; we developed the probe to derive them from the
+runtime and publish them. Each pod exposes a lightweight endpoint reporting (i) its current handoff
+backlog $B_p$ (the number of stateful processes it would need to hand off), (ii) a smoothed estimate of
+the achievable handoff rate $\rho_p$, and (iii) the membership layer's convergence state and a recent
+estimate of $T_c$. The rate
+is smoothed with an exponentially weighted moving average (EWMA, a running average that weights recent
+samples more) over recent handoff activity: it needs only one stored value, has a single smoothing
+factor whose lag we can bound analytically (Section~\ref{sec:discuss}), and keeps a transient stall
+from producing a wildly large estimate.
 The probe is read-only and side-effect free, so the coordinator can poll it without perturbing the
 runtime.
 
@@ -440,7 +500,7 @@ rollout runs as fast as handoff allows and no faster.
   \State $g^\star \gets T_d + B_p/\rho_p + T_c + \sigma$ \Comment{Eq.~\eqref{eq:objective} with margin}
   \State $g \gets \min\big(g_{\max},\ \max(g_{\min},\ g^\star)\big)$ \Comment{clamp to bounds}
   \State \Call{SetGracePeriod}{$p, g$}
-  \State \Call{StartTermination}{$p$} \Comment{kubelet sends \texttt{SIGTERM}}
+  \State \Call{StartTermination}{$p$} \Comment{node agent (kubelet) sends \texttt{SIGTERM}}
   \State \textbf{wait until} \Call{HandoffComplete}{$p$} \textbf{or} $g$ elapsed
   \State \Call{AdmitNextPod}{} \Comment{pace \texttt{maxUnavailable}}
 \EndProcedure
@@ -451,90 +511,149 @@ rollout runs as fast as handoff allows and no faster.
 
 \subsection{Adaptive termination hook}\label{sec:design-hook}
 
-A granted grace period is useful only if the pod spends it finishing handoff rather than sleeping for
-a fixed interval (a common but blind \texttt{preStop} idiom). On \texttt{SIGTERM} the hook drains
-in-flight work and then blocks while handoff is pending. It returns as soon as the backlog is cleared
-(Figure~\ref{fig:act}). The coordinator has already sized the grace period to cover the
-expected handoff, so this block almost always returns well before $g_{\max}$. The cap exists only as a
-backstop.
+A grace period only helps if the pod uses it to finish the handoff. The common \texttt{preStop} idiom
+instead sleeps for a fixed interval, which is a blind guess: it ignores whether the handoff is actually
+done. Our hook does the opposite. On \texttt{SIGTERM} it first drains in-flight work, then waits until
+the handoff backlog is empty, and returns the moment it clears (Figure~\ref{fig:act}). Because the
+coordinator already sized the grace period to cover the expected handoff, this wait almost always ends
+well before the cap $g_{\max}$; the cap is only a backstop against a pod that never finishes.
 
 \subsection{Fail-safes and scope}\label{sec:design-failsafe}
 
-The controller is designed to degrade safely. If a probe is unavailable or returns implausible values,
-the coordinator falls back to a configured conservative grace (a default-safe, not default-fast,
-choice). The bounds $g_{\min}$ and $g_{\max}$ guarantee progress in both directions. Grace assignment
-and pacing are idempotent (repeating them has no extra effect), so a coordinator restart during a
-rollout does not corrupt the update. The mechanism addresses \emph{voluntary} disruptions (rolling
-updates, drains, scale-down). Sudden, non-graceful node death gives no grace window and is out of scope
-here. Coordinating disruption \emph{budgets} with cluster quorum is a complementary, separate mechanism
-that we do not address in this paper.
+The controller is built to degrade safely, in three ways. First, it tolerates a bad signal. If a probe
+cannot be reached, or answers with values that cannot be true (a zero handoff rate, a negative backlog,
+a malformed reply), the coordinator does not trust the number. It falls back to a configured conservative
+grace instead: by default the largest allowed grace, $g_{\max}$ (Listing~\ref{lst:grace}). Because the
+fallback is the maximum rather than the minimum, an unusable signal makes the rollout slower, never
+unsafe: the choice is default-safe, not default-fast. Second, it bounds the result. Even with a valid
+probe, the computed grace is clamped to $[g_{\min}, g_{\max}]$ (Algorithm~\ref{alg:grace}): $g_{\min}$
+keeps a floor of baseline drain time, and $g_{\max}$ stops one slow pod from stalling the whole rollout.
+Third, it survives its own restart. Assigning a grace and pacing the rollout are idempotent: they
+\emph{set} a value rather than add to one, so running them again just writes the same value
+($g=46$\,s stays $46$\,s, it never accumulates to $92$). A coordinator that crashes and restarts
+mid-rollout therefore re-reads the probes and re-applies the same grace, leaving the update uncorrupted.
+
+Two limits bound the scope. The mechanism handles only \emph{voluntary} disruptions (rolling updates,
+drains, and scale-down), where a grace window exists; a sudden, non-graceful node death gives no such
+window and is out of scope. And coordinating disruption \emph{budgets} with cluster quorum is a separate,
+complementary mechanism that we do not address here.
 
 \subsection{Safety guarantee}\label{sec:design-safety}
 
-The policy is constructed so that, under a conservative rate estimate, it satisfies the grace-safety
-invariant of Equation~\eqref{eq:invariant}. The argument is deliberately elementary. It follows
-directly from the clamp in Algorithm~\ref{alg:grace}, and we claim no heavier formal machinery. Its
-value is not depth but precision. It pins down exactly the two assumptions under which the controller
-is safe and, more usefully, the only two ways it can fail.
+The policy satisfies the grace-safety invariant of Equation~\eqref{eq:invariant} under two assumptions:
+(i)~the estimated handoff rate is no faster than the real one (the estimate is conservative), and
+(ii)~the grace the policy would need still fits under the cap $g_{\max}$. It follows from the clamp in
+Algorithm~\ref{alg:grace}. We state it mainly to make these two assumptions explicit, since they are
+also the two conditions under which the guarantee can fail.
 
 \begin{gcprop}[Termination safety]\label{prop:safety}
-Let a pod terminate with drain time $T_d\ge 0$, convergence time $T_c\ge 0$, backlog $H_p$, and
-achievable handoff rate $\rho(p)>0$, and let the coordinator use rate estimate $\hat\rho>0$ and
-margin $\sigma\ge 0$. If \emph{(i)}~$\hat\rho\le\rho(p)$ and \emph{(ii)}~the unclamped grace
-$g^\star=T_d+|H_p|/\hat\rho+T_c+\sigma$ satisfies $g^\star\le g_{\max}$, then the grace $g$ produced by
-Algorithm~\ref{alg:grace} satisfies Equation~\eqref{eq:invariant}, and no stateful process is lost to
-a truncated handoff.
+Let a pod terminate with drain time $T_d\ge 0$, convergence time $T_c\ge 0$, a set $H_p$ of stateful
+processes to hand off (the pod's handoff backlog), and achievable real handoff rate $\rho(p)>0$, and let
+the coordinator use estimated handoff rate $\hat\rho>0$ and safety margin $\sigma\ge 0$. Let the unclamped (ideal)
+grace be
+\begin{equation}\label{eq:gstar}
+  g^\star = T_d + \frac{|H_p|}{\hat\rho} + T_c + \sigma .
+\end{equation}
+If \emph{(i)} the estimated rate is no faster than the true rate (i.e.\ the estimate is conservative),
+$\hat\rho\le\rho(p)$, and \emph{(ii)} the grace the policy would need still fits under the cap,
+$g^\star\le g_{\max}$, then the grace $g$ produced by Algorithm~\ref{alg:grace} satisfies
+Equation~\eqref{eq:invariant}, and no stateful process is lost to a truncated handoff.
 \end{gcprop}
 
 \begin{proof}
-Algorithm~\ref{alg:grace} sets $g=\min\!\big(g_{\max},\max(g_{\min},g^\star)\big)$. By hypothesis~(ii),
-$g^\star\le g_{\max}$, so $g=\max(g_{\min},g^\star)\ge g^\star$. By hypothesis~(i),
-$\hat\rho\le\rho(p)$, hence $|H_p|/\hat\rho\ge|H_p|/\rho(p)$. Combining,
-\[
+The argument has three steps, each pinned to one hypothesis.
+
+\emph{Step 1 (the clamp does not make the granted grace shorter than the ideal grace $g^\star$).}
+Algorithm~\ref{alg:grace} sets
+$g=\min\!\big(g_{\max},\max(g_{\min},g^\star)\big)$. By hypothesis~(ii), $g^\star\le g_{\max}$, so the
+outer $\min$ does not bind and $g=\max(g_{\min},g^\star)\ge g^\star$. The granted grace is therefore at
+least the ideal grace $g^\star$ of Equation~\eqref{eq:gstar}.
+
+\emph{Step 2 (the conservative rate over-budgets the handoff).} By hypothesis~(i), $\hat\rho\le\rho(p)$,
+so dividing the same backlog by the smaller estimated rate gives a larger time:
+$\dfrac{|H_p|}{\hat\rho}\ge\dfrac{|H_p|}{\rho(p)}$. The handoff time computed from the estimate is thus never smaller than
+the time the true rate needs.
+
+\emph{Step 3 (combine).} Chaining the two steps gives
+\begin{equation}\label{eq:safety-chain}
   g\ \ge\ g^\star\ =\ T_d+\frac{|H_p|}{\hat\rho}+T_c+\sigma
-   \ \ge\ T_d+\frac{|H_p|}{\rho(p)}+T_c ,
-\]
-the last inequality dropping $\sigma\ge 0$. The right-hand side is exactly the invariant, so the
-grace window covers drain, handoff, and convergence and the handoff completes before \texttt{SIGKILL}.
+   \ \ge\ T_d+\frac{|H_p|}{\rho(p)}+T_c .
+\end{equation}
+In Equation~\eqref{eq:safety-chain}, the first inequality is Step~1; the second is Step~2, replacing
+$\dfrac{|H_p|}{\hat\rho}$ by the smaller $\dfrac{|H_p|}{\rho(p)}$ and dropping the non-negative margin
+$\sigma$. The three terms on the right are the
+drain time, the handoff time at the true rate, and the convergence time, which is exactly the invariant
+of Equation~\eqref{eq:invariant}. So the granted grace covers drain, handoff, and convergence, and the
+handoff completes before \texttt{SIGKILL}.
 \end{proof}
 
-The two hypotheses are precisely the controller's design posture and delimit how it can fail.
-Hypothesis~(i) is enforced by biasing the estimate downward and by the default-safe fallback
-(Section~\ref{sec:design-failsafe}). Violating it with an over-optimistic rate lets the policy
-under-provision, the sensitivity quantified in RQ5. Hypothesis~(ii) fails only when the genuine
-requirement exceeds the cap $g_{\max}$. That is the per-node ceiling characterised in RQ6, mitigated
-by bounding per-pod backlog and scaling horizontally. Within these bounds safety holds by
-construction. The empirical check of Section~\ref{sec:eval} (Figure~\ref{fig:invariant}) confirms
-the granted grace never falls below the realised handoff time.
+The two hypotheses match how the controller is designed, and they mark its two failure modes.
+Hypothesis~(i) asks for a rate estimate that is not too optimistic. The controller keeps it true by
+biasing the estimate downward and by the default-safe fallback (Section~\ref{sec:design-failsafe}); an
+over-optimistic rate breaks it and lets the policy under-provision the grace, a sensitivity we quantify
+in \rqref{5}. Hypothesis~(ii) asks that the required grace fit under the cap $g_{\max}$. It fails only when the
+genuine requirement exceeds $g_{\max}$: the per-node ceiling we characterise in \rqref{6}, which we mitigate by
+bounding the per-pod backlog and scaling out. Within these two bounds, safety holds by construction, and
+the measurements in Section~\ref{sec:eval} (Figure~\ref{fig:invariant}) confirm it: the granted grace
+never falls below the realised handoff time.
 
 %====================================================================
 \section{Implementation}\label{sec:impl}
-We implement the controller as an open-source Elixir/OTP application of about 660 lines.\footnote{Full
-source in \texttt{code/}; a reproduction guide is in Appendix~\ref{app:repro} and an archival snapshot
-in \texttt{zenodo/}.} It binds the runtime-agnostic roles of Section~\ref{sec:design}
-(Table~\ref{tab:roles}) to concrete components. Cluster \emph{membership} maps to libcluster,
-cluster-wide process \emph{identity} and state \emph{handoff} to Horde, the per-pod \emph{probe} and
-drain endpoint to Bandit/Plug, and the \emph{coordinator} to a Kubernetes operator. A single release
-image runs in two roles, selected by the \texttt{GRACE\_ROLE} environment variable.
+We implement the controller as an open-source Elixir/OTP application.\footnote{Full source in \texttt{code/}; 
+a reproduction guide is in Appendix~\ref{app:repro} and an archival
+snapshot in \texttt{zenodo/}.} It binds the runtime-agnostic roles of Section~\ref{sec:design}
+(Table~\ref{tab:roles}) to concrete components. We realise cluster \emph{membership} with libcluster,
+cluster-wide process \emph{identity} and state \emph{handoff} with Horde, the per-pod \emph{probe} and
+drain endpoint with Bandit/Plug, and the \emph{coordinator} as a Kubernetes operator. Here
+``operator'' refers to the Kubernetes \emph{operator pattern} (a custom control loop deployed
+as an in-cluster pod that uses the Kubernetes API), not a built-in component: our coordinator is an
+Elixir process we wrote, running as an in-cluster pod that watches the application pods
+through the Kubernetes API and patches the Deployment's grace period. A single release
+image runs in two roles, determined by the \texttt{GRACE\_ROLE} environment variable value:
+\texttt{app} (the default) starts the workload pod (workers, probe, and drain endpoint), and
+\texttt{operator} starts the coordinator.
 
 \subsection{Stateful workload, identity, and handoff}\label{sec:impl-handoff}
 Each stateful unit is a \texttt{GenServer} (an OTP process that holds state and answers messages)
-holding in-memory state. Workers are \emph{hosted} by a node-local \texttt{DynamicSupervisor} but
-registered for \emph{identity} in a cluster-wide \texttt{Horde.Registry} (a $\delta$-CRDT). We
-deliberately separate hosting from identity. Horde's distributed supervisor restarts a process at its
-own ring placement, which can re-home it \emph{back onto the leaving node}. By hosting locally and using
-Horde only for lookup, the handoff controls placement explicitly. A drain reads each worker's state,
-terminates the local process, and re-creates it on a chosen survivor. The just-killed worker's registry
-entry can linger briefly in the CRDT. So placement retries until the new process lands on the target,
-handling the \texttt{\{:already\_started, stale\_pid\}} race.
+holding in-memory state. We keep two concerns separate: \emph{where} a worker runs and \emph{how} it is
+found. Each worker is \emph{hosted} by a node-local \texttt{DynamicSupervisor} (an OTP supervisor
+that starts and stops child processes on demand at runtime, and restarts them if they crash). The worker
+runs on one specific pod, but its \emph{identity} is registered in a cluster-wide
+\texttt{Horde.Registry} so any node can look it up. The registry is a delta-CRDT (the conflict-free replicated data type of
+Section~\ref{sec:bg-beam}: replicas merge without coordination because the data type guarantees that all replicas
+converge to the same state without locks or consensus rounds).
+
+We separate the two on purpose. Horde's own distributed supervisor would restart a process wherever its
+internal placement scheme decides, which can put it \emph{back onto the pod that is leaving}, undoing
+the handoff. By hosting workers locally and using Horde only for lookup, we control placement ourselves:
+a drain reads each worker's state, stops the local process, and re-creates it on a chosen survivor.
+
+One subtlety is that the registry is \emph{eventually} consistent~\cite{vogels2009eventually}, a
+consequence of the coordination-free merging above: each node applies an update locally and propagates it
+asynchronously, so replicas can briefly disagree. In particular, when the drain stops a worker,
+the entry is deleted at the leaver first; the survivor has not heard about the deletion yet, so
+its copy of the registry still shows the old entry and rejects the new registration as
+already registered. We
+handle this by retrying: wait 50\,ms for the deletion to propagate, then attempt the
+registration again, up to a bounded number of attempts; if one survivor keeps rejecting, we
+fail over to another, and only when every survivor is exhausted do we declare the state lost
+(logged explicitly).
 
 \subsection{Convergence probe and grace policy}\label{sec:impl-policy}
-The probe (read-only) reports the per-pod reading the policy consumes: the backlog $|H_p|$ (live
-registry entries on this node), the handoff rate $\rho$ as an EWMA of observed transfers (falling back
-to the configured achievable throughput before any transfer is seen), and a convergence estimate. The
+The policy consumes three per-pod signals: the backlog $|H_p|$, the handoff rate $\rho$, and the
+convergence estimate $T_c$ (Section~\ref{sec:model}). None of them is a built-in BEAM metric; we
+compute each in the convergence probe of Section~\ref{sec:design-probe} (the read-only per-pod
+endpoint the coordinator polls) from raw runtime state that the libraries do expose. We
+obtain the backlog by counting this node's live \texttt{Horde.Registry} entries; we compute the
+rate ourselves as a moving average (EWMA) of observed transfers (falling back to the configured achievable
+throughput before any transfer is seen); and we derive the convergence estimate from the
+libcluster membership state. Horde and libcluster supply the raw material (a queryable
+registry and a membership view); turning it into the $\langle$backlog, rate, $T_c\rangle$ triple the
+policy needs is our own code. The
 policy is a pure function (its output depends only on its inputs). It is a direct transcription of
-Equation~\eqref{eq:objective} with the margin, bounds, and the default-safe fallback of
-Proposition~\ref{prop:safety} (Listing~\ref{lst:grace}).
+Equation~\eqref{eq:objective} with the margin, the bounds enforced by the clamp
+(Listing~\ref{lst:grace}, line~\ref{ln:clamp}), and the default-safe fallback of
+Proposition~\ref{prop:safety} (Listing~\ref{lst:grace}, line~\ref{ln:fallback}).
 
 \begin{lstlisting}[language=Elixir, caption={The grace policy: Equation~\eqref{eq:objective} with margin and bounds, and a default-safe fallback when the handoff time cannot be estimated.}, label=lst:grace]
 def compute(reading, opts \\ []) do
@@ -543,10 +662,10 @@ def compute(reading, opts \\ []) do
   fallback = Keyword.get(opts, :fallback, g_max)
   g =
     case handoff_seconds(reading) do
-      :unknown -> fallback                    # default-safe, never default-fast
+      :unknown -> fallback                    # default-safe, never default-fast (*@\label{ln:fallback}@*)
       secs     -> t_d + secs + t_c_seconds(reading) + sigma
     end
-  g |> max(g_min) |> min(g_max) |> round()
+  g |> max(g_min) |> min(g_max) |> round()      (*@\label{ln:clamp}@*)
 end
 
 defp handoff_seconds(%{backlog: b, rate_eps: r}) when r > 0, do: b / r
@@ -555,21 +674,29 @@ defp handoff_seconds(_), do: :unknown         # backlog>0 but no rate => fall ba
 \end{lstlisting}
 
 \subsection{Coordinator (Kubernetes operator)}\label{sec:impl-operator}
-The coordinator runs as a separate operator pod. Each reconcile cycle (one pass of the operator's
-control loop) it lists the app pods, reads every pod's \texttt{/probe}, computes the grace for the
-worst-case (maximum) reading, and patches the Deployment's
-\texttt{terminationGracePeriodSeconds} (Listing~\ref{lst:operator}). The whole pass is wrapped so a
+The coordinator realises the loop of Section~\ref{sec:design-coord} (Algorithm~\ref{alg:grace}),
+with two implementation differences. First, instead of computing a grace per terminating pod, each
+reconcile cycle (one pass of the control loop) reads \emph{every} pod's \texttt{/probe}, computes
+the grace for the worst-case (maximum) reading (Listing~\ref{lst:operator},
+line~\ref{ln:worstcase}), and \emph{patches} it into the Deployment
+(line~\ref{ln:patch}). A patch is a partial update through the Kubernetes API: the operator
+sends only the one changed field, \texttt{terminationGracePeriodSeconds}, and the API server
+merges it into the stored Deployment, leaving everything else untouched. Second, the operator does
+not itself admit pods into the disruption: the pacing step of Algorithm~\ref{alg:grace} is realised
+by the rollout strategy and the blocking \texttt{preStop} hook (Section~\ref{sec:impl-pack}). If no probe can be read
+in a cycle, the operator patches nothing and the Deployment keeps its previous (already
+conservative) grace. The whole pass is wrapped so a
 transient API error is logged and retried on the next tick rather than crashing the controller. This is
 one of the fail-safes validated in Table~\ref{tab:faults}. It reads pods and patches the Deployment
-through the pod's ServiceAccount under least-privilege RBAC (Kubernetes role-based access control, which
-grants only the permissions needed).
+through the pod's ServiceAccount under least-privilege RBAC (Kubernetes role-based access control), which
+grants only the permissions needed.
 
 \begin{lstlisting}[language=Elixir, caption={The cross-layer reconcile loop: read every pod's probe, size the grace to the worst case, patch the Deployment.}, label=lst:operator]
 def reconcile do
   readings = for ip <- pod_ips(), r = probe(ip), do: r
   if readings != [] do
-    grace = readings |> Enum.map(&Grace.compute(&1, grace_opts())) |> Enum.max()
-    patch_grace(grace)    # kubectl patch deployment -> terminationGracePeriodSeconds
+    grace = readings |> Enum.map(&Grace.compute(&1, grace_opts())) |> Enum.max()  (*@\label{ln:worstcase}@*)
+    patch_grace(grace)    # kubectl patch deployment -> terminationGracePeriodSeconds (*@\label{ln:patch}@*)
     Logger.info("operator: pods=#{length(readings)} grace=#{grace}s")
   end
 end
@@ -582,8 +709,10 @@ simplification of the per-pod ideal of Section~\ref{sec:model}. It over-provisio
 to the busiest pod's need, trading a little efficiency for a single, race-free write. Two consequences
 follow. First, a Deployment patch takes effect only on \emph{future} terminations, so the operator
 must lead the rollout. Our 5\,s reconcile loop is comfortably ahead of the minute-scale handoffs we
-measure. A burst that outran one cycle would simply reuse the previous (already conservative)
-grace. That is benign staleness, never an under-grace below $g_{\min}$. Second, \emph{true} per-pod
+measure. A burst that outruns one cycle terminates under the previous grace. That staleness is safe while
+the backlog added within one cycle stays below $\sigma\hat\rho$ processes, the growth the margin
+absorbs; beyond that, the grace can under-provision until the next cycle re-patches it (the clamp
+still guarantees $g\ge g_{\min}$). Second, \emph{true} per-pod
 grace is now within reach. Kubernetes 1.25+ accepts a \texttt{terminationGracePeriodSeconds} override on
 the \texttt{delete} call itself. A future operator could set this per pod at termination time, removing
 both the over-provisioning and the staleness. We use the Deployment patch here because it needs no
@@ -593,19 +722,23 @@ eviction-path interception and is idempotent across operator restarts (Table~\re
 The application ships as a multi-stage OCI image (a standard container image; an Elixir release on
 Alpine). Its pods form a BEAM cluster through the libcluster Kubernetes strategy. This uses pod-IP
 discovery against a headless Service, with each node named \texttt{grace@\$(POD\_IP)}. A
-\texttt{preStop} hook turns the granted grace into useful work by calling the pod's \texttt{/drain}
-endpoint, which blocks until handoff completes. Readiness and liveness use \texttt{/healthz}. A
-PodDisruptionBudget plus the operator's pacing bound how many pods drain at once
-(Listing~\ref{lst:deploy}). The coordinator is a second Deployment using the same image with
+\texttt{preStop} hook (Listing~\ref{lst:deploy}, line~\ref{ln:prestop}) turns the granted grace
+(\texttt{terminationGracePeriodSeconds}, line~\ref{ln:tgps}) into useful work by calling the pod's
+\texttt{/drain} endpoint, which blocks until handoff completes. Readiness and liveness use \texttt{/healthz}. A
+PodDisruptionBudget (Listing~\ref{lst:rbac}) and the rollout strategy's \texttt{maxUnavailable: 1}
+bound how many pods drain at once. Together with the blocking \texttt{preStop} drain they realise
+the pacing of Algorithm~\ref{alg:grace} without operator code: Kubernetes admits the next pod into
+the disruption only after the current pod's \texttt{preStop} returns, which happens exactly when its
+handoff completes (or its grace elapses). The coordinator is a second Deployment using the same image with
 \texttt{GRACE\_ROLE=operator}. Full manifests are in Appendix~\ref{app:manifests}.
 
 \begin{lstlisting}[caption={Deployment essentials (abridged): the adaptive \texttt{preStop} drain and the grace the operator patches at runtime.}, label=lst:deploy]
 spec:
-  terminationGracePeriodSeconds: 30      # patched per-rollout by the operator
+  terminationGracePeriodSeconds: 30      # patched per-rollout by the operator (*@\label{ln:tgps}@*)
   containers:
     - name: grace
       lifecycle:
-        preStop:                          # spend the grace finishing handoff, not sleeping
+        preStop:                          # spend the grace finishing handoff, not sleeping (*@\label{ln:prestop}@*)
           exec: { command: ["/bin/sh","-c","wget -qO- --post-data='' http://127.0.0.1:4000/drain"] }
       readinessProbe: { httpGet: { path: /healthz, port: 4000 } }
 \end{lstlisting}
@@ -613,27 +746,27 @@ spec:
 %====================================================================
 \section{Evaluation}\label{sec:eval}
 
-We ask ten questions. \textbf{RQ1 (correctness):} does a fixed grace lose state when the handoff
-outlasts it, and does the controller eliminate that loss? \textbf{RQ2 (efficiency):} how much grace
+We ask ten questions. \textbf{\rqdef{1} (correctness):} does a fixed grace lose state when the handoff
+outlasts it, and does the controller eliminate that loss? \textbf{\rqdef{2} (efficiency):} how much grace
 does the controller grant relative to an over-provisioned fixed grace, and how does each policy
-affect end-to-end rolling-update time? \textbf{RQ3 (adaptivity):} does the granted grace track the
-load? \textbf{RQ4 (overhead):} what does the controller cost (probe latency, per-process memory,
-handoff throughput, operator footprint)? \textbf{RQ5 (robustness):} how sensitive is the granted
+affect end-to-end rolling-update time? \textbf{\rqdef{3} (adaptivity):} does the granted grace track the
+load? \textbf{\rqdef{4} (overhead):} what does the controller cost (probe latency, per-process memory,
+handoff throughput, operator footprint)? \textbf{\rqdef{5} (robustness):} how sensitive is the granted
 grace to the safety margin, the bounds, and errors in the rate estimate?
-\textbf{RQ6 (scalability):} how does the cost of draining a node scale with its stateful backlog
+\textbf{\rqdef{6} (scalability):} how does the cost of draining a node scale with its stateful backlog
 $|H|$, and where is the per-node ceiling?
-\textbf{RQ7 (network realism):} under real inter-pod network latency, does the rate estimate---and
-hence the grace granted---track the degraded handoff throughput?
-\textbf{RQ8 (realistic workload):} does the mechanism hold on an unmodified, widely-used distributed
+\textbf{\rqdef{7} (network realism):} under real inter-pod network latency, does the rate estimate, and
+hence the grace granted, track the degraded handoff throughput?
+\textbf{\rqdef{8} (realistic workload):} does the mechanism hold on an unmodified, widely-used distributed
 feature (Phoenix.Presence), and what real convergence time $T_c$ must the grace cover?
-\textbf{RQ9 (multi-node):} does the result hold with several surviving nodes rather than a single
-survivor? \textbf{RQ10 (vs.\ an adaptive baseline):} how does the model-based controller compare to a
+\textbf{\rqdef{9} (multi-node):} does the result hold with several surviving nodes rather than a single
+survivor? \textbf{\rqdef{10} (vs.\ an adaptive baseline):} how does the model-based controller compare to a
 \emph{reactive} policy that raises its grace only after observing loss?
 
 \paragraph{Setup.} We run the open reference implementation on a two-node BEAM cluster (one node
 drains while the other survives). Workers are registered cluster-wide, and their in-memory state is
 handed off to the survivor on departure. Load is varied by the handoff rate $\rho$ (the achievable
-transfer throughput under contention) and the backlog $|H|$, giving a handoff need $|H|/\rho$. We
+transfer throughput under contention) and the backlog $|H|$, giving a handoff need $\dfrac{|H|}{\rho}$. We
 compare four termination policies: a fixed 30\,s grace, an over-provisioned 300\,s grace, a fixed
 30\,s \texttt{preStop} sleep, and the adaptive controller. For each we measure the grace granted,
 the drain time, and the number of stateful processes \emph{lost} (still un-migrated when the grace
@@ -685,12 +818,12 @@ Heavy ($\approx$40\,s) & fixed 30\,s            & 30  & 30.1 & \textbf{40} \\
   \begin{subfigure}[t]{0.49\linewidth}
     \centering
     \includegraphics[width=\linewidth]{eval_state_loss.pdf}
-    \caption{State loss (RQ1).}\label{fig:eval-loss}
+    \caption{State loss (\rqref{1}).}\label{fig:eval-loss}
   \end{subfigure}\hfill
   \begin{subfigure}[t]{0.49\linewidth}
     \centering
     \includegraphics[width=\linewidth]{eval_grace_budget.pdf}
-    \caption{Grace granted, log scale (RQ2).}\label{fig:eval-grace}
+    \caption{Grace granted, log scale (\rqref{2}).}\label{fig:eval-grace}
   \end{subfigure}
   \caption{Measured results. (\subref{fig:eval-loss})~Only the fixed-grace policies lose state, and
   only once the handoff outlasts the grace (heavy load). (\subref{fig:eval-grace})~The controller
@@ -698,23 +831,23 @@ Heavy ($\approx$40\,s) & fixed 30\,s            & 30  & 30.1 & \textbf{40} \\
   300\,s.}\label{fig:eval}
 \end{figure}
 
-\paragraph{RQ1 (correctness).} Under heavy load the fixed 30\,s grace and the fixed \texttt{preStop}
+\paragraph{\rqref{1} (correctness).} Under heavy load the fixed 30\,s grace and the fixed \texttt{preStop}
 sleep each lose \emph{40 of 160} processes. \texttt{SIGKILL} truncates the handoff at 30\,s while
 $\approx$10\,s of work remains. The adaptive controller (grace 46\,s) and the over-provisioned 300\,s
 grace lose none. Under light load, where the need is below the grace, every policy is loss-free.
 A fixed grace is therefore unsafe exactly when the handoff outlasts it, and the controller removes
 that loss by sizing the grace to the need.
 
-\paragraph{RQ2 (efficiency).} The controller grants only the grace required---16\,s at light load and
-46\,s at heavy load---whereas the over-provisioned baseline reserves a fixed 300\,s regardless: about
+\paragraph{\rqref{2} (efficiency).} The controller grants only the grace required (16\,s at light load and
+46\,s at heavy load), whereas the over-provisioned baseline reserves a fixed 300\,s regardless: about
 $18.8\times$ and $6.5\times$ the grace actually needed. A fixed-large grace matches the controller's
 safety only by reserving a worst-case budget that bounds rollout pacing far above the real need.
 
-\paragraph{RQ3 (adaptivity).} As the load rose (need $10\to40$\,s) the granted grace rose
+\paragraph{\rqref{3} (adaptivity).} As the load rose (need $10\to40$\,s) the granted grace rose
 $16\to46$\,s, tracking $|H|/\rho$ plus the safety margin. Every adaptive drain completed (drain time
-$\approx$ need, zero loss) within the bound $g_{\max}$---no deadlock and no zombie pods.
+$\approx$ need, zero loss) within the bound $g_{\max}$: no deadlock and no zombie pods.
 
-\paragraph{Sweep across load (RQ1, RQ2).} Figure~\ref{fig:sweep} repeats the comparison over the
+\paragraph{Sweep across load (\rqref{1}, \rqref{2}).} Figure~\ref{fig:sweep} repeats the comparison over the
 need sweep. The two fixed-grace policies lose no state while the need stays below the 30\,s grace. They
 then lose $\approx$103 of the 400 processes at the heaviest sweep point (need~$40$\,s) once it exceeds
 it. The adaptive controller and the 300\,s grace never lose state. The controller's granted grace tracks
@@ -722,8 +855,8 @@ the need ($16\to31\to46$\,s for need $10\to25\to40$\,s), while the fixed 300\,s 
 magnitude more than required. Variance over the three repeats is negligible: the mechanism is
 deterministic under the throttle.
 
-\paragraph{Invariant validation (RQ1).} Figure~\ref{fig:invariant} plots, for every sweep point, the
-granted grace against the handoff need and the safety floor $g=|H|/\rho$ of
+\paragraph{Invariant validation (\rqref{1}).} Figure~\ref{fig:invariant} plots, for every sweep point, the
+granted grace against the handoff need and the safety floor $g=\dfrac{|H|}{\rho}$ of
 Equation~\eqref{eq:invariant}. The adaptive controller sits just above the floor at every load (a
 constant $\sigma$-margin). So the invariant, and hence Proposition~\ref{prop:safety}, holds
 empirically across the sweep. The fixed 30\,s and \texttt{preStop} policies cross \emph{below} the
@@ -738,12 +871,12 @@ load. The controller is the only one of the four policies in the desirable regio
   \begin{subfigure}[t]{0.49\linewidth}
     \centering
     \includegraphics[width=\linewidth]{eval_sweep_loss.pdf}
-    \caption{State loss vs.\ need (RQ1).}\label{fig:sweep-loss}
+    \caption{State loss vs.\ need (\rqref{1}).}\label{fig:sweep-loss}
   \end{subfigure}\hfill
   \begin{subfigure}[t]{0.49\linewidth}
     \centering
     \includegraphics[width=\linewidth]{eval_sweep_grace.pdf}
-    \caption{Grace granted vs.\ need (RQ2).}\label{fig:sweep-grace}
+    \caption{Grace granted vs.\ need (\rqref{2}).}\label{fig:sweep-grace}
   \end{subfigure}
   \caption{Sweep over the handoff need (three repeats; the dotted line marks the 30\,s fixed grace).
   (\subref{fig:sweep-loss})~Fixed-grace policies lose state once the need crosses 30\,s;
@@ -760,7 +893,7 @@ load. The controller is the only one of the four policies in the desirable regio
   over-provisioned.}\label{fig:invariant}
 \end{figure}
 
-\paragraph{End-to-end rollout time (RQ2).} Figure~\ref{fig:rollout} times a three-pod rolling update
+\paragraph{End-to-end rollout time (\rqref{2}).} Figure~\ref{fig:rollout} times a three-pod rolling update
 at need~$\approx$40\,s. The fixed 30\,s grace finishes fastest (90.3\,s) but loses 309 processes. The
 over-provisioned 300\,s grace and the adaptive controller both complete in 121.9\,s with zero loss.
 The controller thus matches the safe baseline's rollout time \emph{without} reserving its worst-case
@@ -773,14 +906,14 @@ budget. It pays only for the handoff that actually occurs.
   only because it abandons 309 in-flight processes.}\label{fig:rollout}
 \end{figure}
 
-\paragraph{Overhead (RQ4).} The controller is cheap. A probe reading costs $\approx 4\,\mu$s. Each
+\paragraph{Overhead (\rqref{4}).} The controller is cheap. A probe reading costs $\approx 4\,\mu$s. Each
 stateful process adds $\approx 6$\,KB. Handoff sustains $\approx 8{,}000$ state transfers per
 second unthrottled (median of five idle-machine repeats). On Kubernetes the operator's resident
-footprint is $\approx 73$\,MiB (dominated by the BEAM VM). One reconcile cycle (list pods, read every
+footprint is $\approx 73$\,MiB (dominated by the BEAM VM, i.e.\ virtual machine). One reconcile cycle (list pods, read every
 probe, compute, and patch the Deployment) takes $\approx 74$\,ms every 5\,s, under 2\% duty. These
 overheads are small relative to the per-process memory and the seconds-scale handoff they govern.
 
-\paragraph{Robustness (RQ5).} Figure~\ref{fig:sens} varies the policy's inputs. The granted grace
+\paragraph{Robustness (\rqref{5}).} Figure~\ref{fig:sens} varies the policy's inputs. The granted grace
 rises linearly with the safety margin $\sigma$ ($21\to36$\,s for $\sigma=0\to15$) and is strictly
 capped by $g_{\max}$ (clamped to 30/60/120\,s; the uncapped value of 206\,s appears only at
 $g_{\max}=300$). The dominant lever is the rate estimate. Under-estimating $\rho$ inflates the grace
@@ -798,7 +931,7 @@ default-safe fallback (Section~\ref{sec:design-failsafe}) enforces this when no 
 The raw measurements are in the artifact (\texttt{data/results\_runs.csv}), regenerated by the
 experiment harness (\texttt{harness/run.exs}).
 
-\paragraph{Scalability (RQ6).} Figure~\ref{fig:scale} drives a single draining node from
+\paragraph{Scalability (\rqref{6}).} Figure~\ref{fig:scale} drives a single draining node from
 $|H|=1{,}000$ to $80{,}000$ stateful processes, handing the entire backlog to one survivor
 unthrottled. The two costs scale very differently. Memory grows \emph{linearly} and stays
 modest, 5 to 317\,MiB across the range ($\approx$4\,KB per process), so RAM is not the binding
@@ -813,9 +946,9 @@ collapse is steep, migrating only $\approx$11{,}000 and abandoning $69{,}038$. T
 budget therefore sits near $|H|\approx30$--$35{,}000$. It is a property of the \emph{handoff
 substrate}, Horde's registry, not of the controller. The controller's grace computation is
 constant-time and its granted grace rises monotonically (7 to 86\,s) as throughput drops. The sweep
-does, however, expose a limit of any rate-based policy. The linear model $|H|/\rho$ assumes a stable
+does, however, expose a limit of any rate-based policy. The linear model $\dfrac{|H|}{\rho}$ assumes a stable
 $\rho$, yet at extreme backlogs the effective throughput collapses. So a single-snapshot rate
-under-predicts the true handoff time. This reinforces RQ5's guidance to estimate $\rho$ conservatively.
+under-predicts the true handoff time. This reinforces \rqref{5}'s guidance to estimate $\rho$ conservatively.
 The operational remedy is the same either way: bound the per-pod stateful backlog and scale
 \emph{horizontally} (more replicas, smaller $|H|$ each), which the Kubernetes deployment supports
 directly. Raising the per-node ceiling by sharding the registry is future work. Raw data is in
@@ -842,13 +975,13 @@ confirms the cross-layer feedback loop on a real orchestrator. The quantitative 
 figures above come from the controlled BEAM-cluster experiment. This run validates the deployment
 artifacts and the operator's control loop.
 
-\paragraph{Network-latency realism (RQ7).} Our controlled measurements run on a single host, where
+\paragraph{Network-latency realism (\rqref{7}).} Our controlled measurements run on a single host, where
 inter-node transfer is near-instant. A reviewer-critical question is whether the rate signal $\rho$
 that drives the policy reflects \emph{real} network latency. We tested this directly on the
 \texttt{kind} cluster. We injected per-packet delay with \texttt{tc netem} (a Linux tool that adds
 artificial network delay) on the survivor pods' egress. We then measured, from a leaving pod, the
-inter-pod round-trip time of the synchronous handoff RPC (Figure~\ref{fig:netem}; harness
-\texttt{k8s/netem.sh}). The measured RTT tracks the injected delay to within $0.4$\,ms, confirming the
+inter-pod round-trip time of the synchronous handoff RPC (remote procedure call) (Figure~\ref{fig:netem}; harness
+\texttt{k8s/netem.sh}). The measured RTT (round-trip time) tracks the injected delay to within $0.4$\,ms, confirming the
 latency is real and on the handoff path. Each state transfer is one such round-trip, so the achievable
 rate $\rho\approx 1/\mathrm{RTT}$ collapses from $\approx$21{,}700\,proc/s at sub-millisecond RTT to
 $19.9$, $10.0$, and $6.7$\,proc/s at $50$, $100$, and $150$\,ms. The controller responds correctly. The
@@ -893,7 +1026,7 @@ API permission revoked & error caught, no patch & no crash ($0$ restarts); last 
 \end{tabular}
 \end{table}
 
-\paragraph{Realistic-workload case study: Phoenix.Presence (RQ8).} We also check the mechanism on a
+\paragraph{Realistic-workload case study: Phoenix.Presence (\rqref{8}).} We also check the mechanism on a
 real, unmodified distributed feature rather than synthetic workers. We exercise
 \texttt{Phoenix.Tracker}, the CRDT engine behind \texttt{Phoenix.Presence}, which is widely used to
 track who-is-online across a cluster. We track $N$ presences on the leaving node. On a graceful
@@ -917,7 +1050,7 @@ This is an honest limitation the case study exposes.
   50\,ms estimate; the safety margin $\sigma$ covers it.}\label{fig:presence}
 \end{figure}
 
-\paragraph{Multi-node (RQ9).} We next check that the two-node result is not an artifact of a single
+\paragraph{Multi-node (\rqref{9}).} We next check that the two-node result is not an artifact of a single
 survivor. We repeat the table loads on a four-node cluster (one leaver, three survivors). The outcome
 is identical. Under the heavy load the fixed 30\,s and \texttt{preStop} policies still lose exactly
 \emph{40 of 160} processes, while the adaptive controller and the 300\,s grace lose none (grace 46\,s,
@@ -929,7 +1062,7 @@ workers off one at a time, not the survivor count. Adding survivors balances \em
 without changing \emph{whether} it is lost. The single-host emulation remains a threat
 (Section~\ref{sec:discuss}), but the per-survivor count no longer is.
 
-\paragraph{Versus an adaptive baseline (RQ10).} A natural objection is that \emph{any} adaptive scheme
+\paragraph{Versus an adaptive baseline (\rqref{10}).} A natural objection is that \emph{any} adaptive scheme
 would beat a fixed grace. Figure~\ref{fig:reactive} compares the controller against a \emph{reactive}
 baseline with no runtime model. It starts at $g_{\min}$ and \emph{doubles} the grace after each
 truncated termination. This is the cloud-native reflex of ``the last rollout lost state, so raise the
@@ -954,11 +1087,11 @@ into a one-shot computation.
 \section{Discussion and Threats to Validity}\label{sec:discuss}
 \paragraph{Emulated cluster.} Our headline measurements come from a two-node cluster. We repeated
 them on a \emph{four}-node cluster (one leaver, three survivors) with identical loss and grace and an
-even handoff spread (RQ9), so the result is not an artifact of a single survivor. All nodes
+even handoff spread (\rqref{9}), so the result is not an artifact of a single survivor. All nodes
 nonetheless share one host. So the host topology and the inter-machine network are still emulated, and
 a true multi-machine (or cloud) run remains future work. The Kubernetes deployment
 (Section~\ref{sec:eval}) likewise ran on a single-host \texttt{kind} cluster. Two further measurements
-narrow the gap. First, injecting \emph{real} inter-pod latency with \texttt{tc netem} (RQ7,
+narrow the gap. First, injecting \emph{real} inter-pod latency with \texttt{tc netem} (\rqref{7},
 Figure~\ref{fig:netem}) shows the rate signal tracks the injected RTT. So the single-host efficiency
 numbers are conservative: a real network only lowers $\rho$, which the controller compensates for with
 more grace. Second, the four-node run shows the serial-leaver bottleneck, not the survivor count, sets
@@ -969,11 +1102,11 @@ experiments $\rho$ is the known achievable transfer throughput. In production it
 (an EWMA of observed handoffs). A lagging estimate under bursty load is bounded on both sides. The
 margin $\sigma$ and the bounds $g_{\min},g_{\max}$ cap the error, and an unavailable or implausible
 reading triggers the default-safe fallback (Section~\ref{sec:design-failsafe}). A further limit
-surfaces at extreme backlogs (RQ6). The handoff substrate's throughput collapses super-linearly, so a
+surfaces at extreme backlogs (\rqref{6}). The handoff substrate's throughput collapses super-linearly, so a
 single-snapshot $\rho$ over-estimates the achievable rate and the policy can under-provision grace. So
 $\rho$ should be biased conservatively and per-pod backlog bounded. A fairer objection is circularity.
 In the synthetic sweeps we \emph{set} $\rho$ with a throttle to isolate its effect, which risks ``the
-controller works because $\rho$ is known and stable.'' The network-latency experiment (RQ7) is the
+controller works because $\rho$ is known and stable.'' The network-latency experiment (\rqref{7}) is the
 answer. There $\rho$ is not dictated but \emph{emerges} from real \texttt{tc netem} delay, the online
 EWMA (not a constant) drives the grace, and the controller still tracks it, grace rising as the measured
 rate falls. The mechanism therefore does not depend on $\rho$ being handed to it.
@@ -991,7 +1124,7 @@ $\sigma$ and the bounds. At cold start, before any handoff has been observed, th
 missing signal triggers the default-safe fallback. The estimator thus lags toward, not past, the safe
 side.
 
-\paragraph{Per-node handoff ceiling.} Scalability (RQ6, Figure~\ref{fig:scale}) is bounded not by
+\paragraph{Per-node handoff ceiling.} Scalability (\rqref{6}, Figure~\ref{fig:scale}) is bounded not by
 the controller, whose grace computation is constant-time, but by the cluster-wide registry. Its
 per-operation cost grows with the number of live entries. So a single node's handoff throughput
 degrades super-linearly, and a pod holding tens of thousands of stateful processes cannot drain
@@ -1019,16 +1152,16 @@ Our findings translate into concrete advice for operators running stateful servi
   place, prefer over-provisioning to under-provisioning. Lost state is irreversible, but extra latency
   is not.
   \item \textbf{Bound the per-pod stateful backlog.} Handoff cost grows super-linearly in $|H|$
-  (RQ6); keep $|H|$ below the point where the handoff fits the grace, and scale out (more replicas,
+  (\rqref{6}); keep $|H|$ below the point where the handoff fits the grace, and scale out (more replicas,
   smaller $|H|$) rather than up.
   \item \textbf{Bias the rate estimate low.} Under-estimating $\rho$ inflates the grace (safe);
-  over-estimating truncates the handoff (RQ5, RQ7). The default-safe fallback enforces this when no
+  over-estimating truncates the handoff (\rqref{5}, \rqref{7}). The default-safe fallback enforces this when no
   rate is observed.
   \item \textbf{Set $g_{\max}$ from the latency budget.} At inter-pod RTT $R$, a backlog $B$ needs
-  $\approx B/\rho(R)$ seconds (RQ7); choose $g_{\max}$ to cover the worst expected $(B,R)$, or cap
+  $\approx B/\rho(R)$ seconds (\rqref{7}); choose $g_{\max}$ to cover the worst expected $(B,R)$, or cap
   $B$ so the need stays below $g_{\max}$.
   \item \textbf{Spend the grace draining, not sleeping.} A \texttt{preStop} that finishes handoff and
-  returns early beats a fixed sleep---both safer and faster.
+  returns early beats a fixed sleep: both safer and faster.
   \item \textbf{Make the loop default-safe and idempotent.} Fall back to the maximum grace on missing
   signals, and keep grace assignment idempotent so a coordinator restart cannot corrupt an in-flight
   rollout (Table~\ref{tab:faults}).
@@ -1154,13 +1287,13 @@ cluster integration test (state-preserving handoff and truncation-under-short-gr
 Drive each harness with the same named node, e.g.\
 \texttt{... -S mix run harness/run.exs}. The harnesses are: \texttt{run.exs} (the two table loads),
 \texttt{sweep.exs} (the load sweep, rolling update, overhead, and sensitivity), \texttt{repeats.exs}
-(10 repeats for the confidence intervals), and \texttt{scale.exs} (the $|H|$ scalability sweep, RQ6).
+(10 repeats for the confidence intervals), and \texttt{scale.exs} (the $|H|$ scalability sweep, \rqref{6}).
 Each writes a CSV under \texttt{data/}; \texttt{\textasciitilde/venv/bin/python analysis/plot.py} then
 renders the figures into \texttt{figures/}.
 
 \paragraph{Kubernetes (kind).} Build the image, create a cluster, and apply the manifests
 (\texttt{kubectl apply -f code/k8s/}). The operator then patches the Deployment's grace from the live
-backlog. The real-latency experiment (RQ7, Figure~\ref{fig:netem}) is \texttt{bash code/k8s/netem.sh}.
+backlog. The real-latency experiment (\rqref{7}, Figure~\ref{fig:netem}) is \texttt{bash code/k8s/netem.sh}.
 The fail-safe injection (Table~\ref{tab:faults}) is \texttt{bash code/k8s/faults.sh}.
 
 \section{Additional listings}\label{app:manifests}

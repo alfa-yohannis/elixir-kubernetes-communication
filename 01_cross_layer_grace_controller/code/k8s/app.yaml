@@ -39,7 +39,7 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxUnavailable: 1 # dipacu (paced) oleh operator
+      maxUnavailable: 1 # pacing: bersama preStop yang memblokir, pod berikutnya tertahan sampai handoff pod ini selesai
       maxSurge: 1
   template:
     metadata:

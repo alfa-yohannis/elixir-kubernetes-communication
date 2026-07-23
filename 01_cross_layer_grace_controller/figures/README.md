@@ -2,7 +2,7 @@
 
 Two kinds. **Diagrams** are PlantUML (standard UML theme — no custom palette); regenerate with
 `plantuml -tpdf <file>.puml`. **Plots** are matplotlib, rendered from `../data/*.csv` by
-`~/venv/bin/python ../code/analysis/plot.py` (do not hand-edit the PDFs).
+`python3 ../code/analysis/plot.py` (do not hand-edit the PDFs).
 
 ### Diagrams (PlantUML sources alongside)
 - `grace-gap-problem.pdf` (`fig:problem`) — the addressed problem (grace gap).
@@ -19,4 +19,4 @@ Two kinds. **Diagrams** are PlantUML (standard UML theme — no custom palette);
 - `eval_netem.pdf` (`fig:netem`) — real inter-pod latency → RTT, ρ, grace (RQ7).
 - `eval_presence.pdf` (`fig:presence`) — Phoenix.Presence convergence vs N; real T_c (RQ8).
 
-Titles carry **no internal labels** ("M3"/"Problem 4") and **no scenario product names** — keep it so.
+Titles carry **no internal labels** (the parent project's mechanism/problem tags) and **no scenario product names** — keep it so.

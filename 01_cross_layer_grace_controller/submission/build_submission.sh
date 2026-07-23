@@ -37,5 +37,6 @@ cp cover_letter/cover_letter.pdf submission/cover-letter.pdf
 
 echo; echo "Selesai. Isi submission/:"
 ls -lh submission/ | awk 'NR>1{print "  "$5"\t"$NF}'
-grep -q "to be inserted at submission" paper/main.tex \
-  && echo "PERINGATAN: DOI Zenodo masih placeholder di data-availability statement!"
+if grep -q "to be inserted at submission" paper/main.tex; then
+  echo "PERINGATAN: DOI Zenodo masih placeholder di data-availability statement!"
+fi

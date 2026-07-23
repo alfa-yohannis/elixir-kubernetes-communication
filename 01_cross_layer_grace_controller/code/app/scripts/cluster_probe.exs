@@ -1,4 +1,4 @@
-# Manual 2-node probe for M-b (run manually, do not include in `mix test`):
+# Manual 2-node probe for Milestone 2 (run manually, do not include in `mix test`):
 #   MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run scripts/cluster_probe.exs
 # primary = the node that leaves; the spawned peer = its survivor.
 defmodule ClusterProbe do

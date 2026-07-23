@@ -57,7 +57,7 @@ less time than a defensive worst-case grace, keeping upgrades both safe and fast
 - **Funding:** This research received no specific grant from any funding agency in the public,
   commercial, or not-for-profit sectors.
 - **Data availability:** All raw measurements, experiment harnesses, the reference implementation,
-  and the figure pipeline are openly archived on Zenodo (DOI: **[ISI SETELAH MINT]**) under the
+  and the figure pipeline are openly archived on Zenodo (DOI: **10.5281/zenodo.21503147**) under the
   Apache-2.0 license.
 - **Ethics:** Not applicable (no human or animal subjects).
 
@@ -66,7 +66,11 @@ Topik aims-and-scope yang dituju: *software engineering practice and experience 
 systems / cloud deployment tooling* — makalah praktik-dan-pengalaman dengan artefak terbuka.
 
 ## ⚠️ Sebelum submit
-1. Mint DOI Zenodo (upload `zenodo/grace-controller-artifact-v1.0.0.tar.gz`, sha256 `52b29ade…8fb4`).
-2. Ganti `[to be inserted at submission]` di `paper/main.tex` dengan DOI.
+1. ~~Mint DOI Zenodo~~ **DONE** — record 21503147 (draft di-upload; tarball sha256
+   `849f2ffd…4144`, DOI `10.5281/zenodo.21503147`). **Sebelum Publish di Zenodo:** isi authors
+   asli + ORCID (sekarang "Anonymous"), ganti lisensi CC-BY-4.0 → **Apache-2.0**, tambah judul
+   prefix "Artifact:", keywords + description dari `zenodo/zenodo.json`.
+2. ~~Ganti `[to be inserted at submission]` di `paper/main.tex` dengan DOI~~ **DONE**
+   (footnote Implementasi + data-availability).
 3. `bash submission/build_submission.sh` (peringatan placeholder harus hilang).
 4. Baru upload ketiga file di atas.

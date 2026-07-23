@@ -1,26 +1,26 @@
-# Reproduksi satu-perintah untuk artefak grace-convergence controller.
-# Jalankan dari root proyek (folder yang memuat code/, paper/, data/, figures/).
-# Catatan: JANGAN pernah `pkill -f '...@127.0.0.1'` di sekitar eksperimen (mematikan shell, exit 144).
+# One-command reproduction for the grace-convergence controller artifact.
+# Run from the project root (the folder containing code/, paper/, data/, figures/).
+# Note: NEVER run `pkill -f '...@127.0.0.1'` around the experiments (it kills your own shell, exit 144).
 
 ELIXIR := MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run
-PY     := ~/venv/bin/python
+PY     ?= python3
 
 .PHONY: help deps test cluster-test experiments figures paper reproduce clean
 
-help:            ## Tampilkan daftar target
+help:            ## Show the list of targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-14s %s\n", $$1, $$2}'
 
-deps:            ## Pasang dependensi (Elixir + Python)
+deps:            ## Install dependencies (Elixir + Python)
 	cd code/app && mix deps.get
 	$(PY) -m pip install -r code/analysis/requirements.txt
 
-test:            ## Unit test (policy grace + Probe/EWMA + property)
+test:            ## Unit tests (grace policy + Probe/EWMA + property)
 	cd code/app && mix test
 
-cluster-test:    ## Integration test cluster BEAM 2-node (:peer)
+cluster-test:    ## 2-node BEAM cluster integration tests (:peer)
 	cd code/app && MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix test --only cluster
 
-experiments:     ## Jalankan semua eksperimen BEAM -> data/*.csv
+experiments:     ## Run all BEAM experiments -> data/*.csv
 	cd code/app && $(ELIXIR) harness/run.exs
 	cd code/app && $(ELIXIR) harness/sweep.exs
 	cd code/app && $(ELIXIR) harness/repeats.exs
@@ -28,13 +28,13 @@ experiments:     ## Jalankan semua eksperimen BEAM -> data/*.csv
 	cd code/app && $(ELIXIR) harness/presence.exs
 	cd code/app && $(ELIXIR) harness/multinode.exs
 
-figures:         ## Render figur dari data/*.csv -> figures/*.pdf
+figures:         ## Render the figures from data/*.csv -> figures/*.pdf
 	$(PY) code/analysis/plot.py
 
-paper:           ## Build paper (XeLaTeX)
+paper:           ## Build the paper (XeLaTeX)
 	cd paper && latexmk -xelatex -interaction=nonstopmode main.tex
 
-reproduce: deps test experiments figures paper  ## Pipeline penuh (kecuali eksperimen Kubernetes)
+reproduce: deps test experiments figures paper  ## Full pipeline (except the Kubernetes experiments)
 
-clean:           ## Bersihkan build LaTeX
+clean:           ## Clean the LaTeX build
 	cd paper && latexmk -C

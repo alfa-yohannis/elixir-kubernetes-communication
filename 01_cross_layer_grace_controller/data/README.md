@@ -2,7 +2,7 @@
 
 CSV outputs from `../code/harness/` (BEAM experiments) and `../code/k8s/` (cluster experiments).
 **Every row comes from a real run — no fabricated data.** Regenerate figures with
-`~/venv/bin/python ../code/analysis/plot.py`.
+`python3 ../code/analysis/plot.py`.
 
 | File | Produced by | Contents |
 |---|---|---|

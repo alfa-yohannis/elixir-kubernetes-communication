@@ -1,1 +1,1 @@
-Build: `latexmk -pdf -interaction=nonstopmode main.tex` (atau `pdflatex main.tex` dua kali) menghasilkan `main.pdf`.
+Build: `latexmk -pdf -interaction=nonstopmode main.tex` (or `pdflatex main.tex` twice) produces `main.pdf`.

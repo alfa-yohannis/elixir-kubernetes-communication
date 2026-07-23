@@ -1,158 +1,176 @@
-# Prototipe: Analisis → Kebutuhan → Desain → Validasi
+# Prototype: Analysis → Requirements → Design → Validation
 
-Implementasi acuan (reference implementation) dari **controller grace-convergence** pada paper. Dokumen
-ini adalah dasar rekayasa (engineering basis) untuk kode di bawah `code/`. Urutan pembangunan bersifat bottom-up dan
-**dapat divalidasi secara lokal terlebih dahulu** (BEAM multi-node pada satu host, tanpa Kubernetes), lalu Kubernetes.
-
----
-
-## 1. Analisis
-
-**Masalah (dari paper).** Selama rolling update atau pengurasan (drain) node, sebuah pod yang sedang dimatikan harus
-*menguras (drain)*, *melakukan handoff* proses statefulnya, dan membiarkan cluster *ber-konvergensi ulang* dalam batas waktu
-`terminationGracePeriodSeconds` yang tetap. Jika grace tetap itu lebih pendek dari waktu yang (bergantung-beban) benar-benar
-dibutuhkan, `SIGKILL` memotong handoff dan state hilang; jika disetel terlalu tinggi demi keamanan,
-setiap rollout menjadi lambat. Informasi yang seharusnya menentukan ukuran deadline berada di runtime; sedangkan kontrol
-yang menegakkannya berada di orchestrator; tidak ada yang menghubungkan keduanya.
-
-**Apa yang harus didemonstrasikan prototipe (dipetakan ke RQ1–RQ7 paper).**
-- **RQ1 (kebenaran):** grace tetap 30 s memotong handoff dan kehilangan state di bawah beban;
-  controller menghilangkan kehilangan itu.
-- **RQ2 (efisiensi):** waktu grace/rollout controller jauh di bawah grace over-provisioned 300 s.
-- **RQ3 (adaptivitas):** controller mengikuti perubahan beban (lonjakan backlog, penurunan rate) tanpa
-  deadlock atau pod zombie.
-- **RQ4 (overhead):** latensi probe, memori per-proses, throughput handoff, footprint operator.
-- **RQ5 (ketahanan/robustness):** sensitivitas grace terhadap σ, batas-batas g, dan galat estimasi-ρ.
-- **RQ6 (skalabilitas):** bagaimana biaya handoff menskala dengan \|H\| per-node, dan di mana plafon per-node-nya.
-- **RQ7 (realisme jaringan):** di bawah latensi antar-pod nyata, apakah ρ (dan grace) mengikuti throughput handoff
-  yang terdegradasi? Didukung oleh `Proposition 1`: policy terbukti memenuhi invarian grace-safety
-  di bawah estimasi rate yang konservatif.
-- **RQ8 (beban kerja realistis):** apakah mekanisme bertahan pada fitur terdistribusi Phoenix yang tidak dimodifikasi
-  (Phoenix.Presence / Phoenix.Tracker), dan berapa waktu konvergensi nyata `T_c` yang harus dicakup grace?
-
-**Besaran terukur yang harus kita hasilkan (data nyata → `../data/`):** proses stateful yang hilang,
-durasi total rolling-update, waktu penyelesaian handoff p50/p99, jumlah `SIGKILL` prematur,
-grace yang benar-benar dipakai vs. batas bawah keamanan.
-
-**Realita lingkungan.** Elixir/Erlang/Docker tersedia; `kind`/`kubectl`/`helm` belum terpasang
-(lihat README tingkat-atas). Logika inti handoff/konvergensi/grace dapat divalidasi pada **cluster BEAM
-multi-node lokal** (beberapa node `iex`/rilis pada satu host melalui EPMD) sebelum Kubernetes
-terlibat — ini mengurangi risiko logika tersulit sejak dini.
+Reference implementation of the paper's **grace-convergence controller**. This document is the
+engineering basis for the code under `code/`. The build order is bottom-up and
+**can be validated locally first** (multi-node BEAM on one host, no Kubernetes), then on Kubernetes.
 
 ---
 
-## 2. Kebutuhan
+## 1. Analysis
 
-### Fungsional
-- **FR1 — Beban kerja stateful.** Sebuah registry terdistribusi-horde dari proses stateful (`StatefulWorker`)
-  yang state in-memory-nya harus bertahan saat sebuah node pergi melalui handoff Horde. Jumlah `|H|` dapat dikonfigurasi.
-- **FR2 — Convergence probe.** Sebuah endpoint read-only yang mengekspos, per node: handoff backlog `B`
-  (proses yang masih harus dipindahkan), rate handoff `ρ` teramati (EWMA), state membership/konvergensi, dan
-  estimasi waktu konvergensi `T_c`. (HTTP + API in-VM.)
-- **FR3 — Komputasi grace.** Diberikan nilai-nilai probe, hitung
-  `g = clamp(T_d + B/ρ + T_c + σ, g_min, g_max)` (Persamaan 2 paper dengan margin σ dan batas-batas).
-- **FR4 — Terminasi adaptif.** Saat `SIGTERM`, lakukan drain, lalu **blokir sampai handoff backlog kosong**
-  (bukan sleep tetap), dibatasi oleh `g_max`; laporkan penyelesaian.
-- **FR5 — Koordinator/operator.** Menyetel `terminationGracePeriodSeconds = g` per-pod dan mengatur ritme (pace)
-  rollout (mengizinkan pod berikutnya hanya saat pod saat ini melaporkan handoff selesai atau `g` berlalu).
-- **FR6 — Baseline.** Policy terminasi yang dapat dipilih: `static30`, `static300`, `prestop_sleep`,
-  `m3` (adaptif) — agar harness dapat membandingkan keempatnya.
-- **FR7 — Harness.** Menjalankan rolling update / drain berulang, menyuntikkan gangguan (mematikan node, men-throttle CPU
-  untuk menurunkan ρ, melonjakkan `|H|`), dan mengumpulkan metrik §1 ke dalam CSV di bawah `../data/`.
+**Problem (from the paper).** During a rolling update or node drain, a pod being shut down must
+*drain*, *hand off* its stateful processes, and let the cluster *re-converge* within the fixed
+`terminationGracePeriodSeconds` deadline. If that fixed grace is shorter than the (load-dependent)
+time actually required, `SIGKILL` truncates the handoff and state is lost; if it is set defensively
+high, every rollout becomes slow. The information that should size the deadline lives in the
+runtime; the control that enforces it lives in the orchestrator; nothing connects the two.
 
-### Non-fungsional
-- **NFR1 — Fail-safe:** probe yang tidak tersedia/tidak masuk akal ⇒ jatuh kembali (fall back) ke grace konservatif yang dikonfigurasi
-  (aman-secara-default). `g_min`/`g_max` membatasi kedua arah; penetapannya idempoten.
-- **NFR2 — Overhead rendah:** probe bebas efek-samping; penghalusan (smoothing) rate berkompleksitas O(1).
-- **NFR3 — Reproduksibilitas:** `make reproduce` menghasilkan ulang semua CSV dan figur; dependensi dipatok (pinned).
-- **NFR4 — Berjalan pada mesin dev:** kind/k3s satu host (i9, 30 GB) sudah cukup.
-- **NFR5 — Tanpa data fabrikasi:** setiap baris CSV berasal dari run nyata.
+**What the prototype must demonstrate (mapped to the paper's research questions).**
+- **RQ1 (correctness):** a fixed 30 s grace truncates handoffs and loses state under load;
+  the controller eliminates that loss.
+- **RQ2 (efficiency):** the controller's grace/rollout time is far below an over-provisioned
+  300 s grace.
+- **RQ3 (adaptivity):** the controller tracks load changes (backlog spikes, rate drops) without
+  deadlock or zombie pods.
+- **RQ4 (overhead):** probe latency, per-process memory, handoff throughput, operator footprint.
+- **RQ5 (robustness):** the grace's sensitivity to σ, the g bounds, and ρ-estimation error.
+- **RQ6 (scalability):** how the handoff cost scales with per-node \|H\|, and where the per-node
+  ceiling sits.
+- **RQ7 (network realism):** under real inter-pod latency, does ρ (and the grace) track the
+  degraded handoff throughput? Backed by `Proposition 1`: the policy provably satisfies the
+  grace-safety invariant under a conservative rate estimate.
+- **RQ8 (realistic workload):** does the mechanism hold on an unmodified distributed Phoenix
+  feature (Phoenix.Presence / Phoenix.Tracker), and what real convergence time `T_c` must the
+  grace cover?
+
+**Measured quantities we must produce (real data → `../data/`):** stateful processes lost,
+total rolling-update duration, p50/p99 handoff completion time, premature `SIGKILL` count,
+grace actually used vs. the safety floor.
+
+**Environment reality.** Elixir/Erlang/Docker are available. The core handoff/convergence/grace
+logic can be validated on a **local multi-node BEAM cluster** (several `iex`/release nodes on one
+host via EPMD) before Kubernetes is involved — this de-risks the hardest logic early.
 
 ---
 
-## 3. Desain
+## 2. Requirements
 
-### Peran → komponen (cocok dengan Tabel `tab:roles` paper)
-| Peran | Komponen (modul / artefak) |
+### Functional
+- **FR1 — Stateful workload.** A Horde-distributed registry of stateful processes
+  (`StatefulWorker`) whose in-memory state must survive a node leaving via a Horde handoff.
+  The count `|H|` is configurable.
+- **FR2 — Convergence probe.** A read-only endpoint exposing, per node: the handoff backlog `B`
+  (processes still to be moved), the observed handoff rate `ρ` (EWMA), the
+  membership/convergence state, and the convergence-time estimate `T_c`. (HTTP + in-VM API.)
+- **FR3 — Grace computation.** Given the probe values, compute
+  `g = clamp(T_d + B/ρ + T_c + σ, g_min, g_max)` (the paper's Equation 2 with the margin σ and
+  the bounds).
+- **FR4 — Adaptive termination.** On `SIGTERM`, drain, then **block until the handoff backlog is
+  empty** (not a fixed sleep), bounded by `g_max`; report completion.
+- **FR5 — Coordinator/operator.** Set `terminationGracePeriodSeconds = g` per pod and pace the
+  rollout (admit the next pod only when the current one reports the handoff complete or `g` has
+  elapsed).
+- **FR6 — Baselines.** A selectable termination policy: `static30`, `static300`, `prestop_sleep`,
+  `m3` (adaptive) — so the harness can compare all four.
+- **FR7 — Harness.** Run repeated rolling updates / drains, inject faults (kill a node, throttle
+  the CPU to lower ρ, spike `|H|`), and collect the §1 metrics into CSVs under `../data/`.
+
+### Non-functional
+- **NFR1 — Fail-safe:** an unavailable/nonsensical probe ⇒ fall back to the configured
+  conservative grace (safe by default). `g_min`/`g_max` bound both directions; setting is
+  idempotent.
+- **NFR2 — Low overhead:** the probe is side-effect free; rate smoothing is O(1).
+- **NFR3 — Reproducibility:** `make reproduce` regenerates every CSV and figure; dependencies are
+  pinned.
+- **NFR4 — Runs on a dev machine:** single-host kind/k3s on an ordinary workstation suffices.
+- **NFR5 — No fabricated data:** every CSV row comes from a real run.
+
+---
+
+## 3. Design
+
+### Role → component (matches the paper's `tab:roles`)
+| Role | Component (module / artifact) |
 |---|---|
-| Membership layer | topologi `libcluster` (`Cluster.Strategy.Kubernetes` in-cluster; `Epmd`/`Gossip` secara lokal) |
-| Registry & handoff layer | `Horde.Registry` + `Horde.DynamicSupervisor` yang menampung `StatefulWorker` |
-| Convergence probe | `GraceConvergence.Probe` (+ endpoint Plug/Bandit `GraceConvergence.ProbeHTTP`) |
-| Adaptive termination hook | `GraceConvergence.Shutdown` (men-trap shutdown, memblokir sampai backlog terkuras) |
-| Coordinator (operator) | `GraceConvergence.Operator` — loop rekonsiliasi GenServer yang memanggil `kubectl` (System.cmd) untuk membaca pods dan menambal TGPS (**bukan** Bonny) |
-| Grace-convergence controller | `GraceConvergence.Grace` (policy `g = clamp(...)`) |
+| Membership layer | `libcluster` topology (`Cluster.Strategy.Kubernetes` in-cluster; `Epmd`/`Gossip` locally) |
+| Registry & handoff layer | `Horde.Registry` + `Horde.DynamicSupervisor` hosting `StatefulWorker` |
+| Convergence probe | `GraceConvergence.Probe` (+ the Plug/Bandit endpoint `GraceConvergence.ProbeHTTP`) |
+| Adaptive termination hook | `GraceConvergence.Shutdown` (traps the shutdown, blocks until the backlog drains) |
+| Coordinator (operator) | `GraceConvergence.Operator` — a GenServer reconcile loop that shells out to `kubectl` (System.cmd) to read pods and patch TGPS (**not** Bonny) |
+| Grace-convergence controller | `GraceConvergence.Grace` (the policy `g = clamp(...)`) |
 
-### Struktur data / antarmuka kunci
-- **Pembacaan probe** (JSON + struct): `{node, backlog, rate_eps, converged?, t_c_ms, in_flight}`.
-- **Policy grace:** `Grace.compute(reading, %{sigma, g_min, g_max, t_d}) -> g_seconds`.
-- **Protokol shutdown:** saat `:terminate`/SIGTERM → `Shutdown.drain()` lalu
-  `Shutdown.await_handoff(timeout: g_max)` melakukan loop pada `Probe.backlog/0` sampai 0.
-- **Pengalih policy (FR6):** konfigurasi `:grace_policy` = `:static30 | :static300 | :prestop_sleep | :m3`.
+### Key data structures / interfaces
+- **Probe reading** (JSON + struct): `{node, backlog, rate_eps, converged?, t_c_ms, in_flight}`.
+- **Grace policy:** `Grace.compute(reading, %{sigma, g_min, g_max, t_d}) -> g_seconds`.
+- **Shutdown protocol:** on `:terminate`/SIGTERM → `Shutdown.drain()` then
+  `Shutdown.await_handoff(timeout: g_max)` loops on `Probe.backlog/0` until 0.
+- **Policy switch (FR6):** the `:grace_policy` config = `:static30 | :static300 | :prestop_sleep | :m3`.
 
-### Pembentukan cluster local-first
-- Secara lokal: strategi Epmd/Gossip `libcluster` membentuk cluster berisi `n` node bernama pada satu host; Horde
-  menyebarkan `StatefulWorker`; mematikan sebuah node memicu handoff — memungkinkan kita mengukur `ρ`, `B`, `T_c`
-  **tanpa Kubernetes**.
-- Di Kubernetes: tukar libcluster ke strategi Kubernetes; operator menambal TGPS dan mengatur ritme (pace).
+### Local-first cluster formation
+- Locally: the libcluster Epmd/Gossip strategy forms a cluster of `n` named nodes on one host;
+  Horde spreads the `StatefulWorker`s; killing a node triggers the handoff — letting us measure
+  `ρ`, `B`, `T_c` **without Kubernetes**.
+- On Kubernetes: swap libcluster to the Kubernetes strategy; the operator patches TGPS and paces
+  the rollout.
 
-### Formula grace (satu sumber kebenaran)
+### The grace formula (single source of truth)
 ```
 g* = T_d + B/ρ + T_c + σ
 g  = min(g_max, max(g_min, g*))
 ```
-`T_d` diukur saat awal drain; `B`,`ρ`,`T_c` dari probe; `σ` margin keamanan.
+`T_d` is measured at drain start; `B`,`ρ`,`T_c` come from the probe; `σ` is the safety margin.
 
 ---
 
-## 4. Rencana validasi (validasi desain sebelum/bersama pengembangan)
+## 4. Validation plan (design validation before/alongside development)
 
-- **V1 — Logika, lokal, tanpa k8s:** unit test untuk `Grace.compute` (batas, fallback) dan sebuah
-  integration test yang menjalankan `n` node BEAM lokal, mendaftarkan `|H|` worker, mematikan satu node, dan
-  memastikan bahwa (a) Horde melakukan handoff semua worker, (b) `Probe.backlog` kembali ke 0, (c) `await_handoff`
-  kembali sebelum `g_max`. Ini memvalidasi invarian inti secara murah.
-- **V2 — Harness perbandingan policy, lokal:** jalankan keempat policy (FR6) terhadap skenario kill/handoff
-  yang di-script dengan `|H|` bervariasi dan `ρ` yang di-throttle; keluarkan CSV; konfirmasi `static30` kehilangan state saat
-  `B/ρ > 30 s` sedangkan `m3` tidak — klaim sentral.
-- **V3 — Kubernetes:** deploy app + operator pada `kind`, jalankan rolling update, dan reproduksi V2 pada
-  cluster nyata (dideklarasikan ter-emulasi satu-host — ancaman terhadap validitas). **DONE** (termasuk skala 6-replika).
-- **V4 — Ketelitian statistik:** ulangi skenario utama (tabel N=10, rollout N=5, `repeats.exs`)
-  dan laporkan mean ± 95% CI. **DONE** — loss/grace persis dapat direproduksi (CI=0), drain ±0.005 s.
-- **V5 — Latensi jaringan nyata (RQ7):** suntikkan `tc netem` pada pod kind (`k8s/netem.sh`) dan konfirmasi
-  RTT terukur menggerakkan ρ dan grace. **DONE** — ρ≈1/RTT runtuh, grace jenuh di g_max melewati ~100 ms.
-- **V6 — Injeksi fail-safe:** crash-kan operator, beri probe yang tidak dapat dipakai, cabut RBAC API
-  (`k8s/faults.sh`); konfirmasi degradasi konservatif. **DONE** — pemulihan / fallback g_max / tanpa crash.
-- **V7 — Beban kerja realistis (Phoenix.Presence):** lacak N presence pada `Phoenix.Tracker`, kuras sebuah
-  node, ukur konvergensi-ulang nyata T_c (`harness/presence.exs`). **DONE** — T_c ≈ 1.5 s, ~konstan terhadap
-  N (ditentukan oleh periode broadcast CRDT); ~30× heuristik naif 50 ms, tercakup oleh σ.
-- **Kriteria keluar (exit criteria):** V1 hijau; V2 menunjukkan pemisahan state-loss/waktu-rollout yang diprediksi pada pengukuran
-  nyata; V3 mereproduksi tren; V4–V6 mengonfirmasi determinisme, pelacakan-latensi, dan fail-safety.
-  **Semua terpenuhi.**
+- **V1 — Logic, local, no k8s:** unit tests for `Grace.compute` (bounds, fallback) plus an
+  integration test that runs `n` local BEAM nodes, registers `|H|` workers, kills one node, and
+  asserts that (a) Horde hands off every worker, (b) `Probe.backlog` returns to 0, (c)
+  `await_handoff` returns before `g_max`. This validates the core invariant cheaply.
+- **V2 — Policy-comparison harness, local:** run all four policies (FR6) against scripted
+  kill/handoff scenarios with varying `|H|` and throttled `ρ`; emit CSVs; confirm `static30`
+  loses state when `B/ρ > 30 s` while `m3` does not — the central claim.
+- **V3 — Kubernetes:** deploy the app + operator on `kind`, run a rolling update, and reproduce
+  V2 on a real cluster (declared as single-host emulation — a threat to validity). **DONE**
+  (including the 6-replica scale-up).
+- **V4 — Statistical rigor:** repeat the headline scenarios (N=10 table, N=5 rollout,
+  `repeats.exs`) and report mean ± 95% CI. **DONE** — loss/grace exactly reproducible (CI=0),
+  drain ±0.005 s.
+- **V5 — Real network latency:** inject `tc netem` on kind pods (`k8s/netem.sh`) and confirm the
+  measured RTT drives ρ and the grace. **DONE** — ρ≈1/RTT collapses; the grace saturates at
+  g_max past ~100 ms.
+- **V6 — Fail-safe injection:** crash the operator, present an unusable probe, revoke the RBAC
+  API (`k8s/faults.sh`); confirm conservative degradation. **DONE** — recovery / g_max fallback /
+  no crash.
+- **V7 — Realistic workload (Phoenix.Presence):** track N presences on `Phoenix.Tracker`, drain a
+  node, measure the real re-convergence T_c (`harness/presence.exs`). **DONE** — T_c ≈ 1.5 s,
+  ~constant in N (set by the CRDT broadcast period); ~30× the naive 50 ms heuristic, covered by σ.
+- **Exit criteria:** V1 green; V2 shows the predicted state-loss/rollout-time separation on real
+  measurements; V3 reproduces the trend; V4–V6 confirm determinism, latency tracking, and
+  fail-safety. **All met.**
 
 ---
 
-## 5. Milestone pembangunan (prototipe ini)
-1. **M-a — DONE:** mix project `app/` — Horde + libcluster + `StatefulWorker` + `Probe` + `Grace`
-   + `Shutdown` + probe HTTP; unit test `Grace` (6/6). *(inti yang dapat divalidasi secara lokal)*
-2. **M-b — DONE:** integration test 2-node lokal (V1, 2/2 lulus) + pengalih policy (FR6). Kriteria keluar V1
-   terpenuhi: handoff yang graceful selesai dengan state terjaga; grace yang terlalu pendek memotong (RQ1).
-   Hosting menggunakan `DynamicSupervisor` + `Horde.Registry` lokal (penempatan survivor terkontrol).
-3. **M-c — DONE:** `harness/run.exs` → `data/results_runs.csv` nyata; `analysis/plot.py` → figur.
-   V2 terkonfirmasi: 30 s tetap kehilangan 40/160 begitu need>grace; adaptif kehilangan 0, grace 16→46 s vs 300 s tetap.
-4. **M-d — DONE (termasuk V3):** `GraceConvergence.Operator` (menambal `terminationGracePeriodSeconds`
-   dari `/probe`), manifest `k8s/` (preStop→`/drain`, PDB, service headless, RBAC), `Dockerfile`.
-   V3 dijalankan pada cluster `kind`: cluster BEAM 3-replika via libcluster; operator menambal grace 6→26 s
-   dari backlog runtime. (Angka kuantitatif tetap berasal dari M-c; V3 memvalidasi deployment + loop.)
-5. **M-c++ — DONE:** evaluasi yang diperluas untuk RQ4/RQ5 — `harness/sweep.exs` menambahkan overhead (probe ~4 µs,
-   ~6 KB/proses, ~8k handoff/s), sweep beban dengan pengulangan, dan sensitivitas grace.
-6. **M-e — DONE:** skalabilitas (RQ6) — `harness/scale.exs` menyapu \|H\| 1k→80k → `results_scale.csv`;
-   plafon per-node ≈30–35k (di bawah anggaran 600 s: 5.632/40k & 69.038/80k hilang); memori linier.
-7. **M-f — DONE (penguatan Q2):** ketelitian statistik (V4, `repeats.exs`), latensi jaringan nyata (V5/RQ7,
-   `k8s/netem.sh`), injeksi fail-safe (V6, `k8s/faults.sh`), beban kerja Phoenix.Presence yang realistis
-   (V7/RQ8, `harness/presence.exs`), dan `Proposition 1` (bukti keamanan). Paper mendapat §Implementation
-   (dengan listing kode), Appendix A/B, dan subbagian Practitioner-guidance; kini **20 halaman, RQ1–RQ8**,
-   0 referensi tak-terdefinisi, semua float dirujuk.
+## 5. Build milestones (this prototype)
+1. **Milestone 1 — DONE:** the `app/` mix project — Horde + libcluster + `StatefulWorker` +
+   `Probe` + `Grace` + `Shutdown` + the HTTP probe; `Grace` unit tests (6/6). *(the locally
+   validatable core)*
+2. **Milestone 2 — DONE:** the local 2-node integration test (V1, 2/2 pass) + the policy switch
+   (FR6). V1's exit criteria met: a graceful handoff completes with state preserved; a too-short
+   grace truncates it. Hosting uses a local `DynamicSupervisor` + `Horde.Registry` (controlled
+   survivor placement).
+3. **Milestone 3 — DONE:** `harness/run.exs` → real `data/results_runs.csv`; `analysis/plot.py`
+   → figures. V2 confirmed: a fixed 30 s loses 40/160 once need>grace; the adaptive policy loses
+   0, grace 16→46 s vs a fixed 300 s.
+4. **Milestone 4 — DONE (incl. V3):** `GraceConvergence.Operator` (patches
+   `terminationGracePeriodSeconds` from `/probe`), the `k8s/` manifests (preStop→`/drain`, PDB,
+   headless service, RBAC), the `Dockerfile`. V3 ran on a `kind` cluster: a 3-replica BEAM
+   cluster via libcluster; the operator patched the grace 6→26 s from the runtime backlog. (The
+   quantitative numbers still come from Milestone 3; V3 validates the deployment + loop.)
+5. **Milestone 5 — DONE:** the extended evaluation — `harness/sweep.exs` adds overhead
+   (probe ~4 µs, ~6 KB/process, ~8k handoffs/s), a repeated load sweep, and grace sensitivity.
+6. **Milestone 6 — DONE:** scalability — `harness/scale.exs` sweeps \|H\| 1k→80k →
+   `results_scale.csv`; per-node ceiling ≈30–35k (under a 600 s budget: 5,632/40k & 69,038/80k
+   lost); memory linear.
+7. **Milestone 7 — DONE (rigor hardening):** statistical rigor (V4, `repeats.exs`), real network
+   latency (V5, `k8s/netem.sh`), fail-safe injection (V6, `k8s/faults.sh`), the realistic
+   Phoenix.Presence workload (V7, `harness/presence.exs`), and `Proposition 1` (the safety
+   proof). The paper gained an §Implementation (with code listings), Appendices, and a
+   Practitioner-guidance subsection; every float is referenced, 0 undefined references.
 
-> Status dilacak di `README.md` tingkat-atas. Jaga dependensi tetap dipatok (pinned) di `app/mix.exs`.
-> **Gotcha:** jangan pernah `pkill -f '…@127.0.0.1'` di sekitar harness — pola itu cocok dengan shell
-> yang sedang berjalan itu sendiri (exit 144, tanpa output). Matikan beam yatim (orphan) berdasarkan PID. Untuk `netem.sh`, jeda operator
-> terlebih dahulu (rollout-nya akan mematikan node yang pergi di tengah pengukuran).
+> Keep dependencies pinned in `app/mix.exs`.
+> **Gotcha:** never run `pkill -f '…@127.0.0.1'` around the harnesses — the pattern matches the
+> running shell's own command line (exit 144, no output). Kill orphan beams by PID. For
+> `netem.sh`, pause the operator first (its rollout would kill the leaving node
+> mid-measurement).

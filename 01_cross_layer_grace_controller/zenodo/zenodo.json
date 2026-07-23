@@ -1,5 +1,6 @@
 {
-  "_comment": "Draft Zenodo metadata. Copy into the Zenodo upload form. Fill [TBD] before publishing; then paste the minted DOI into paper/main.tex (artifact footnote), declarations/README.md, and the data-availability statement.",
+  "_comment": "Zenodo metadata. Record: https://zenodo.org/records/21503147 (DOI 10.5281/zenodo.21503147, reserved; draft as of 2026-07-23). Before publishing on Zenodo: set the real creators below (draft currently says Anonymous), switch license CC-BY-4.0 -> Apache-2.0, use this title, and add the description/keywords. The DOI is already wired into paper/main.tex, declarations/README.md, and submission/form-fields.md.",
+  "doi": "10.5281/zenodo.21503147",
   "title": "Artifact: Closing the Grace Gap — Loss-Free Pod Shutdown for Stateful Clustered Applications on Kubernetes",
   "upload_type": "software",
   "description": "Reference implementation, experiment harnesses, raw measurement data, and figure pipeline for the paper 'Closing the Grace Gap: Loss-Free Pod Shutdown for Stateful Clustered Applications on Kubernetes' (submitted to Software: Practice and Experience). Contains the Elixir/OTP grace-convergence controller (libcluster + Horde + a kubectl-based Kubernetes operator + adaptive preStop hook), all harnesses (run/sweep/repeats/scale/noisy/presence, netem and netem_jitter, fault injection), every results_*.csv used in the paper, and the matplotlib pipeline that regenerates every figure.",

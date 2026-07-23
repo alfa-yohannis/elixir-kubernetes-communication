@@ -5,7 +5,7 @@ This script reads the experiment result CSV files in ../../data and plots them w
 matplotlib, then saves them as PDFs in ../../figures. Each `*_fig`/`*_curves` function
 produces one (or a pair of) figures for a single research question.
 
-Run:  ~/venv/bin/python code/analysis/plot.py   (paths are computed relative to this file)
+Run:  python3 code/analysis/plot.py   (paths are computed relative to this file)
 Only plots figures whose data exists; CSVs that have not been generated are skipped."""
 import csv
 import os

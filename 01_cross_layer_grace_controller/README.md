@@ -1,6 +1,6 @@
-# 01 — Cross-Layer Grace-Convergence Controller (Mechanism M3)
+# 01 — Cross-Layer Grace-Convergence Controller
 
-Research artifact + manuscript for **Mechanism M3** of the parent project
+Research artifact + manuscript for the **grace-convergence controller** of the parent project
 (`../report/` — *Koordinasi Fault-Tolerance Lintas-Lapis BEAM ↔ Kubernetes*).
 
 **Paper (working title):** *Closing the Grace Gap: An Adaptive Termination-Grace Controller Coupling
@@ -46,11 +46,11 @@ considered but **dropped — journal closed**.)
   hyperref/xcolor are loaded by the class — do not re-load them).
 
 ### Prototype progress (`code/`, see `code/DESIGN.md` for analysis→requirements→design→validation)
-- **M-a — DONE:** `code/app/` Elixir project (`grace_convergence`): `Grace` policy, `Probe`,
+- **Milestone 1 — DONE:** `code/app/` Elixir project (`grace_convergence`): `Grace` policy, `Probe`,
   `StatefulWorker`+`Workers` (Horde), `Handoff`, adaptive `Shutdown`, `ProbeHTTP`, libcluster wiring.
   **Compiles clean; 6/6 `Grace` unit tests pass** (`mix deps.get && mix compile && mix test`).
   Termination policy switch implemented (FR6): `:m3 | :prestop_sleep | :static30 | :static300`.
-- **M-b — DONE:** real 2-node BEAM cluster integration test (V1). **2/2 pass:** a graceful drain
+- **Milestone 2 — DONE:** real 2-node BEAM cluster integration test (V1). **2/2 pass:** a graceful drain
   hands off all local workers to the survivor with **state preserved**; a too-short grace
   **truncates** the handoff (`{:timeout, remaining>0}` — RQ1 loss). Run with:
   `MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix test --only cluster`
@@ -58,18 +58,18 @@ considered but **dropped — journal closed**.)
   a local `DynamicSupervisor` for hosting + `Horde.Registry` for cluster-wide identity, so the
   controller places handed-off state on a chosen survivor (Horde's ring would otherwise restart it
   on the leaving node).
-- **M-c — DONE:** `code/app/harness/run.exs` drives the 4 policies under two loads on the 2-node
+- **Milestone 3 — DONE:** `code/app/harness/run.exs` drives the 4 policies under two loads on the 2-node
   cluster and writes **real** measurements to `data/results_runs.csv`; `code/analysis/plot.py`
   (matplotlib, `~/venv`) renders `figures/eval_state_loss.pdf` + `figures/eval_grace_budget.pdf`.
   **Result:** fixed 30 s loses 40/160 processes once need>grace; adaptive loses 0 and sizes grace to
   need (16→46 s) vs a fixed 300 s. These numbers are written into the paper (Evaluation/Conclusion/abstract).
-- **M-c+ — extended evaluation (Q2 rigor), DONE:** `code/app/harness/sweep.exs` adds **(A)** end-to-end
+- **Milestone 4 — extended evaluation (Q2 rigor), DONE:** `code/app/harness/sweep.exs` adds **(A)** end-to-end
   rolling-update time, **(B)** overhead (probe ~4 µs, ~6 KB/process, ~8k handoffs/s; operator
   ~73 MiB & ~74 ms reconcile/5 s on kind), **(C)** a load sweep (need {10,25,40} s × 4 policies × 3
   repeats → curves with std), and **(D)** sensitivity (σ, g-bounds, ρ-estimate error). Real data in
   `data/results_{sweep,rollout,overhead,sensitivity}.csv`; figures via `analysis/plot.py`. Paper
   Evaluation now has RQ1–RQ5 + 4 new figures (13 pages).
-- **M-c++ — scalability-to-limit (RQ6), DONE:** `code/app/harness/scale.exs` sweeps a single draining
+- **Milestone 5 — scalability-to-limit (RQ6), DONE:** `code/app/harness/scale.exs` sweeps a single draining
   node's backlog **|H| = 1k → 80k** (streams each size to `data/results_scale.csv`; figure
   `figures/eval_scale.pdf` via `analysis/plot.py`). **Result:** memory scales linearly & cheaply
   (5→317 MiB, ~4 KB/proc) but effective handoff throughput **collapses super-linearly** (3367→152→57→18 proc/s) as
@@ -110,7 +110,7 @@ considered but **dropped — journal closed**.)
     app supervisor, **not** `Supervisor.start_link` over rpc — the latter links to the transient rpc
     proc and dies instantly, so the peer never replicated.)
   - Real data: `data/results_{scale,netem,runs_ci,rollout_ci,presence}.csv`. Figures via `analysis/plot.py`.
-- **M-d — DONE (incl. V3 on a live cluster):** Kubernetes source — `GraceConvergence.Operator`
+- **Milestone 6 — DONE (incl. V3 on a live cluster):** Kubernetes source — `GraceConvergence.Operator`
   (reads `/probe`, patches `terminationGracePeriodSeconds`), `code/k8s/` (`rbac.yaml`, `app.yaml`
   with the `preStop`→`/drain` hook + PDB + headless service, `operator.yaml`), `code/Dockerfile`.
   **V3 executed on a `kind` cluster:** 3-replica Deployment forms a BEAM cluster via the libcluster
@@ -131,7 +131,8 @@ considered but **dropped — journal closed**.)
 
 All figure sources live in `figures/`; PDFs are embedded by `paper/main.tex`
 (`\graphicspath` includes `figures/`). Titles are clean English with **no internal labels**
-("Problem 4"/"M3") and **no scenario product names** — keep it that way.
+(the parent project's internal mechanism/problem tags) and **no scenario product names** — keep
+it that way.
 All three diagrams use the **standard PlantUML/UML theme** (default colours and shapes — no custom
 skinparam palette, no coloured notes).
 
@@ -165,12 +166,14 @@ If it fails to find `lettersp.sty` / a `.bst` / clashes on `listings.sty`, re-re
 ---
 
 ## Key decisions / conventions (full list in `CONTEXT.md`)
-- Mechanism = **M3** (grace ↔ convergence ↔ probe). Internal labels **M3/M7 never appear in
-  reader-facing text** — only in comments. Verify with:
+- Mechanism = the **grace-convergence controller** (grace ↔ convergence ↔ probe). The parent
+  project's internal mechanism tags **never appear in reader-facing text** — only in comments.
+  Verify with:
   `grep -n 'M3\|M7' paper/main.tex | awk -F: '{l=$0;sub(/^[0-9]+:/,"",l); if(l!~/^[[:space:]]*%/)print}'`
 - **Role vocabulary** in design (membership layer=libcluster, registry/handoff=Horde,
   coordinator=Bonny operator, …); bind role→component in Implementation. Keep standard terms
   (SIGTERM, grace period, rolling update) as-is.
 - **Experiments: BEAM-only.** Akka/Orleans are qualitative comparison only (future work). **Never
   fabricate results.**
-- Reference: `../report/mechanisms.tex` §M3 and `../report/problems.tex` Masalah 4 (source material).
+- Reference: the grace-convergence section of `../report/mechanisms.tex` and
+  the grace-gap problem section of `../report/problems.tex` (source material).

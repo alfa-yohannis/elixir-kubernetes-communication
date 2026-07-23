@@ -87,7 +87,7 @@ Applications on Kubernetes}
   \orgaddress{\city{Tangerang}, \country{Indonesia}}}
 
 \corres{Alfa Yohannis, Department of Informatics, Universitas Pradita, Tangerang, Indonesia.
-  \email{alfa.ryano@pradita.ac.id}}
+  \email{alfa.ryano@gmail.com}}
 
 %\fundingInfo{} % no funding; the statement lives in the backmatter (the class would prefix
                 % "This research was supported by the ..." and double the sentence)
@@ -601,9 +601,12 @@ never falls below the realised handoff time.
 
 %====================================================================
 \section{Implementation}\label{sec:impl}
-We implement the controller as an open-source Elixir/OTP application.\footnote{Full source in \texttt{code/}; 
+We implement the controller as an open-source Elixir/OTP application.\footnote{Full source in \texttt{code/};
 a reproduction guide is in Appendix~\ref{app:repro} and an archival
-snapshot in \texttt{zenodo/}.} It binds the runtime-agnostic roles of Section~\ref{sec:design}
+snapshot on Zenodo (DOI: \href{https://doi.org/10.5281/zenodo.21503147}{10.5281/zenodo.21503147};
+draft record, to be published on acceptance --- see the Data Availability statement for a
+reviewer preview link).}
+It binds the runtime-agnostic roles of Section~\ref{sec:design}
 (Table~\ref{tab:roles}) to concrete components. We realise cluster \emph{membership} with libcluster,
 cluster-wide process \emph{identity} and state \emph{handoff} with Horde, the per-pod \emph{probe} and
 drain endpoint with Bandit/Plug, and the \emph{coordinator} as a Kubernetes operator. Here
@@ -1391,7 +1394,10 @@ The authors declare no conflict of interest.
 \bmsection*{Data availability statement}
 All raw measurements (every \texttt{results\_*.csv} behind the tables and figures), the experiment
 harnesses that regenerate them, the reference implementation, and the figure pipeline are openly
-archived on Zenodo (DOI: [to be inserted at submission]) under the Apache-2.0 license.
+archived on Zenodo (DOI: \href{https://doi.org/10.5281/zenodo.21503147}{10.5281/zenodo.21503147})
+under the Apache-2.0 license. The Zenodo record is currently a draft and will be finalised
+(published) upon acceptance; until then the archive is accessible to reviewers via this
+\href{https://zenodo.org/records/21503147?preview=1&token=eyJhbGciOiJIUzUxMiJ9.eyJpZCI6ImYwMGJiM2FmLTQ0OGEtNDcyNi1hNWNkLTI5N2ViMzUxNjY4OSIsImRhdGEiOnt9LCJyYW5kb20iOiJjNDZlYmJiOTg5MGJlMzAwM2VhOGUxMTlmZWFlMmZmZCJ9.d5nFdCL6lNXel33K4v3g5GArnF_mJgjcCohNpdO62mrFIGGM9K8rc99ANbqX9TuQXnDYD1srRwY9he-L1YOVpQ}{anonymised preview link}.
 Appendix~\ref{app:repro} maps each result to the command that reproduces it.
 
 %====================================================================

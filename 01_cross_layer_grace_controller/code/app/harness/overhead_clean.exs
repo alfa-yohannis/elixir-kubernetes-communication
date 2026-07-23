@@ -1,6 +1,6 @@
-# Ukur ulang overhead controller (RQ4) BERSIH saat mesin idle: ulang 5× lalu ambil median, supaya
-# angka throughput handoff tak bias oleh keadaan GC/memori sesaat. Tulis ringkasan ke stdout saja
-# (results_overhead.csv tetap dari sweep.exs, di-update tangan bila median berbeda).
+# Re-measure the controller overhead (RQ4) CLEANLY while the machine is idle: repeat 5x then take the
+# median, so the handoff throughput figure is not biased by momentary GC/memory state. Writes the summary
+# to stdout only (results_overhead.csv still comes from sweep.exs, updated by hand if the median differs).
 Node.set_cookie(:ck)
 
 {:ok, ppid, _} =

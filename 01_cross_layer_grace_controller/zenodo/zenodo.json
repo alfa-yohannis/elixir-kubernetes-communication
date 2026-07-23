@@ -1,0 +1,15 @@
+{
+  "_comment": "Draft Zenodo metadata. Copy into the Zenodo upload form. Fill [TBD] before publishing; then paste the minted DOI into paper/main.tex (artifact footnote), declarations/README.md, and the data-availability statement.",
+  "title": "Artifact: Closing the Grace Gap — Loss-Free Pod Shutdown for Stateful Clustered Applications on Kubernetes",
+  "upload_type": "software",
+  "description": "Reference implementation, experiment harnesses, raw measurement data, and figure pipeline for the paper 'Closing the Grace Gap: Loss-Free Pod Shutdown for Stateful Clustered Applications on Kubernetes' (submitted to Software: Practice and Experience). Contains the Elixir/OTP grace-convergence controller (libcluster + Horde + a kubectl-based Kubernetes operator + adaptive preStop hook), all harnesses (run/sweep/repeats/scale/noisy/presence, netem and netem_jitter, fault injection), every results_*.csv used in the paper, and the matplotlib pipeline that regenerates every figure.",
+  "creators": [
+    {"name": "Yohannis, Alfa", "affiliation": "Universitas Pradita", "orcid": "0000-0003-4425-3731"},
+    {"name": "Waworuntu, Alexander", "affiliation": "Universitas Multimedia Nusantara"}
+  ],
+  "license": "Apache-2.0",
+  "keywords": ["Kubernetes", "Erlang", "BEAM", "Elixir", "OTP", "graceful shutdown", "rolling update", "fault tolerance", "cross-layer coordination", "Horde", "libcluster", "terminationGracePeriodSeconds"],
+  "related_identifiers": [
+    {"relation": "isSupplementTo", "identifier": "[paper DOI once assigned]", "resource_type": "publication-article"}
+  ]
+}

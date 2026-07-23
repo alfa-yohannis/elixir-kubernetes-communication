@@ -1,22 +1,22 @@
 defmodule GraceConvergence do
   @moduledoc """
-  Modul puncak (fasad) untuk prototipe grace-convergence controller. Isinya hanya pintasan ringkas
-  agar nyaman dipakai dari konsol `iex`; logika sebenarnya ada di modul-modul lain:
+  Top-level (facade) module for the grace-convergence controller prototype. It contains only concise
+  shortcuts for convenient use from the `iex` console; the real logic lives in other modules:
 
-    * `GraceConvergence.Grace`    — policy grace period (rumus `g = clamp(...)`).
-    * `GraceConvergence.Probe`    — probe konvergensi (membaca backlog, laju, T_c).
-    * `GraceConvergence.Shutdown` — hook terminasi adaptif (men-drain & handoff).
-    * `GraceConvergence.Workers`  — membuat/menghitung worker stateful.
+    * `GraceConvergence.Grace`    — grace period policy (the `g = clamp(...)` formula).
+    * `GraceConvergence.Probe`    — convergence probe (reads backlog, rate, T_c).
+    * `GraceConvergence.Shutdown` — adaptive termination hook (drains & handoff).
+    * `GraceConvergence.Workers`  — creates/counts stateful workers.
   """
 
-  # `defdelegate` membuat fungsi yang langsung meneruskan panggilan ke modul lain (tanpa logika baru).
+  # `defdelegate` creates a function that forwards the call directly to another module (no new logic).
 
-  @doc "Pintasan ke `Probe.reading/0`: mengambil reading probe saat ini."
+  @doc "Shortcut to `Probe.reading/0`: fetches the current probe reading."
   defdelegate reading(), to: GraceConvergence.Probe
 
-  @doc "Pintasan ke `Shutdown.drain_and_await/0`: menjalankan drain adaptif dan menunggu selesai."
+  @doc "Shortcut to `Shutdown.drain_and_await/0`: runs the adaptive drain and waits for it to finish."
   defdelegate drain_and_await(), to: GraceConvergence.Shutdown
 
-  @doc "Pintasan ke `Workers.start_many/1`: membuat `n` worker stateful baru."
+  @doc "Shortcut to `Workers.start_many/1`: creates `n` new stateful workers."
   defdelegate start_many(n), to: GraceConvergence.Workers
 end

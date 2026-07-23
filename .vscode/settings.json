@@ -1,0 +1,5 @@
+{
+  // Buka setiap file di tab permanen sendiri (matikan preview mode yang
+  // memakai ulang satu tab untuk file yang dibuka berikutnya).
+  "workbench.editor.enablePreview": false
+}

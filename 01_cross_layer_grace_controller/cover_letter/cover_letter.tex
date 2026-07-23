@@ -1,27 +1,45 @@
 \documentclass[11pt,a4paper]{letter}
 \usepackage[margin=1in]{geometry}
 \usepackage{hyperref}
-\signature{[Author One], on behalf of all authors}
-\address{[Institution]\\[City], [Country]\\\href{mailto:}{[email]}}
+\signature{Alfa Yohannis, on behalf of all authors}
+\address{Department of Informatics\\Universitas Pradita\\Tangerang, Indonesia\\
+  \href{mailto:alfa.ryano@pradita.ac.id}{alfa.ryano@pradita.ac.id}}
 
 \begin{document}
 \begin{letter}{The Editors\\Software: Practice and Experience\\John Wiley \& Sons}
 \opening{Dear Editors,}
 
-We submit our manuscript, \emph{``Closing the Grace Gap: An Adaptive Termination-Grace Controller
-Coupling Kubernetes Pod Termination with BEAM Cluster Convergence for Zero-Loss Rolling Updates,''}
-for consideration in \emph{Software: Practice and Experience}.
+We submit our manuscript, \emph{``Closing the Grace Gap: Loss-Free Pod Shutdown for Stateful
+Clustered Applications on Kubernetes,''} for consideration in \emph{Software: Practice and
+Experience}.
 
-% 2--3 short paragraphs:
-% (1) Problem & why it matters in practice: static terminationGracePeriodSeconds is blind to BEAM
-%     handoff/convergence, causing state loss on SIGKILL or slow rollouts.
-% (2) Contribution & artifact: a cross-layer feedback controller (Elixir+Horde+libcluster + Bonny
-%     operator + preStop hook), with a reproducible evaluation.
-% (3) Fit to SP&E: an engineering artifact built, operated, and measured -- practice and experience.
-\textbf{[Body -- to write once the abstract and results are settled.]}
+When Kubernetes removes a pod (during a rolling update or a node drain), it waits a fixed,
+operator-chosen grace period and then kills the container. For stateful clustered applications,
+that window must cover migrating in-memory state to surviving instances. The time this takes
+varies with load, while the deadline does not. Practitioners face the dilemma daily: a short grace
+silently loses state, and a defensively long one slows every deployment. The information that
+should size the deadline lives in the application runtime, the deadline itself is controlled by the
+orchestrator, and nothing connects the two.
 
-We confirm that this manuscript is original, not under consideration elsewhere, and that all authors
-approve the submission. We declare no conflicts of interest.
+The paper contributes a cross-layer feedback controller that closes this gap: a read-only runtime
+probe, a Kubernetes operator that derives each rollout's grace from live handoff-progress signals,
+and an adaptive \texttt{preStop} hook that spends the granted window finishing the migration
+instead of sleeping. We formalise a grace-safety invariant, prove the policy satisfies it under a
+conservative rate estimate, and evaluate an open Erlang/BEAM reference implementation (libcluster,
+Horde, and a \texttt{kubectl}-based operator) against fixed and over-provisioned baselines. Where a
+fixed short grace loses about a quarter of the in-flight state once migration outlasts it, the
+controller loses none, while reserving up to an order of magnitude less time than a worst-case
+grace. The evaluation also covers overhead, sensitivity, a per-node scalability ceiling, injected
+real network latency and jitter, background CPU contention, fault injection, and a case study on an
+unmodified Phoenix.Presence workload.
+
+We believe the work fits \emph{Software: Practice and Experience} directly. It is an engineering
+mechanism that was built, deployed, operated, and measured. Every reported number is produced by a
+released, reproducible artifact (code, data, and figures regenerate end-to-end), and the paper
+distils practitioner guidance from the measurements.
+
+We confirm that this manuscript is original, not under consideration elsewhere, and that all
+authors approve the submission. We declare no conflicts of interest.
 
 \closing{Sincerely,}
 \end{letter}

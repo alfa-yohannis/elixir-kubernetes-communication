@@ -1,42 +1,41 @@
 defmodule GraceConvergence.Grace do
   @moduledoc """
-  Menentukan **berapa detik "grace" (tenggang) yang diberikan ke sebuah pod** sebelum Kubernetes
-  mematikannya paksa.
+  Determines **how many seconds of "grace" a pod is granted** before Kubernetes forcibly kills it.
 
-  Latar yang perlu dipahami sebelum membaca modul ini. Saat Kubernetes menghapus sebuah pod
-  (misalnya ketika rolling update), pertama ia mengirim sinyal `SIGTERM` ke proses, menunggu sekian
-  detik yang disebut *termination grace period*, lalu mengirim `SIGKILL` yang tidak bisa ditolak.
-  Jika sebelum tenggat itu pod belum selesai memindahkan state in-memory-nya ke node lain (proses
-  ini disebut "handoff"), state-nya hilang. Grace yang terlalu pendek menghilangkan state; yang
-  terlalu panjang membuat setiap deployment lambat. Nilai yang benar BUKAN konstanta — ia bergantung
-  pada beban (load) saat itu.
+  Some background to understand before reading this module. When Kubernetes deletes a pod (for
+  example during a rolling update), it first sends a `SIGTERM` signal to the process, waits for a
+  number of seconds called the *termination grace period*, then sends an un-refusable `SIGKILL`.
+  If the pod has not finished moving its in-memory state to another node (this process is called
+  "handoff") before that deadline, its state is lost. Too short a grace loses state; too long a
+  grace makes every deployment slow. The correct value is NOT a constant — it depends on the load
+  at that moment.
 
-  Modul ini menghitung nilai tersebut dari beberapa pengukuran runtime (dikumpulkan oleh
-  `GraceConvergence.Probe`). Rumusnya:
+  This module computes that value from several runtime measurements (collected by
+  `GraceConvergence.Probe`). The formula:
 
-      g_star = T_d + B / rho + T_c + sigma     # waktu yang sebenarnya dibutuhkan shutdown
-      g      = clamp(g_star, g_min, g_max)     # lalu dijaga dalam batas yang masuk akal
+      g_star = T_d + B / rho + T_c + sigma     # the time shutdown actually needs
+      g      = clamp(g_star, g_min, g_max)     # then kept within sensible bounds
 
-  dengan
-    * `B`     = backlog handoff: berapa banyak proses stateful yang masih harus dipindahkan,
-    * `rho`   = laju handoff dalam proses per detik (seberapa cepat kita bisa memindahkannya),
-    * `T_c`   = convergence time: berapa lama cluster perlu "menetap" setelahnya,
-    * `T_d`   = drain time: waktu menyelesaikan request yang masih berjalan sebelum memindah state,
-    * `sigma` = margin keamanan, supaya kita tidak pas berada di garis batas.
+  where
+    * `B`     = handoff backlog: how many stateful processes still have to be moved,
+    * `rho`   = handoff rate in processes per second (how fast we can move them),
+    * `T_c`   = convergence time: how long the cluster needs to "settle" afterwards,
+    * `T_d`   = drain time: time to finish in-flight requests before moving state,
+    * `sigma` = safety margin, so we are not sitting right on the boundary.
 
-  Suku kunci `B / rho` hanyalah "jumlah pekerjaan / kecepatan = waktu", yakni lama handoff.
+  The key term `B / rho` is just "amount of work / speed = time", i.e. the handoff duration.
 
-  Jika pengukurannya tidak masuk akal (misalnya ada backlog tetapi belum pernah ada laju handoff
-  yang teramati, sehingga `B / rho` tak bisa dihitung), fungsi ini menolak menebak dan mengembalikan
-  grace *fallback* yang sudah dikonfigurasi. Fallback sengaja dibuat besar: kalau ragu, beri waktu
-  LEBIH, jangan kurang ("default-safe, bukan default-fast"), karena kehilangan state tidak bisa
-  dibatalkan sedangkan membuang beberapa detik bisa.
+  If the measurements do not make sense (for example there is a backlog but no handoff rate has ever
+  been observed, so `B / rho` cannot be computed), this function refuses to guess and returns the
+  configured *fallback* grace. The fallback is deliberately large: when in doubt, give MORE time,
+  not less ("default-safe, not default-fast"), because losing state cannot be undone whereas
+  wasting a few seconds can.
   """
 
   @typedoc """
-  Satu hasil pembacaan probe: sebuah map dengan minimal tiga key di bawah (key tambahan boleh ada
-  dan diabaikan — itu arti `optional(any) => any`). `backlog` dan `rate_eps` dipakai untuk
-  mengestimasi lama handoff; `t_c_ms` adalah convergence time dalam milidetik.
+  A single probe reading: a map with at least the three keys below (extra keys may be present and
+  are ignored — that is what `optional(any) => any` means). `backlog` and `rate_eps` are used to
+  estimate the handoff duration; `t_c_ms` is the convergence time in milliseconds.
   """
   @type reading :: %{
           optional(any) => any,
@@ -46,62 +45,62 @@ defmodule GraceConvergence.Grace do
         }
 
   @doc """
-  Menghitung grace period, dalam **detik bulat**, untuk satu `reading` probe.
+  Computes the grace period, in **whole seconds**, for a single probe `reading`.
 
-  `opts` menimpa konstanta policy (semuanya dalam detik):
-    * `:g_min`    – batas bawah (default 5): jangan pernah memberi kurang dari ini.
-    * `:g_max`    – batas atas (default 120): jangan pernah memberi lebih, agar satu pod yang
-                    bermasalah tidak menahan rollout selamanya.
-    * `:sigma`    – margin keamanan yang ditambahkan ke estimasi (default 5).
-    * `:t_d`      – asumsi drain time untuk pekerjaan yang masih berjalan (default 1).
-    * `:fallback` – grace yang dipakai saat lama handoff tak bisa diestimasi (default `g_max`).
+  `opts` overrides the policy constants (all in seconds):
+    * `:g_min`    – lower bound (default 5): never grant less than this.
+    * `:g_max`    – upper bound (default 120): never grant more, so a single misbehaving pod does
+                    not hold up the rollout forever.
+    * `:sigma`    – safety margin added to the estimate (default 5).
+    * `:t_d`      – assumed drain time for in-flight work (default 1).
+    * `:fallback` – grace used when the handoff duration cannot be estimated (default `g_max`).
 
-  Mengembalikan bilangan bulat detik yang non-negatif.
+  Returns a non-negative integer number of seconds.
   """
   @spec compute(reading, keyword) :: non_neg_integer()
   def compute(reading, opts \\ []) do
-    # Ambil konstanta policy dari `opts`, pakai default yang masuk akal bila key tidak diberikan.
+    # Read the policy constants from `opts`, falling back to sensible defaults when a key is absent.
     g_min = Keyword.get(opts, :g_min, 5)
     g_max = Keyword.get(opts, :g_max, 120)
     sigma = Keyword.get(opts, :sigma, 5)
     t_d = Keyword.get(opts, :t_d, 1)
     fallback = Keyword.get(opts, :fallback, g_max)
 
-    # Keputusan inti. `handoff_seconds/1` mengembalikan estimasi lama handoff (B / rho) ATAU atom
-    # `:unknown` bila tak bisa diestimasi dari reading ini.
+    # The core decision. `handoff_seconds/1` returns the estimated handoff duration (B / rho) OR the
+    # atom `:unknown` when it cannot be estimated from this reading.
     g =
       case handoff_seconds(reading) do
-        # Tak bisa diestimasi -> main aman dengan nilai fallback (yang besar).
+        # Cannot be estimated -> play it safe with the (large) fallback value.
         :unknown -> fallback
-        # Ada estimasi -> tambahkan drain time, convergence time, dan margin keamanan.
+        # Have an estimate -> add drain time, convergence time, and the safety margin.
         secs -> t_d + secs + t_c_seconds(reading) + sigma
       end
 
-    # Jepit (clamp) ke [g_min, g_max] dan bulatkan ke detik:
-    # `max(_, g_min)` menaikkan nilai yang terlalu kecil; `min(_, g_max)` membatasi yang terlalu besar.
+    # Clamp to [g_min, g_max] and round to seconds:
+    # `max(_, g_min)` raises values that are too small; `min(_, g_max)` caps ones that are too large.
     g |> max(g_min) |> min(g_max) |> round()
   end
 
-  # --- handoff_seconds/1 : estimasi B / rho, lama memindahkan seluruh backlog --------------------
-  # Elixir mencoba klausa fungsi dari atas ke bawah dan memakai yang PERTAMA cocok (pola + guard),
-  # jadi urutan ketiga klausa ini penting.
+  # --- handoff_seconds/1 : estimate of B / rho, the time to move the entire backlog --------------
+  # Elixir tries function clauses top to bottom and uses the FIRST one that matches (pattern + guard),
+  # so the order of these three clauses matters.
 
-  # Kasus normal: backlog `b` (angka) dan laju `r` positif -> waktu = pekerjaan / kecepatan = b / r.
+  # Normal case: backlog `b` (a number) and a positive rate `r` -> time = work / speed = b / r.
   defp handoff_seconds(%{backlog: b, rate_eps: r})
        when is_number(b) and is_number(r) and r > 0,
        do: b / r
 
-  # Tidak ada yang perlu dipindah (backlog tepat 0) -> handoff butuh nol detik.
+  # Nothing to move (backlog is exactly 0) -> handoff takes zero seconds.
   defp handoff_seconds(%{backlog: 0}), do: 0
 
-  # Selain itu (mis. backlog > 0 tapi laju 0 atau hilang): kita tak bisa menghitung b / r tanpa
-  # membagi nol atau menebak, jadi laporkan `:unknown` dan biarkan `compute/2` memakai fallback aman.
+  # Otherwise (e.g. backlog > 0 but rate is 0 or missing): we cannot compute b / r without dividing
+  # by zero or guessing, so report `:unknown` and let `compute/2` use the safe fallback.
   defp handoff_seconds(_), do: :unknown
 
-  # --- t_c_seconds/1 : ubah convergence time dari milidetik ke detik -----------------------------
+  # --- t_c_seconds/1 : convert convergence time from milliseconds to seconds ---------------------
 
-  # Bila `t_c_ms` ada dan non-negatif, bagi 1000 untuk mengubah milidetik menjadi detik.
+  # If `t_c_ms` is present and non-negative, divide by 1000 to convert milliseconds into seconds.
   defp t_c_seconds(%{t_c_ms: ms}) when is_number(ms) and ms >= 0, do: ms / 1000
-  # Selain itu anggap konvergensi dapat diabaikan (0 detik).
+  # Otherwise treat convergence as negligible (0 seconds).
   defp t_c_seconds(_), do: 0
 end

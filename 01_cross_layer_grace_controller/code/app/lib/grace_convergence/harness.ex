@@ -1,27 +1,27 @@
 defmodule GraceConvergence.Harness do
   @moduledoc """
-  **Driver eksperimen**: kode yang menjalankan skenario terkontrol pada cluster BEAM 2-node dan
-  mencatat pengukuran NYATA ke dalam map/CSV (lalu diplot oleh `analysis/plot.py`).
+  **Experiment driver**: the code that runs controlled scenarios on a 2-node BEAM cluster and
+  records REAL measurements into maps/CSV (then plotted by `analysis/plot.py`).
 
-  Pola dasarnya selalu sama: untuk tiap skenario, mulai sejumlah worker stateful di node INI (node
-  yang akan "pergi"), jalankan drain di bawah suatu policy pada laju handoff tertentu, lalu catat:
-  grace yang dipilih (detik), waktu drain nyata (ms), backlog, dan jumlah worker yang HILANG (handoff
-  terpotong karena grace terlalu pendek). Dijalankan di node yang pergi pada cluster 2-node yang
-  sudah terhubung — lihat skrip di `harness/`.
+  The basic pattern is always the same: for each scenario, start some number of stateful workers on
+  THIS node (the node that will "leave"), run a drain under a given policy at a given handoff rate,
+  then record: the chosen grace (seconds), the real drain time (ms), the backlog, and the number of
+  workers LOST (handoff cut off because the grace was too short). Run on the leaving node of an
+  already-connected 2-node cluster — see the scripts in `harness/`.
 
-  Pemetaan ke research question (RQ): `run/2`+`run_sweep/3` -> RQ1/RQ2/RQ3, `rollout/4` -> RQ2,
+  Mapping to research questions (RQ): `run/2`+`run_sweep/3` -> RQ1/RQ2/RQ3, `rollout/4` -> RQ2,
   `overhead/1` -> RQ4, `scale/1` -> RQ6.
   """
   require Logger
   alias GraceConvergence.{Grace, Probe, Handoff, Workers}
 
-  # Empat policy yang dibandingkan: tiga baseline tetap + satu adaptif (:m3).
+  # The four policies compared: three fixed baselines + one adaptive (:m3).
   @policies [:static30, :static300, :prestop_sleep, :m3]
 
   @doc """
-  Menjalankan matriks (policy x load). `loads` = `[%{backlog: B, rate: rho}, ...]`. Untuk tiap
-  kombinasi policy dan load (diulang `repeats` kali) menjalankan satu skenario. Mengembalikan daftar
-  baris hasil (map). Dipakai untuk RQ1/RQ2/RQ3.
+  Runs the matrix (policy x load). `loads` = `[%{backlog: B, rate: rho}, ...]`. For each
+  combination of policy and load (repeated `repeats` times) runs one scenario. Returns a list of
+  result rows (maps). Used for RQ1/RQ2/RQ3.
   """
   def run(loads, repeats \\ 1) do
     for load <- loads, policy <- @policies, rep <- 1..repeats do
@@ -29,25 +29,25 @@ defmodule GraceConvergence.Harness do
     end
   end
 
-  # Menjalankan SATU skenario: set policy & laju, bersihkan, mulai backlog, hitung grace, drain, ukur.
+  # Runs a SINGLE scenario: set policy & rate, clean up, start the backlog, compute grace, drain, measure.
   defp scenario(policy, %{backlog: backlog, rate: rate}, rep) do
-    # Konfigurasikan policy dan batas laju handoff untuk run ini.
+    # Configure the policy and the handoff rate limit for this run.
     Application.put_env(:grace_convergence, :grace_policy, policy)
     Application.put_env(:grace_convergence, :handoff_rate_limit, rate)
     Probe.reset()
     cleanup()
 
-    # Tumpuk `backlog` worker di node ini, lalu tunggu sampai semuanya benar-benar hidup.
+    # Stack `backlog` workers on this node, then wait until they are all actually alive.
     Workers.start_many_local(backlog, "s#{policy}_#{backlog}_#{rate}_#{rep}_")
     wait_local(backlog)
 
-    # Tentukan grace (detik) untuk policy ini, lalu drain dengan tenggat = grace dan ukur lama drain.
+    # Determine the grace (seconds) for this policy, then drain with deadline = grace and measure the drain time.
     grace_s = grace_for(policy)
     t0 = System.monotonic_time(:millisecond)
     result = Handoff.drain(grace_s * 1000, rate)
     drain_ms = System.monotonic_time(:millisecond) - t0
 
-    # `lost` = berapa worker yang masih tertinggal saat tenggat habis (0 bila handoff tuntas).
+    # `lost` = how many workers were still left behind when the deadline expired (0 if handoff completed).
     lost =
       case result do
         {:timeout, remaining} -> remaining
@@ -57,7 +57,7 @@ defmodule GraceConvergence.Harness do
     Logger.info("#{policy} B=#{backlog} rho=#{rate} grace=#{grace_s}s drain=#{drain_ms}ms lost=#{lost}")
     cleanup()
 
-    # Satu baris hasil. `need_s` = backlog/rate = lama handoff yang "dibutuhkan" (untuk perbandingan).
+    # A single result row. `need_s` = backlog/rate = the "needed" handoff duration (for comparison).
     %{
       policy: policy,
       backlog: backlog,
@@ -71,7 +71,7 @@ defmodule GraceConvergence.Harness do
     }
   end
 
-  # Grace untuk policy adaptif: dihitung dari reading probe lewat `Grace.compute/2`.
+  # Grace for the adaptive policy: computed from the probe reading via `Grace.compute/2`.
   defp grace_for(:m3) do
     cfg = Application.get_all_env(:grace_convergence)
 
@@ -84,19 +84,19 @@ defmodule GraceConvergence.Harness do
     )
   end
 
-  # Grace untuk policy baseline (nilai tetap, tidak melihat beban).
+  # Grace for the baseline policies (fixed value, does not look at load).
   defp grace_for(:prestop_sleep), do: Application.get_env(:grace_convergence, :static_grace, 30)
   defp grace_for(:static30), do: 30
   defp grace_for(:static300), do: 300
 
-  # Bersihkan semua worker di node ini DAN di semua peer (via RPC), lalu tunggu total kembali ke 0.
+  # Clean up all workers on this node AND on all peers (via RPC), then wait for the total to return to 0.
   defp cleanup do
     Workers.stop_all()
     for n <- Node.list(), do: :rpc.call(n, Workers, :stop_all, [])
     wait_total(0)
   end
 
-  # Tunggu (polling tiap 50 ms, maksimal `tries` kali) sampai jumlah worker LOKAL >= `target`.
+  # Wait (polling every 50 ms, at most `tries` times) until the LOCAL worker count >= `target`.
   defp wait_local(target, tries \\ 100) do
     cond do
       Workers.local_count() >= target -> :ok
@@ -105,7 +105,7 @@ defmodule GraceConvergence.Harness do
     end
   end
 
-  # Tunggu sampai jumlah worker TOTAL se-cluster <= `target` (mis. 0 setelah cleanup).
+  # Wait until the TOTAL cluster-wide worker count <= `target` (e.g. 0 after cleanup).
   defp wait_total(target, tries \\ 60) do
     cond do
       Workers.count() <= target -> :ok
@@ -114,10 +114,10 @@ defmodule GraceConvergence.Harness do
     end
   end
 
-  # ---- Sweep beban dengan pengulangan (kurva + selang kepercayaan) — RQ1/RQ2 -------------------
+  # ---- Load sweep with repeats (curve + confidence interval) — RQ1/RQ2 -------------------------
   @doc """
-  Menyapu (sweep) berbagai "kebutuhan" handoff (`B = need*rate`), semua policy, masing-masing
-  `repeats` kali. Menambahkan `:need_target` ke tiap baris untuk sumbu-x kurva.
+  Sweeps a range of handoff "needs" (`B = need*rate`), all policies, each `repeats` times.
+  Adds `:need_target` to each row for the curve's x-axis.
   """
   def run_sweep(needs, rate, repeats) do
     for need <- needs, policy <- @policies, rep <- 1..repeats do
@@ -126,14 +126,14 @@ defmodule GraceConvergence.Harness do
     end
   end
 
-  # ---- Waktu rolling-update end-to-end (K pod di-drain berurutan, dipacu) — RQ2 ----------------
-  @doc "Memodelkan rolling update `pods` drain berurutan di bawah satu policy; mengukur total waktu."
+  # ---- End-to-end rolling-update time (K pods drained sequentially, paced) — RQ2 ---------------
+  @doc "Models a rolling update of `pods` drained sequentially under one policy; measures total time."
   def rollout(policy, pods, backlog, rate) do
     Application.put_env(:grace_convergence, :grace_policy, policy)
     Application.put_env(:grace_convergence, :handoff_rate_limit, rate)
     t0 = mono()
 
-    # Untuk tiap "pod", mulai backlog, drain, dan akumulasikan jumlah worker yang hilang.
+    # For each "pod", start the backlog, drain, and accumulate the number of workers lost.
     lost =
       Enum.reduce(1..pods, 0, fn i, acc ->
         Probe.reset()
@@ -152,20 +152,20 @@ defmodule GraceConvergence.Harness do
     %{policy: policy, pods: pods, backlog: backlog, rate: rate, rollout_ms: mono() - t0, lost: lost}
   end
 
-  # ---- Overhead controller (latensi probe, memori per-worker, throughput) — RQ4 ----------------
-  @doc "Mengukur overhead controller di node ini: latensi probe, memori per-worker, throughput handoff."
+  # ---- Controller overhead (probe latency, memory per-worker, throughput) — RQ4 ----------------
+  @doc "Measures controller overhead on this node: probe latency, memory per-worker, handoff throughput."
   def overhead(n \\ 200) do
     cleanup()
-    # Latensi probe: waktu rata-rata 1000 pembacaan (`:timer.tc` mengembalikan mikrodetik).
+    # Probe latency: average time over 1000 readings (`:timer.tc` returns microseconds).
     {lat_us, _} = :timer.tc(fn -> for _ <- 1..1000, do: Probe.reading() end)
 
-    # Memori per-worker: selisih memori VM total sebelum/sesudah memulai `n` worker, dibagi `n`.
+    # Memory per-worker: difference in total VM memory before/after starting `n` workers, divided by `n`.
     m0 = :erlang.memory(:total)
     Workers.start_many_local(n, "ov_")
     wait_local(n)
     mem_per_worker = (:erlang.memory(:total) - m0) / n
 
-    # Throughput handoff mentah: lama men-drain `n` worker tanpa throttle -> proses/detik.
+    # Raw handoff throughput: time to drain `n` workers without throttling -> processes/second.
     Application.put_env(:grace_convergence, :handoff_rate_limit, nil)
     Probe.reset()
     {ho_us, _} = :timer.tc(fn -> Handoff.drain(60_000, nil) end)
@@ -178,22 +178,22 @@ defmodule GraceConvergence.Harness do
     }
   end
 
-  # ---- Skalabilitas: variasikan |H| lalu ukur waktu/throughput/memori/grace — RQ6 ---------------
-  @doc "Untuk tiap ukuran backlog, mulai sebanyak itu worker lalu handoff semuanya (tanpa throttle)."
+  # ---- Scalability: vary |H| then measure time/throughput/memory/grace — RQ6 -------------------
+  @doc "For each backlog size, start that many workers then hand off all of them (without throttling)."
   def scale(sizes) do
     for h <- sizes do
       cleanup()
       Probe.reset()
       Application.put_env(:grace_convergence, :handoff_rate_limit, nil)
 
-      # Ukur biaya memulai `h` worker: waktu start dan memori yang bertambah (MiB).
+      # Measure the cost of starting `h` workers: start time and added memory (MiB).
       m0 = :erlang.memory(:total)
       t_start = mono()
       Workers.start_many_local(h, "sc#{h}_")
       start_ms = mono() - t_start
       mem_mb = Float.round((:erlang.memory(:total) - m0) / 1_048_576, 1)
 
-      # Drain semuanya dengan tenggat besar (600 s); ukur lama drain dan throughput efektif.
+      # Drain all of them with a large deadline (600 s); measure the drain time and effective throughput.
       grace_s = grace_for(:m3)
       t0 = mono()
       res = Handoff.drain(600_000, nil)
@@ -214,19 +214,19 @@ defmodule GraceConvergence.Harness do
     end
   end
 
-  # ---- Baseline adaptif pembanding: exponential-backoff grace (vs controller) ------------------
+  # ---- Comparison adaptive baseline: exponential-backoff grace (vs controller) -----------------
   @doc """
-  Baseline adaptif "reaktif" TANPA model: mulai dari `g_min`, lalu GANDAKAN grace setiap kali drain
-  terpotong (lost>0), sampai loss-free atau mentok `g_max`. Ini memodelkan operator yang baru menaikkan
-  grace SETELAH melihat kehilangan state — sehingga tiap percobaan yang gagal benar-benar kehilangan
-  state. Kontras dengan controller berbasis-model yang langsung memberi grace tepat (lost=0 sekali
-  jalan). Mengembalikan daftar baris per-percobaan (attempt, grace, lost).
+  A "reactive" adaptive baseline WITHOUT a model: start from `g_min`, then DOUBLE the grace every
+  time the drain is cut off (lost>0), until loss-free or capped at `g_max`. This models an operator
+  who only raises the grace AFTER seeing state loss — so every failed attempt genuinely loses
+  state. Contrast with the model-based controller that gives the right grace immediately (lost=0 on
+  the first pass). Returns a list of per-attempt rows (attempt, grace, lost).
   """
   def reactive_backoff(%{backlog: backlog, rate: rate}, g_min \\ 5, g_max \\ 120) do
     Application.put_env(:grace_convergence, :handoff_rate_limit, rate)
 
-    # Stream.iterate menghasilkan g_min, 2*g_min, 4*g_min, ... (dibatasi g_max). reduce_while berhenti
-    # pada percobaan loss-free pertama, atau saat sudah mencapai g_max.
+    # Stream.iterate produces g_min, 2*g_min, 4*g_min, ... (capped at g_max). reduce_while stops
+    # at the first loss-free attempt, or once g_max has been reached.
     Enum.reduce_while(Stream.iterate(g_min, &min(&1 * 2, g_max)), [], fn g, rows ->
       cleanup()
       Probe.reset()
@@ -241,17 +241,17 @@ defmodule GraceConvergence.Harness do
     end)
   end
 
-  # Jam monotonic (ms) — alias pendek dipakai di banyak tempat di atas.
+  # Monotonic clock (ms) — a short alias used in many places above.
   defp mono, do: System.monotonic_time(:millisecond)
 
-  @doc "Membuat teks CSV dari baris-baris (map) dan daftar kolom (atom) yang terurut."
+  @doc "Builds CSV text from result rows (maps) and an ordered list of columns (atoms)."
   def csv(rows, columns) do
     header = Enum.map_join(columns, ",", &Atom.to_string/1)
     body = Enum.map_join(rows, "\n", fn r -> Enum.map_join(columns, ",", &"#{Map.get(r, &1)}") end)
     header <> "\n" <> body <> "\n"
   end
 
-  @doc "CSV (satu baris per run) untuk matriks dua-load asli, dengan urutan kolom yang baku."
+  @doc "CSV (one row per run) for the original two-load matrix, with a fixed column order."
   def to_csv(rows) do
     csv(rows, [:policy, :backlog, :rate, :need_s, :grace_s, :drain_ms, :lost, :completed])
   end

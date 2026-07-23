@@ -1,43 +1,43 @@
 defmodule GraceConvergence.Presence do
   @moduledoc """
-  Beban kerja terdistribusi yang **realistis**, dibangun di atas `Phoenix.Tracker` — mesin CRDT yang
-  menjadi dasar `Phoenix.Presence` (fitur Phoenix yang lazim dipakai untuk melacak "siapa yang sedang
-  online" di seluruh cluster).
+  A **realistic** distributed workload, built on `Phoenix.Tracker` — the CRDT engine underlying
+  `Phoenix.Presence` (the Phoenix feature commonly used to track "who is online" across the
+  cluster).
 
-  Tanpa perlu server web, kita memakainya untuk mengukur **waktu konvergensi keanggotaan yang nyata**
-  ketika sebuah node pergi: yaitu suku `T_c` pada invariant keselamatan. Karena ini fitur Phoenix
-  asli (tidak dimodifikasi), pengukurannya merepresentasikan beban kerja produksi sungguhan.
+  Without needing a web server, we use it to measure the **real membership convergence time** when a
+  node leaves: the `T_c` term in the safety invariant. Because this is the genuine Phoenix feature
+  (unmodified), the measurement represents a real production workload.
 
-  `use Phoenix.Tracker` menyediakan callback `init/1` dan `handle_diff/2` yang wajib; tracker
-  menyebarkan perubahan presence antar-node lewat `Phoenix.PubSub`.
+  `use Phoenix.Tracker` provides the required `init/1` and `handle_diff/2` callbacks; the tracker
+  propagates presence changes between nodes via `Phoenix.PubSub`.
   """
   use Phoenix.Tracker
 
-  # Nama server PubSub yang dipakai tracker untuk menyebarkan perubahan antar-node.
+  # The name of the PubSub server the tracker uses to propagate changes between nodes.
   @pubsub GraceConvergence.PubSub
 
-  @doc "Memulai shard tracker. `opts` boleh menimpa `:name`/`:pubsub_server`; default memakai modul ini."
+  @doc "Starts a tracker shard. `opts` may override `:name`/`:pubsub_server`; defaults to this module."
   def start_link(opts \\ []) do
     opts = Keyword.merge([name: __MODULE__, pubsub_server: @pubsub], opts)
     Phoenix.Tracker.start_link(__MODULE__, opts, opts)
   end
 
   @impl true
-  # State awal tracker: cukup menyimpan nama server PubSub yang dipakai.
+  # The tracker's initial state: simply store the name of the PubSub server in use.
   def init(opts), do: {:ok, %{pubsub_server: Keyword.fetch!(opts, :pubsub_server)}}
 
   @impl true
-  # Dipanggil tiap kali ada perubahan (diff) presence. Kita tidak perlu bereaksi apa pun di sini,
-  # cukup kembalikan state apa adanya — yang kita ukur hanyalah berapa lama diff menyebar/konvergen.
+  # Called whenever there is a presence change (diff). We do not need to react to anything here,
+  # just return the state as-is — all we measure is how long the diff takes to propagate/converge.
   def handle_diff(_diff, state), do: {:ok, state}
 
   @doc """
-  Melacak `key` di bawah `topic`, dimiliki oleh `pid` (presence-nya lenyap saat `pid` mati). Inilah
-  cara kita menambahkan N "kehadiran" dari proses-proses di node yang akan pergi.
+  Tracks `key` under `topic`, owned by `pid` (its presence disappears when `pid` dies). This is how
+  we add N "presences" from processes on the node that will leave.
   """
   def track(pid, topic, key, meta \\ %{}),
     do: Phoenix.Tracker.track(__MODULE__, pid, topic, key, meta)
 
-  @doc "Jumlah presence berbeda untuk `topic` se-cluster, sebagaimana terlihat dari node INI."
+  @doc "The number of distinct presences for `topic` cluster-wide, as seen from THIS node."
   def count(topic), do: __MODULE__ |> Phoenix.Tracker.list(topic) |> length()
 end

@@ -1,108 +1,107 @@
 defmodule GraceConvergence.Probe do
   @moduledoc """
-  **Probe konvergensi**: sensor kecil yang hanya membaca (read-only) dan melaporkan angka-angka
-  runtime yang dibutuhkan policy grace (lihat `GraceConvergence.Grace`).
+  **Convergence probe**: a small, read-only sensor that reports the runtime numbers the grace policy
+  needs (see `GraceConvergence.Grace`).
 
-  Ini sebuah `GenServer` — "proses server" ala OTP yang memegang state pribadi dan menjawab pesan
-  satu per satu. Proses lain berbicara dengannya melalui:
-    * `GenServer.call/2`  – permintaan *sinkron*: pemanggil menunggu balasan, dan
-    * `GenServer.cast/2`  – pesan *asinkron* "kirim lalu lupakan": pemanggil tidak menunggu.
+  This is a `GenServer` — an OTP-style "server process" that holds private state and answers
+  messages one at a time. Other processes talk to it through:
+    * `GenServer.call/2`  – a *synchronous* request: the caller waits for a reply, and
+    * `GenServer.cast/2`  – an *asynchronous* "fire and forget" message: the caller does not wait.
 
-  Angka terpenting yang dilaporkan adalah `rate_eps`, yaitu **laju handoff** yang bisa dicapai dalam
-  proses per detik. Kita mengestimasinya dengan *exponentially weighted moving average* (EWMA):
-  rata-rata berjalan yang memberi bobot lebih besar ke sampel terbaru daripada yang lama, sehingga
-  satu kemacetan sesaat tidak merusak estimasi secara permanen. Rumus EWMA-nya:
+  The most important number it reports is `rate_eps`, the **handoff rate** achievable in processes
+  per second. We estimate it with an *exponentially weighted moving average* (EWMA): a running
+  average that gives more weight to recent samples than to old ones, so a momentary stall does not
+  permanently corrupt the estimate. The EWMA formula:
 
-      rata_baru = alpha * sampel_terbaru + (1 - alpha) * rata_lama
+      new_avg = alpha * latest_sample + (1 - alpha) * old_avg
 
-  dengan `alpha` antara 0 dan 1 (di sini `0.3`). `alpha` lebih besar = bereaksi lebih cepat tapi
-  lebih berisik.
+  with `alpha` between 0 and 1 (here `0.3`). A larger `alpha` = reacts faster but is noisier.
 
-  Sebelum ada handoff yang teramati (jadi belum ada laju terukur), probe melaporkan throughput yang
-  *dikonfigurasi* (`:handoff_rate_limit`), yaitu dugaan awal controller tentang seberapa cepat
-  handoff bisa berjalan.
+  Before any handoff has been observed (so there is no measured rate yet), the probe reports the
+  *configured* throughput (`:handoff_rate_limit`), the controller's initial guess about how fast
+  handoff can proceed.
   """
   use GenServer
   alias GraceConvergence.Workers
 
-  # Faktor pemulusan EWMA: bobot untuk sampel terbaru (0..1). 0.3 = cukup mulus.
+  # EWMA smoothing factor: the weight given to the latest sample (0..1). 0.3 = fairly smooth.
   @alpha 0.3
-  # Laju (proses/detik) yang diasumsikan sebelum kita benar-benar mengukur apa pun.
+  # The rate (processes/second) assumed before we have actually measured anything.
   @default_rate 1000.0
 
   @doc """
-  Memulai probe dan mendaftarkannya di bawah nama modul ini agar pemanggil bisa menjangkaunya tanpa
-  memegang PID. Dipanggil oleh supervision tree; argumennya diabaikan.
+  Starts the probe and registers it under this module's name so callers can reach it without
+  holding a PID. Called by the supervision tree; its argument is ignored.
   """
   def start_link(_opts), do: GenServer.start_link(__MODULE__, %{}, name: __MODULE__)
 
-  @doc "Mengambil reading probe saat ini (sebuah map) secara sinkron. Dipakai policy & endpoint HTTP."
+  @doc "Fetches the current probe reading (a map) synchronously. Used by the policy & the HTTP endpoint."
   @spec reading() :: map()
   def reading, do: GenServer.call(__MODULE__, :reading)
 
   @doc """
-  Memberi tahu probe bahwa `n` worker baru saja di-handoff, agar ia memperbarui EWMA laju. Ini cast
-  (asinkron) karena pemanggilnya — loop handoff — tidak boleh terhambat hanya untuk pembukuan.
+  Tells the probe that `n` workers were just handed off, so it can update the rate EWMA. This is a
+  cast (asynchronous) because its caller — the handoff loop — must not be blocked just for bookkeeping.
   """
   def record_handoff(n \\ 1), do: GenServer.cast(__MODULE__, {:handoff, n, now_ms()})
 
   @doc """
-  Menandai awal sebuah drain. Ini menghapus "waktu handoff terakhir" supaya handoff pertama di drain
-  baru tidak salah diukur terhadap jam drain sebelumnya.
+  Marks the start of a drain. This clears the "last handoff time" so the first handoff of the new
+  drain is not mismeasured against the previous drain's clock.
   """
   def mark_drain_start, do: GenServer.cast(__MODULE__, :drain_start)
 
-  @doc "Mereset seluruh riwayat laju ke keadaan bersih (dipakai antar-skenario eksperimen)."
+  @doc "Resets the entire rate history to a clean state (used between experiment scenarios)."
   def reset, do: GenServer.call(__MODULE__, :reset)
 
-  # --- Callback GenServer (berjalan di dalam proses probe) ---------------------------------------
+  # --- GenServer callbacks (run inside the probe process) ----------------------------------------
 
   @impl true
-  # State awal: catatan pengukuran yang kosong dan segar. `{:ok, state}` menjalankan server.
+  # Initial state: an empty, fresh measurement record. `{:ok, state}` starts the server.
   def init(_), do: {:ok, fresh()}
 
   @impl true
-  # Jawab permintaan :reading dengan menyusun laporan dari state saat ini lalu membalasnya.
+  # Answer a :reading request by assembling a report from the current state then replying with it.
   def handle_call(:reading, _from, s), do: {:reply, build_reading(s), s}
-  # Jawab permintaan :reset dengan mengganti state menjadi catatan segar lalu membalas :ok.
+  # Answer a :reset request by replacing the state with a fresh record then replying :ok.
   def handle_call(:reset, _from, _s), do: {:reply, :ok, fresh()}
 
   @impl true
-  # Sebuah handoff terjadi pada waktu `ts` untuk `n` worker: lipat (fold) ke dalam EWMA laju.
+  # A handoff occurred at time `ts` for `n` workers: fold it into the rate EWMA.
   def handle_cast({:handoff, n, ts}, s) do
     rate =
       case s.last_ts do
-        # Handoff pertama sejak drain dimulai: belum ada selisih waktu untuk diukur, pakai laju lama.
+        # First handoff since the drain began: no time difference to measure yet, use the old rate.
         nil ->
           s.rate_eps
 
-        # Kasus normal: laju sesaat = n worker / detik berlalu = n * 1000 / (ts - prev) ms.
-        # Campurkan ke rata-rata berjalan dengan rumus EWMA.
+        # Normal case: instantaneous rate = n workers / elapsed seconds = n * 1000 / (ts - prev) ms.
+        # Blend it into the running average with the EWMA formula.
         prev when ts > prev ->
           @alpha * (n * 1000 / (ts - prev)) + (1 - @alpha) * s.rate_eps
 
-        # Dua kejadian di milidetik yang sama (ts == prev): hindari pembagian nol, pakai laju lama.
+        # Two events in the same millisecond (ts == prev): avoid a division by zero, use the old rate.
         _ ->
           s.rate_eps
       end
 
-    # Simpan laju baru, catat "sekarang" sebagai waktu handoff terakhir, dan tambah hitungan worker.
+    # Store the new rate, record "now" as the last handoff time, and increment the worker count.
     {:noreply, %{s | rate_eps: rate, last_ts: ts, handed: s.handed + n}}
   end
 
-  # Drain dimulai: lupakan timestamp handoff terakhir (lihat `mark_drain_start/0`).
+  # Drain started: forget the last handoff timestamp (see `mark_drain_start/0`).
   def handle_cast(:drain_start, s), do: {:noreply, %{s | last_ts: nil}}
 
-  # --- helper privat -----------------------------------------------------------------------------
+  # --- private helpers ---------------------------------------------------------------------------
 
-  # Catatan state kosong: belum ada laju, belum ada timestamp, belum ada yang di-handoff.
+  # An empty state record: no rate yet, no timestamp yet, nothing handed off yet.
   defp fresh, do: %{rate_eps: 0.0, last_ts: nil, handed: 0}
 
-  # Susun map reading publik dari state internal ditambah beberapa kueri cluster langsung.
+  # Assemble the public reading map from internal state plus a few direct cluster queries.
   defp build_reading(s) do
-    # Backlog = berapa worker stateful yang masih ada di node INI dan menunggu untuk dipindahkan.
+    # Backlog = how many stateful workers still remain on THIS node waiting to be moved.
     backlog = Workers.local_count()
-    # Pakai laju terukur begitu ada (> 0); selain itu pakai laju yang dikonfigurasi.
+    # Use the measured rate once available (> 0); otherwise use the configured rate.
     rate = if s.rate_eps > 0, do: s.rate_eps, else: configured_rate()
 
     %{
@@ -111,13 +110,13 @@ defmodule GraceConvergence.Probe do
       rate_eps: Float.round(rate, 3),
       t_c_ms: convergence_ms(),
       in_flight: backlog,
-      # "Converged" = entah kita terhubung ke node lain, atau sudah tidak ada yang perlu dipindah.
+      # "Converged" = either we are connected to another node, or there is nothing left to move.
       converged?: Node.list() != [] or backlog == 0,
       handed_off: s.handed
     }
   end
 
-  # Throughput handoff dari config aplikasi, dibersihkan menjadi float positif.
+  # Handoff throughput from the application config, sanitized into a positive float.
   defp configured_rate do
     case Application.get_env(:grace_convergence, :handoff_rate_limit) do
       nil -> @default_rate
@@ -126,10 +125,10 @@ defmodule GraceConvergence.Probe do
     end
   end
 
-  # Estimasi convergence time T_c. Bila operator/admin menyetel nilai TERUKUR lewat config
-  # `:t_c_ms` (mis. ~1500 ms dari studi Phoenix.Presence), pakai itu. Bila tidak, jatuh ke heuristik
-  # kasar ~50 ms per peer — placeholder yang, seperti dicatat di moduledoc, sebaiknya diganti sinyal
-  # konvergensi nyata di produksi.
+  # Estimate the convergence time T_c. If the operator/admin sets a MEASURED value via the config
+  # `:t_c_ms` (e.g. ~1500 ms from a Phoenix.Presence study), use it. Otherwise fall back to a rough
+  # heuristic of ~50 ms per peer — a placeholder that, as noted in the moduledoc, should be replaced
+  # with a real convergence signal in production.
   defp convergence_ms do
     case Application.get_env(:grace_convergence, :t_c_ms) do
       ms when is_number(ms) and ms >= 0 -> ms
@@ -137,7 +136,7 @@ defmodule GraceConvergence.Probe do
     end
   end
 
-  # Pembacaan jam monotonic dalam milidetik. "Monotonic" tidak pernah mundur (berbeda dengan jam
-  # dinding yang bisa melompat saat jam sistem disetel), jadi tepat untuk mengukur waktu yang berlalu.
+  # Reads the monotonic clock in milliseconds. "Monotonic" never goes backwards (unlike a wall
+  # clock, which can jump when the system clock is adjusted), so it is ideal for measuring elapsed time.
   defp now_ms, do: System.monotonic_time(:millisecond)
 end

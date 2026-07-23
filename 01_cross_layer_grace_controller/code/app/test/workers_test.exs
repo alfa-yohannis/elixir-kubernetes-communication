@@ -1,7 +1,7 @@
 defmodule GraceConvergence.WorkersTest do
   @moduledoc """
-  Tes non-cluster untuk `GraceConvergence.Workers`: `survivor/0` saat terisolasi dan akurasi
-  `local_count/0` (versi O(1) berbasis `DynamicSupervisor.count_children/1`).
+  Non-cluster tests for `GraceConvergence.Workers`: `survivor/0` when isolated, and the accuracy of
+  `local_count/0` (the O(1) version based on `DynamicSupervisor.count_children/1`).
   """
   use ExUnit.Case, async: false
   alias GraceConvergence.Workers
@@ -12,12 +12,12 @@ defmodule GraceConvergence.WorkersTest do
     :ok
   end
 
-  test "survivor/0 mengembalikan nil saat tidak ada peer (node terisolasi)" do
-    # Di lingkungan tes tidak ada cluster, jadi Node.list() kosong.
+  test "survivor/0 returns nil when there is no peer (isolated node)" do
+    # In the test environment there is no cluster, so Node.list() is empty.
     assert Workers.survivor() == nil
   end
 
-  test "local_count/0 mulai 0 dan mengikuti worker yang dimulai/dihentikan" do
+  test "local_count/0 starts at 0 and tracks workers started/stopped" do
     assert Workers.local_count() == 0
 
     Workers.start_local("wt_a")

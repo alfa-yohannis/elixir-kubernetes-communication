@@ -1,3 +1,4 @@
+% !TeX program = xelatex
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Paper -- Target: Software: Practice and Experience (Wiley), Q2
 %% Closing the Grace Gap: an adaptive terminationGracePeriodSeconds controller
@@ -88,7 +89,8 @@ Applications on Kubernetes}
 \corres{Alfa Yohannis, Department of Informatics, Universitas Pradita, Tangerang, Indonesia.
   \email{alfa.ryano@pradita.ac.id}}
 
-%\fundingInfo{}
+%\fundingInfo{} % no funding; the statement lives in the backmatter (the class would prefix
+                % "This research was supported by the ..." and double the sentence)
 
 \abstract[Abstract]{%
 Stateful services increasingly run on container orchestrators that add their own recovery on top of the
@@ -108,8 +110,8 @@ over-provisioned baselines under fault injection. A fixed short grace loses abou
 in-flight state once migration outlasts it. The controller loses 0\%, while reserving up to
 $\sim$$19\times$ less time than a defensive worst-case grace, keeping upgrades both safe and fast.}
 
-\keywords{Kubernetes, Erlang/BEAM, Elixir/OTP, graceful shutdown, rolling update,
-fault tolerance, cross-layer coordination, Horde, libcluster}
+\keywords{Kubernetes, Erlang/BEAM, graceful shutdown, rolling update, fault tolerance,
+cross-layer coordination}
 
 \maketitle
 
@@ -118,11 +120,11 @@ fault tolerance, cross-layer coordination, Horde, libcluster}
 
 The Erlang BEAM virtual machine (Bogdan/Bj\"orn's Erlang Abstract Machine, the runtime that executes
 Erlang and Elixir programs) is often used through Elixir and the OTP framework (Open Telecom Platform, a
-standard library of patterns for building reliable systems).
+standard library of patterns for building reliable systems)~\cite{armstrong2007erlang}.
 Services built on it are organised as large numbers of lightweight processes. These processes run under
 supervision trees (hierarchies that watch child processes) that restart failed processes in
 microseconds. A growing number of these services are deployed on Kubernetes (a system that runs and
-manages containers across many machines). Kubernetes adds a second, coarser tier of fault tolerance: it
+manages containers across many machines)~\cite{burns2016borg}. Kubernetes adds a second, coarser tier of fault tolerance: it
 restarts containers, reschedules pods (the smallest deployable units, each holding one or more
 containers), and replaces nodes. The two tiers are complementary. They operate at different
 granularities and timescales, and stateful BEAM applications routinely rely on both at once. Process
@@ -186,11 +188,11 @@ This paper makes the following contributions:
 Kubernetes terminates a pod through a fixed lifecycle~\cite{k8sgraceful}. The pod is marked
 \emph{Terminating} and removed from service endpoints. An optional \texttt{preStop} hook runs, and the
 container receives \texttt{SIGTERM}. After at most \texttt{terminationGracePeriodSeconds} (default
-30\,s) the container is forcibly killed with \texttt{SIGKILL}. The grace period is thus a hard upper
-bound on whatever cleanup the application performs after \texttt{SIGTERM}, including any \texttt{preStop}
-work. Deliberate removals happen routinely. A \emph{rolling update} replaces pods a few at a time,
-bounded by \texttt{maxUnavailable} (how many pods may be down during the update) and \texttt{maxSurge}
-(how many extra pods may be created above the replica count during the update). A \emph{node drain} (for maintenance or
+30\,s), counted from the start of termination, the container is forcibly killed with \texttt{SIGKILL}.
+The grace period is thus a hard upper bound on the pod's entire wind-down: it covers the
+\texttt{preStop} work and all cleanup after \texttt{SIGTERM}. Deliberate removals happen routinely. A \emph{rolling update} replaces pods a few at a time,
+bounded by \texttt{maxUnavailable} (how many pods can be down during the update) and \texttt{maxSurge}
+(how many extra pods can be created above the replica count during the update). A \emph{node drain} (for maintenance or
 scale-down) evicts every pod on a node. In all of these, the grace period governs how long each pod
 has to wind down cleanly.
 
@@ -244,8 +246,8 @@ still a fixed guess. A load spike that pushes handoff beyond the assumed worst c
 anyway (the 45\,s of Figure~\ref{fig:problem} could just as easily be 90\,s). And it cannot shrink
 when load is light, so the common case keeps paying for the rare one.
 
-\paragraph{A fixed \texttt{preStop} sleep.} Sleeping for a constant interval in the
-\texttt{preStop} hook~\cite{k8sgraceful} is the same blind guess in different clothing. It neither
+\paragraph{A fixed \texttt{preStop} sleep.} Sleeping for a constant interval (e.g.,\ \texttt{sleep
+30}) in the \texttt{preStop} hook~\cite{k8sgraceful} is the same blind guess in different clothing. It neither
 observes how much handoff remains nor guarantees it finishes. Too long wastes the window; too short
 still lets \texttt{SIGKILL} cut in.
 
@@ -981,8 +983,8 @@ that drives the policy reflects \emph{real} network latency. We tested this dire
 \texttt{kind} cluster. We injected per-packet delay with \texttt{tc netem} (a Linux tool that adds
 artificial network delay) on the survivor pods' egress. We then measured, from a leaving pod, the
 inter-pod round-trip time of the synchronous handoff RPC (remote procedure call) (Figure~\ref{fig:netem}; harness
-\texttt{k8s/netem.sh}). The measured RTT (round-trip time) tracks the injected delay to within $0.4$\,ms, confirming the
-latency is real and on the handoff path. Each state transfer is one such round-trip, so the achievable
+\texttt{k8s/netem.sh}). Each point is the mean of 40 RTT samples. The measured RTT (round-trip time)
+tracks the injected delay to within $0.4$\,ms, confirming the latency is real and on the handoff path. Each state transfer is one such round-trip, so the achievable
 rate $\rho\approx 1/\mathrm{RTT}$ collapses from $\approx$21{,}700\,proc/s at sub-millisecond RTT to
 $19.9$, $10.0$, and $6.7$\,proc/s at $50$, $100$, and $150$\,ms. The controller responds correctly. The
 grace it would grant a representative $2{,}000$-process backlog rises from the floor ($6$\,s) to
@@ -1000,6 +1002,44 @@ shrink or the cap must rise: exactly hypothesis~(ii) of Proposition~\ref{prop:sa
   grace the policy grants a $2{,}000$-process backlog rises until it saturates $g_{\max}$ beyond
   $\approx$100\,ms RTT.}\label{fig:netem}
 \end{figure}
+
+\paragraph{Fluctuating latency and the rate estimator (\rqref{7}).} The sweep above injects a
+\emph{constant} delay, so the achievable rate is steady and the estimator's smoothing is never
+exercised. We therefore repeated the measurement under three kinds of \emph{variable} latency on the
+same cluster (harness \texttt{k8s/netem\_jitter.sh}): Gaussian jitter
+(\texttt{delay 50ms 10ms distribution normal}), correlated/bursty jitter (\texttt{delay 50ms 10ms 25\%}),
+and $1\%$ packet loss, each with five repeats of sixty RTT samples, driving the grace from the
+\emph{actual} EWMA ($\alpha=0.3$) over the per-sample rates for a representative $|H|=800$ backlog
+(Table~\ref{tab:jitter}). Under correlated jitter and packet loss the estimator stays conservative:
+occasional slow samples pull the EWMA down, so the granted grace exceeds the realised need in $9$ of the
+$10$ runs. Under symmetric Gaussian jitter a subtler effect appears. Because the probe smooths the
+\emph{rate} $1/\mathrm{RTT}$ rather than the latency, Jensen's inequality makes the averaged rate exceed
+$1/\overline{\mathrm{RTT}}$, so the grace can fall a second or two (within $2\%$) below the mean-RTT need
+in $3$ of $5$ runs: the fixed margin $\sigma=5$\,s absorbs most, but not all, of the fluctuation. The fix
+is to smooth the \emph{latency} and invert it ($\hat\rho=1/\mathrm{EWMA}(\mathrm{RTT})$, a one-line probe
+change). Recomputing the grace from the \emph{same measured RTTs} this way restores $g\ge\text{need}$ in
+all twenty runs (Table~\ref{tab:jitter}, last columns) for a few seconds of extra grace. This refines the
+guidance of \rqref{5}: bias the rate low, and under a jittery network derive it from smoothed latency, or
+scale $\sigma$ with the observed RTT variance.
+
+\begin{table}[t]
+\centering
+\caption{Fluctuating-latency robustness (\rqref{7}): mean over five repeats per condition on the live
+\texttt{kind} cluster, backlog $|H|=800$. \emph{Safe} counts runs whose granted grace $\ge$ the realised
+mean-RTT need. The rate-EWMA stays safe under correlated jitter and loss but is marginally optimistic
+under symmetric Gaussian jitter; sizing the rate from smoothed \emph{latency} ($g'$, recomputed offline
+from the same measured RTTs) restores safety in every run.}\label{tab:jitter}
+\begin{tabular}{@{}lrrrrcrc@{}}
+\toprule
+\textbf{Condition} & \textbf{RTT (ms)} & \textbf{std (ms)} & \textbf{need (s)} & \textbf{grace (s)} & \textbf{safe} & \textbf{$g'$ (s)} & \textbf{safe$'$} \\
+\midrule
+Constant 50\,ms   & 50.3 & 0.1  & 40.2 & 46.0 & 5/5 & 46.0 & 5/5 \\
+Gaussian jitter   & 61.6 & 16.3 & 49.2 & 50.0 & 2/5 & 55.2 & 5/5 \\
+Correlated jitter & 60.5 & 16.4 & 48.4 & 53.2 & 5/5 & 54.6 & 5/5 \\
+$1\%$ packet loss & 64.3 & 26.5 & 51.4 & 53.2 & 4/5 & 57.6 & 5/5 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{Fail-safe validation.} Section~\ref{sec:design-failsafe} claims the controller degrades
 safely. We injected three faults on the live cluster to check (harness \texttt{k8s/faults.sh},
@@ -1083,12 +1123,51 @@ into a one-shot computation.
   $g=46$\,s from the first reading and loses none.}\label{fig:reactive}
 \end{figure}
 
+\paragraph{Findings at a glance.} Table~\ref{tab:glance} condenses the answer to each research
+question; the paragraphs above give the full evidence.
+
+\begin{table}[t]
+\centering
+\caption{Summary of findings: one-line answer per research question.}\label{tab:glance}
+\begin{tabular}{@{}l p{0.56\textwidth} l@{}}
+\toprule
+\textbf{RQ} & \textbf{One-line answer} & \textbf{Evidence} \\
+\midrule
+\rqref{1}~(correctness) & A fixed 30\,s grace loses 40 of 160 processes once the need exceeds it;
+  the controller loses none at any load. & Table~\ref{tab:eval}, Figure~\ref{fig:invariant} \\
+\rqref{2}~(efficiency) & It grants the 16--46\,s actually needed where a safe fixed grace reserves
+  300\,s, at the same rollout time. & Figures~\ref{fig:eval}, \ref{fig:rollout} \\
+\rqref{3}~(adaptivity) & The granted grace tracks the need ($16\to46$\,s for need $10\to40$\,s),
+  always within $g_{\max}$. & Figure~\ref{fig:sweep} \\
+\rqref{4}~(overhead) & Probe read ${\approx}4\,\mu$s; ${\approx}6$\,KB per process; operator
+  ${\approx}73$\,MiB and ${\approx}74$\,ms per 5\,s cycle. & in text \\
+\rqref{5}~(robustness) & Grace is linear in $\sigma$ and capped by $g_{\max}$; the rate estimate
+  dominates, so bias it low ($0.5\times$). & Figure~\ref{fig:sens} \\
+\rqref{6}~(scalability) & Registry throughput collapses super-linearly; ceiling
+  ${\approx}30$--$35{,}000$ processes per 600\,s drain, so bound the per-pod backlog. &
+  Figure~\ref{fig:scale} \\
+\rqref{7}~(network realism) & The rate signal tracks real RTT, and stays safe under jitter and loss
+  once derived from smoothed latency. & Figure~\ref{fig:netem}, Table~\ref{tab:jitter} \\
+\rqref{8}~(realistic workload) & On unmodified \texttt{Phoenix.Presence}, re-convergence is
+  ${\approx}1.5$\,s and independent of the presence count; $\sigma$ covers it. &
+  Figure~\ref{fig:presence} \\
+\rqref{9}~(multi-node) & A four-node cluster reproduces the loss and grace numbers to the second;
+  handoff spreads evenly across survivors. & in text \\
+\rqref{10}~(vs.\ baseline) & A reactive doubling policy loses 340 processes learning the deadline;
+  the model computes 46\,s at the first reading and loses none. & Figure~\ref{fig:reactive} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 %====================================================================
 \section{Discussion and Threats to Validity}\label{sec:discuss}
 \paragraph{Emulated cluster.} Our headline measurements come from a two-node cluster. We repeated
 them on a \emph{four}-node cluster (one leaver, three survivors) with identical loss and grace and an
 even handoff spread (\rqref{9}), so the result is not an artifact of a single survivor. All nodes
-nonetheless share one host. So the host topology and the inter-machine network are still emulated, and
+nonetheless share one host. In the unthrottled contention run the leaver and survivor VMs are pinned
+(\texttt{taskset}) to disjoint 8-core sets, so neither node can steal the other's CPU: a more careful
+emulation. But the shared last-level cache, memory bandwidth, and package thermal budget cannot be
+separated on one machine. So the host topology and the inter-machine network are still emulated, and
 a true multi-machine (or cloud) run remains future work. The Kubernetes deployment
 (Section~\ref{sec:eval}) likewise ran on a single-host \texttt{kind} cluster. Two further measurements
 narrow the gap. First, injecting \emph{real} inter-pod latency with \texttt{tc netem} (\rqref{7},
@@ -1118,7 +1197,9 @@ the classic closed-loop instabilities (overshoot, limit cycles) do not arise. Wh
 \emph{lag}. The rate EWMA with smoothing factor $\alpha=0.3$ has residual error $(1-\alpha)^k$ after
 $k$ samples following a step change in the true rate. So it tracks a new rate to within $10\%$ in about
 seven handoffs and to within $3\%$ in ten. Transients shorter than that are absorbed by the margin
-$\sigma$ and the bounds. At cold start, before any handoff has been observed, the probe reports the
+$\sigma$ and the bounds. We stress this smoothing directly under real fluctuating latency (\rqref{7},
+Table~\ref{tab:jitter}): it stays safe under correlated jitter and packet loss, and deriving the rate
+from smoothed latency removes a small residual bias that symmetric jitter otherwise induces. At cold start, before any handoff has been observed, the probe reports the
 \emph{configured} achievable rate rather than zero or an undefined value
 (Section~\ref{sec:design-probe}). So even the first termination uses a sane grace, and a genuinely
 missing signal triggers the default-safe fallback. The estimator thus lags toward, not past, the safe
@@ -1138,8 +1219,20 @@ unmigrated state regardless of policy. Tolerating it needs replication or checkp
 separate and out of scope.
 
 \paragraph{Measurement.} The headline scenarios (Table~\ref{tab:eval}) are each repeated 10 times.
-Loss and grace are exactly reproducible, and drain time varies by $<0.01$\,s (95\% CI $\le\pm0.003$\,s).
-This confirms the determinism the throttle induces, so variance is not a confound here. Rolling-update
+Loss and grace are exactly reproducible, and drain time has a 95\% CI of $\le\pm0.005$\,s (max range
+$24$\,ms over the ten repeats). This confirms the determinism the throttle induces, so variance is not
+a confound here. That determinism is a property of the throttle, not of a sterile testbed. To check the
+mechanism on a noisy machine, we also ran the controller \emph{unthrottled}, first on an idle host and
+then under background CPU contention (eight busy-loop processes occupying half of the 16 logical
+cores), with eight repeats each (\texttt{harness/noisy.exs}; \texttt{data/results\_noisy.csv}). Real
+variance appears: the drain takes $8.2\pm0.4$\,s idle and $36.2\pm2.3$\,s contended (means with 95\%
+CIs) --- a ${\approx}4.4\times$ slowdown. The EWMA tracks it: end-of-drain rate snapshots fall from
+$\approx$935 to $\approx$257\,proc/s, and \emph{no} state is lost in any of the 16 runs. The run also sharpens
+\rqref{5}'s guidance. The end-of-drain rate EWMA is biased by the fast tail (handoffs speed up as the
+registry empties), so the grace it would grant the next full-backlog drain covers the realised need in
+all eight idle runs but in only 1 of 8 contended ones (the seven failing runs grant $26$--$30$\,s
+vs.\ $33$--$41$\,s needed). Applying the recommended $0.5\times$ conservative bias restores coverage in all eight
+($46$--$107$\,s, still under $g_{\max}$). Rolling-update
 times are likewise reproducible across repeats (\texttt{data/results\_rollout\_ci.csv}). We evaluate
 one realisation (BEAM). The principle's generality to other runtimes is argued qualitatively
 (Section~\ref{sec:related}), not benchmarked.
@@ -1151,20 +1244,28 @@ Our findings translate into concrete advice for operators running stateful servi
   directions: unsafe when handoff outlasts it, wasteful when it does not. Until a controller is in
   place, prefer over-provisioning to under-provisioning. Lost state is irreversible, but extra latency
   is not.
-  \item \textbf{Bound the per-pod stateful backlog.} Handoff cost grows super-linearly in $|H|$
+  \item \textbf{Bound the per-pod stateful backlog.} Handoff cost grows faster than linearly with the number of backlog processes $|H|$
   (\rqref{6}); keep $|H|$ below the point where the handoff fits the grace, and scale out (more replicas,
-  smaller $|H|$) rather than up.
-  \item \textbf{Bias the rate estimate low.} Under-estimating $\rho$ inflates the grace (safe);
+  smaller $|H|$ by spreading them) rather than up.
+  \item \textbf{Estimate the rate conservatively.} Under-estimating the handoff rate $\rho$ inflates the grace (safe);
   over-estimating truncates the handoff (\rqref{5}, \rqref{7}). The default-safe fallback enforces this when no
   rate is observed.
-  \item \textbf{Set $g_{\max}$ from the latency budget.} At inter-pod RTT $R$, a backlog $B$ needs
-  $\approx B/\rho(R)$ seconds (\rqref{7}); choose $g_{\max}$ to cover the worst expected $(B,R)$, or cap
+  \item \textbf{Set $g_{\max}$ from the latency budget.} At inter-pod round-trip time (RTT) $R$, each transfer is one
+  round trip, so the achievable handoff rate is $\rho(R)\approx 1/R$; a backlog of $B$ processes then needs
+  $\approx B/\rho(R)$ seconds (\rqref{7}); choose the maximum grace period $g_{\max}$ to cover the worst expected $(B,R)$, or cap
   $B$ so the need stays below $g_{\max}$.
-  \item \textbf{Spend the grace draining, not sleeping.} A \texttt{preStop} that finishes handoff and
-  returns early beats a fixed sleep: both safer and faster.
+  \item \textbf{Spend the grace draining, not sleeping.} A Kubernetes \texttt{preStop} hook that
+  finishes handoff and returns early beats a fixed sleep, because a fixed sleep fails in both
+  directions. Too short, the end of the sleep cuts off the handoff and loses the remaining
+  processes (\rqref{1}). Too long, every pod holds its full window even after its drain is done, so
+  the rollout waits for nothing (\rqref{2}). Returning on completion is therefore safer \emph{and} faster:
+  termination never proceeds before the state is safe, and never waits after it is.
   \item \textbf{Make the loop default-safe and idempotent.} Fall back to the maximum grace on missing
   signals, and keep grace assignment idempotent so a coordinator restart cannot corrupt an in-flight
-  rollout (Table~\ref{tab:faults}).
+  rollout (Table~\ref{tab:faults}). The maximum grace is the configured upper bound $g_{\max}$, and
+  therefore it is the safest value the controller can grant.
+  The assignment is idempotent because each cycle re-reads the probes, recomputes the grace, and patches
+  one absolute value, so a restarted coordinator simply derives the same grace again.
 \end{itemize}
 
 %====================================================================
@@ -1213,7 +1314,7 @@ the migration literature assumes but Kubernetes does not guarantee.
 
 Other actor runtimes already provide a graceful-shutdown role. Akka's
 \emph{CoordinatedShutdown} runs ordered shutdown phases with per-phase
-timeouts~\cite{akkacoordinated}. Orleans, a virtual-actor runtime~\cite{bernstein2014orleans},
+timeouts~\cite{akkacoordinated}. Orleans, a virtual-actor runtime~\cite{bykov2011orleans},
 performs graceful silo shutdown with grain deactivation~\cite{orleans}. In both, however, the
 timeouts are \emph{configured constants}, internal to the runtime, and are not fed back to the
 orchestrator's termination grace period. So the same grace gap we target can occur. Our controller
@@ -1263,13 +1364,35 @@ Elixir/OTP with Horde, libcluster, and a Kubernetes operator. We proved the poli
 grace-safety invariant under a conservative rate estimate, and the implementation bears this out. On a
 two-node cluster it eliminated the state loss a fixed 30\,s grace incurs once the handoff outlasts it
 (40 of 160 processes), while granting only the grace actually needed (16--46\,s) instead of a fixed,
-over-provisioned 300\,s. Repeated runs were deterministic. Injecting real inter-pod latency confirmed
-the controller tracks genuine handoff cost. A scalability sweep located the per-node handoff ceiling
+over-provisioned 300\,s. Repeated throttled runs were deterministic; unthrottled runs under CPU contention showed real
+variance and a $4.4\times$ slowdown, and still lost nothing. Injecting real inter-pod latency ---
+constant, jittered, and lossy --- confirmed the controller tracks genuine handoff cost. A scalability sweep located the per-node handoff ceiling
 that bounds a single pod's backlog. And fault injection confirmed the controller degrades safely.
+The mechanism is also cheap (a probe read costs ${\approx}4\,\mu$s), holds unchanged with several
+survivors and on an unmodified \texttt{Phoenix.Presence} workload, and avoids the state loss a
+reactive trial-and-error policy pays while it learns the deadline.
 Future work scales the Kubernetes deployment to multiple machines and production workloads,
 generalises the principle to other actor runtimes, and pursues the broader cross-layer agenda:
 coordinating disruption budgets with cluster quorum, compiling a single deployment specification to
 both layers, and aligning restart budgets with backoff.
+
+\bmsection*{Acknowledgements}
+AI tools were used to assist with code development, experiment execution, and copy-editing. All
+results were verified by the authors, who take full responsibility for the content of the
+manuscript.
+
+\bmsection*{Funding information}
+This research received no specific grant from any funding agency in the public, commercial, or
+not-for-profit sectors.
+
+\bmsection*{Conflict of interest}
+The authors declare no conflict of interest.
+
+\bmsection*{Data availability statement}
+All raw measurements (every \texttt{results\_*.csv} behind the tables and figures), the experiment
+harnesses that regenerate them, the reference implementation, and the figure pipeline are openly
+archived on Zenodo (DOI: [to be inserted at submission]) under the Apache-2.0 license.
+Appendix~\ref{app:repro} maps each result to the command that reproduces it.
 
 %====================================================================
 \appendix
@@ -1287,13 +1410,15 @@ cluster integration test (state-preserving handoff and truncation-under-short-gr
 Drive each harness with the same named node, e.g.\
 \texttt{... -S mix run harness/run.exs}. The harnesses are: \texttt{run.exs} (the two table loads),
 \texttt{sweep.exs} (the load sweep, rolling update, overhead, and sensitivity), \texttt{repeats.exs}
-(10 repeats for the confidence intervals), and \texttt{scale.exs} (the $|H|$ scalability sweep, \rqref{6}).
+(10 repeats for the confidence intervals), \texttt{scale.exs} (the $|H|$ scalability sweep, \rqref{6}),
+and \texttt{noisy.exs} (the unthrottled idle-vs-contended robustness run).
 Each writes a CSV under \texttt{data/}; \texttt{\textasciitilde/venv/bin/python analysis/plot.py} then
 renders the figures into \texttt{figures/}.
 
 \paragraph{Kubernetes (kind).} Build the image, create a cluster, and apply the manifests
 (\texttt{kubectl apply -f code/k8s/}). The operator then patches the Deployment's grace from the live
-backlog. The real-latency experiment (\rqref{7}, Figure~\ref{fig:netem}) is \texttt{bash code/k8s/netem.sh}.
+backlog. The real-latency experiment (\rqref{7}, Figure~\ref{fig:netem}) is \texttt{bash code/k8s/netem.sh}, and its
+fluctuating-latency extension (Table~\ref{tab:jitter}) is \texttt{bash code/k8s/netem\_jitter.sh}.
 The fail-safe injection (Table~\ref{tab:faults}) is \texttt{bash code/k8s/faults.sh}.
 
 \section{Additional listings}\label{app:manifests}

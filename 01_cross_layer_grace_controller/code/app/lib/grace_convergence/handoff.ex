@@ -1,87 +1,87 @@
 defmodule GraceConvergence.Handoff do
   @moduledoc """
-  Inti dari sistem: **memindahkan worker stateful dari node yang akan pergi ke node yang bertahan**,
-  satu per satu, sampai tak ada yang tersisa atau waktunya habis.
+  The heart of the system: **moving stateful workers from the node that is leaving to a surviving
+  node**, one at a time, until none remain or time runs out.
 
-  Untuk tiap worker, satu "handoff" berarti: baca state-nya -> hentikan proses lokal -> buat ulang
-  proses itu di node survivor dengan state yang sama. Pemindahan di-*throttle* (dibatasi lajunya)
-  agar bisa mensimulasikan beban yang berbeda-beda.
+  For each worker, a single "handoff" means: read its state -> stop the local process -> recreate
+  that process on the survivor node with the same state. The transfer is *throttled* (rate-limited)
+  so that different loads can be simulated.
 
-  Bagian terpenting untuk dipahami: jika `deadline` tercapai sebelum backlog habis, fungsi
-  mengembalikan `{:timeout, sisa}`. Inilah persis yang terjadi saat grace terlalu pendek — handoff
-  terpotong, dan worker (beserta state-nya) yang masih di lokal akan hilang ketika node dimatikan.
-  Itulah "state loss" yang ingin dicegah oleh controller.
+  The most important part to understand: if the `deadline` is reached before the backlog is cleared,
+  the function returns `{:timeout, remaining}`. This is exactly what happens when the grace is too
+  short — the handoff is cut off, and the workers (along with their state) still held locally are
+  lost when the node is killed. That is the "state loss" the controller aims to prevent.
   """
   require Logger
   alias GraceConvergence.{Workers, Probe}
 
-  # Supervisor lokal tempat worker di-host di node ini.
+  # The local supervisor where workers are hosted on this node.
   @sup GraceConvergence.WorkerSup
 
   @doc """
-  Meng-handoff semua worker lokal. `deadline_ms` membatasi total waktu tunggu; `rate_limit`
-  (worker/detik, atau `nil`) membatasi laju pemindahan. Mengembalikan `:ok` bila tuntas, atau
-  `{:timeout, sisa_backlog}` bila tenggat keburu habis.
+  Hands off all local workers. `deadline_ms` bounds the total wait time; `rate_limit`
+  (workers/second, or `nil`) bounds the transfer rate. Returns `:ok` when complete, or
+  `{:timeout, remaining_backlog}` if the deadline runs out first.
   """
   @spec drain(non_neg_integer(), number() | nil) :: :ok | {:timeout, non_neg_integer()}
   def drain(deadline_ms, rate_limit \\ nil) do
-    # Tandai awal drain agar probe tidak salah mengukur laju terhadap drain sebelumnya.
+    # Mark the start of the drain so the probe does not mismeasure the rate against a previous drain.
     Probe.mark_drain_start()
-    # Mulai loop, dengan tenggat absolut = waktu-sekarang + deadline_ms.
+    # Start the loop, with an absolute deadline = now + deadline_ms.
     loop(now_ms() + deadline_ms, rate_limit)
   end
 
-  # Loop drain rekursif. Tiap putaran memeriksa tiga kondisi (dievaluasi berurutan oleh `cond`).
+  # Recursive drain loop. Each pass checks three conditions (evaluated in order by `cond`).
   defp loop(deadline, rate_limit) do
     cond do
-      # (1) Backlog lokal sudah 0 -> selesai dengan sukses.
+      # (1) Local backlog is already 0 -> finished successfully.
       Workers.local_count() == 0 ->
         :ok
 
-      # (2) Tenggat sudah lewat -> berhenti dan laporkan berapa worker yang masih tertinggal (hilang).
+      # (2) Deadline has passed -> stop and report how many workers are still left behind (lost).
       now_ms() >= deadline ->
         {:timeout, Workers.local_count()}
 
-      # (3) Masih ada waktu dan masih ada worker -> pindahkan satu, lalu ulangi.
+      # (3) Still have time and still have workers -> move one, then repeat.
       true ->
         case Workers.local() do
           [{id, pid} | _] ->
             case handoff_one(id, pid) do
-              # Berhasil dipindah: bila ada rate_limit, tidur sejenak agar laju ≈ rate_limit/detik.
+              # Successfully moved: if there is a rate_limit, sleep briefly so the rate ≈ rate_limit/second.
               :ok -> if rate_limit, do: Process.sleep(max(1, trunc(1000 / rate_limit)))
-              # Tidak ada survivor untuk dituju: tunggu sebentar lalu coba lagi.
+              # No survivor to target: wait briefly then try again.
               :no_survivor -> Process.sleep(100)
             end
 
             loop(deadline, rate_limit)
 
-          # Daftar kosong (balapan dengan pembersihan): anggap selesai.
+          # Empty list (race with cleanup): treat as done.
           [] ->
             :ok
         end
     end
   end
 
-  # Memindahkan SATU worker (key `id`, proses `pid`): baca state, hentikan salinan lokal (ini
-  # membebaskan key di registry sehingga bisa didaftarkan ulang di survivor), lalu tempatkan di
-  # survivor. Bila satu survivor menolak berkali-kali, COBA survivor LAIN dulu sebelum menyerah, agar
-  # satu node yang bermasalah tidak langsung menghilangkan state.
+  # Moves a SINGLE worker (key `id`, process `pid`): read the state, stop the local copy (this
+  # frees the key in the registry so it can be re-registered on the survivor), then place it on the
+  # survivor. If one survivor rejects it repeatedly, TRY ANOTHER survivor first before giving up, so
+  # that a single misbehaving node does not immediately cause state loss.
   defp handoff_one(id, pid) do
     case Workers.survivor() do
-      # Tidak ada peer untuk dituju sama sekali.
+      # No peer to target at all.
       nil ->
         :no_survivor
 
       _ ->
-        state = safe_state(pid)                          # 1. baca state worker dulu
-        _ = DynamicSupervisor.terminate_child(@sup, pid) # 2. hentikan salinan lokal
-        place_with_failover(id, state, 3)                # 3. tempatkan, gagal-aman ke survivor lain
+        state = safe_state(pid)                          # 1. read the worker state first
+        _ = DynamicSupervisor.terminate_child(@sup, pid) # 2. stop the local copy
+        place_with_failover(id, state, 3)                # 3. place it, failing over to another survivor
         :ok
     end
   end
 
-  # Habis jatah survivor: state benar-benar hilang. Log ERROR yang eksplisit (bukan sekadar warning)
-  # agar kehilangan ini terlihat jelas, bukan tertelan diam-diam.
+  # Out of survivor attempts: the state is truly lost. Log an explicit ERROR (not just a warning)
+  # so this loss is clearly visible, not silently swallowed.
   defp place_with_failover(id, _state, 0) do
     Logger.error("handoff #{inspect(id)}: STATE LOST -- no survivor accepted placement")
     :lost
@@ -96,26 +96,27 @@ defmodule GraceConvergence.Handoff do
       target ->
         case place(id, state, target, 20) do
           :ok -> :ok
-          # gagal di target ini setelah beberapa percobaan -> coba survivor (acak) yang lain
+          # failed at this target after several attempts -> try another (random) survivor
           :retry -> place_with_failover(id, state, survivors_left - 1)
         end
     end
   end
 
-  # Menempatkan worker di `target`. Mengembalikan `:ok` bila mendarat, atau `:retry` bila gagal setelah
-  # `tries` percobaan (pemanggil lalu mencoba survivor lain). Argumen terakhir = sisa percobaan.
+  # Places the worker on `target`. Returns `:ok` if it lands, or `:retry` if it fails after
+  # `tries` attempts (the caller then tries another survivor). Last argument = remaining attempts.
   defp place(_id, _state, _target, 0), do: :retry
 
   defp place(id, state, target, tries) do
     case Workers.start_on(target, id, state) do
-      # Sukses dan benar-benar mendarat di node tujuan -> catat satu handoff di probe.
+      # Success and actually landed on the target node -> record one handoff in the probe.
       {:ok, p} when node(p) == target ->
         Probe.record_handoff(1)
         :ok
 
-      # Registry menolak dengan {:already_started, p}: entri worker lokal yang baru saja dimatikan
-      # kadang masih tertinggal sesaat di CRDT, sehingga start dianggap "sudah ada". Jika proses `p`
-      # itu memang hidup di target, anggap berhasil; jika tidak, tunggu CRDT bersih lalu coba lagi.
+      # Registry rejects with {:already_started, p}: the entry of the local worker just killed
+      # sometimes lingers briefly in the CRDT, so the start is treated as "already exists". If that
+      # process `p` really is alive on the target, treat it as success; otherwise wait for the CRDT
+      # to settle then retry.
       {:error, {:already_started, p}} ->
         if node(p) == target and remote_alive?(p) do
           Probe.record_handoff(1)
@@ -125,23 +126,23 @@ defmodule GraceConvergence.Handoff do
           place(id, state, target, tries - 1)
         end
 
-      # Hasil lain (mis. mendarat di node yang salah / error sementara) -> tunggu sebentar, ulangi.
+      # Any other result (e.g. landed on the wrong node / a transient error) -> wait briefly, retry.
       _other ->
         Process.sleep(50)
         place(id, state, target, tries - 1)
     end
   end
 
-  # Memeriksa apakah proses `pid` (di node lain) masih hidup, lewat RPC ke node pemiliknya.
+  # Checks whether process `pid` (on another node) is still alive, via RPC to its owning node.
   defp remote_alive?(pid), do: :rpc.call(node(pid), Process, :alive?, [pid]) == true
 
-  # Membaca state worker dengan aman. Jika worker keburu mati/timeout, kembalikan `nil` daripada crash.
+  # Reads the worker state safely. If the worker dies/times out first, return `nil` rather than crash.
   defp safe_state(pid) do
     GenServer.call(pid, :state, 1_000)
   catch
     _, _ -> nil
   end
 
-  # Jam monotonic dalam milidetik (tidak pernah mundur — tepat untuk mengukur waktu berlalu).
+  # Monotonic clock in milliseconds (never goes backwards — ideal for measuring elapsed time).
   defp now_ms, do: System.monotonic_time(:millisecond)
 end

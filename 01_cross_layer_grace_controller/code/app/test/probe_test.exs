@@ -1,25 +1,25 @@
 defmodule GraceConvergence.ProbeTest do
   @moduledoc """
-  Tes untuk `GraceConvergence.Probe` — "sensor" yang mengumpan controller. Bug di sini bisa
-  menyesatkan seluruh hasil eksperimen, jadi kita uji EWMA laju, fallback, reset, dan kasus tepi.
+  Tests for `GraceConvergence.Probe` — the "sensor" that feeds the controller. A bug here could
+  skew the entire experiment, so we test the rate EWMA, fallback, reset, and edge cases.
   """
   use ExUnit.Case, async: false
   alias GraceConvergence.Probe
 
-  # Probe adalah GenServer singleton; bersihkan state sebelum tiap tes.
+  # Probe is a singleton GenServer; clean up its state before each test.
   setup do
     Probe.reset()
     :ok
   end
 
-  test "reading memuat key yang diharapkan" do
+  test "reading contains the expected keys" do
     r = Probe.reading()
     assert Map.has_key?(r, :backlog)
     assert Map.has_key?(r, :rate_eps)
     assert Map.has_key?(r, :t_c_ms)
   end
 
-  test "sebelum ada handoff, laju jatuh ke nilai yang dikonfigurasi" do
+  test "before any handoff, the rate falls back to the configured value" do
     old = Application.get_env(:grace_convergence, :handoff_rate_limit)
     Application.put_env(:grace_convergence, :handoff_rate_limit, 500)
     Probe.reset()
@@ -27,10 +27,10 @@ defmodule GraceConvergence.ProbeTest do
     Application.put_env(:grace_convergence, :handoff_rate_limit, old)
   end
 
-  test "EWMA mengikuti laju handoff yang teramati" do
+  test "EWMA tracks the observed handoff rate" do
     Probe.reset()
     Probe.mark_drain_start()
-    # Catat 20 handoff berjarak ~10 ms -> laju sesaat ~100/s; EWMA mestinya menuju ke sana.
+    # Record 20 handoffs ~10 ms apart -> instantaneous rate ~100/s; the EWMA should converge toward it.
     for _ <- 1..20 do
       Probe.record_handoff(1)
       Process.sleep(10)
@@ -38,20 +38,20 @@ defmodule GraceConvergence.ProbeTest do
     Process.sleep(30)
     rate = Probe.reading().rate_eps
     assert rate > 0
-    # Batas longgar (EWMA + jitter penjadwalan), tapi harus di kisaran ratusan, bukan ekstrem.
+    # Loose bounds (EWMA + scheduling jitter), but it should be in the hundreds, not an extreme value.
     assert rate > 20 and rate < 500
   end
 
-  test "handoff dengan selisih-waktu nol tidak crash dan laju tetap berhingga" do
+  test "a zero-time-delta handoff does not crash and the rate stays finite" do
     Probe.reset()
     Probe.mark_drain_start()
-    # Dua handoff bisa jatuh di milidetik yang sama -> jangan sampai bagi-nol.
+    # Two handoffs can land in the same millisecond -> must not divide by zero.
     Probe.record_handoff(1)
     Probe.record_handoff(1)
     assert is_number(Probe.reading().rate_eps)
   end
 
-  test "reset membersihkan riwayat handoff" do
+  test "reset clears the handoff history" do
     Probe.mark_drain_start()
     Probe.record_handoff(5)
     Probe.reset()

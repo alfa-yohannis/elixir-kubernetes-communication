@@ -1,6 +1,6 @@
-# Penjalan eksperimen utama. Luncurkan dengan primary terdistribusi (ia membuat/spawn peer survivor):
+# Main experiment run. Launch with a distributed primary (it creates/spawns a peer survivor):
 #   MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run harness/run.exs
-# Menulis pengukuran nyata ke ../../data/results_runs.csv dan mencetak ringkasan.
+# Writes the real measurements to ../../data/results_runs.csv and prints a summary.
 
 Node.set_cookie(:ck)
 

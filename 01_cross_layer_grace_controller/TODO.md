@@ -36,6 +36,36 @@ proofread. Ceiling with the current contribution scope: ~88-90.
   eventual-consistency sentence (§5.1). Build verified: latexmk clean, zero undefined citations.
   Note: Wiley AMA `.bst` requires an `organization` field on `@inproceedings` entries.
 
+## Done 2026-07-23 (P3–P7 pass; do not redo)
+
+- **P3 netem jitter+loss** — confirmed complete: `k8s/netem_jitter.sh` (Gaussian / correlated 25% /
+  1% loss, 5×60 samples), Table `tab:jitter` + "Fluctuating latency" paragraph in §6; netem repeat
+  count now stated ("mean of 40 RTT samples"). Jensen-bias finding + smooth-latency fix included.
+- **P4 noisy-load run** — `harness/noisy.exs` run (8 idle + 8 contended unthrottled drains of
+  6{,}000, eight busy-loops on half the 16 cores): drain 8.2±0.4 s idle vs 36.2±2.3 s contended
+  (real variance), **0 lost in all 16**, EWMA tracks ~935→~257 proc/s. Honest nuance reported in
+  §7 Measurement: end-of-drain rate-EWMA (fast-tail bias) covers the next full-backlog need in only
+  1/8 contended runs; the 0.5× conservative bias of RQ5 restores 8/8 (46–107 s < g_max).
+  `data/results_noisy.csv`; appendix + data/README updated.
+- **P5 pinning** — noisy run pins leaver/survivor VMs (all threads, `taskset -apc`) to disjoint
+  8-core sets; threat §7 updated ("more careful emulation"; still labelled emulation — shared LLC/
+  memory bandwidth/thermal remain).
+- **P6 bibliography + proofread** — three verified peer-reviewed anchors added & cited:
+  Armstrong HOPL-III 2007 (10.1145/1238844.1238850, BEAM/Erlang), Burns et al. CACM 59(5) 2016
+  (10.1145/2890784, Kubernetes), Bykov et al. SoCC'11 (10.1145/2038916.2038932, replaces the
+  Orleans TR cite). Grey share 11/34 (~32%). Proofread fixes: stale determinism claim aligned to the
+  measured ±0.005 s / 24 ms range; preStop-vs-SIGTERM grace wording corrected (grace covers the
+  whole wind-down); doubled-word scan clean; "may" purged (scientific register). Build: XeLaTeX,
+  25 pp, 0 undefined.
+- **P7** — engine verified: current PDF built by **XeTeX** (main.log), header comment
+  accurate; cover letter fully drafted (new title, results, kubectl-based operator);
+  `zenodo/freeze.sh` + metadata prep added; snapshot frozen (v1.0.0 tarball; re-frozen after the
+  figure regeneration, sha256 `52b29ade…8fb4`). Author inputs resolved: funding none, license Apache-2.0
+  (`code/LICENSE`), standard AI-use disclosure, ORCID Alfa `0000-0003-4425-3731`
+  (verified; Alex has none — Wiley requires corresponding author only), CRediT split
+  filled in `declarations/README.md`. Only remaining: manual Zenodo upload → mint DOI →
+  paste into paper data-availability + declarations + zenodo.json related_identifiers.
+
 ## Remaining work, prioritized
 
 ### 1. Two-machine BEAM run (P1 — the single biggest lever, ~+4 points)

@@ -1,30 +1,28 @@
 defmodule GraceConvergence.StatefulWorker do
   @moduledoc """
-  Satu **proses stateful** — unit pekerjaan yang justru ingin dilindungi oleh seluruh sistem ini.
+  A single **stateful process** — the very unit of work this whole system aims to protect.
 
-  Bayangkan sebagai objek kecil di memori (ruang chat, sesi game, keranjang belanja pengguna, …):
-  ia menyimpan state di RAM, dan state itu TIDAK boleh hilang saat node tempatnya dimatikan.
-  Sebelum node mati, state-nya di-*handoff* (disalin) ke node yang bertahan.
+  Think of it as a small in-memory object (a chat room, a game session, a user's shopping cart, …):
+  it holds state in RAM, and that state MUST NOT be lost when the node hosting it is killed. Before
+  the node dies, its state is *handed off* (copied) to a surviving node.
 
-  Ini sebuah `GenServer` dengan `restart: :transient`, artinya supervisor hanya me-restart-nya bila
-  ia *crash* secara tidak normal; penghentian normal yang disengaja (itulah yang dilakukan handoff)
-  dibiarkan.
+  This is a `GenServer` with `restart: :transient`, meaning the supervisor only restarts it if it
+  *crashes* abnormally; a deliberate normal stop (which is what handoff does) is left alone.
 
-  Tiap worker punya nama unik se-cluster yang terdaftar di `Horde.Registry`. `Horde.Registry` adalah
-  registry *terdistribusi* yang dibangun di atas CRDT (Conflict-free Replicated Data Type — struktur
-  data yang bisa diubah secara lokal di tiap node dan otomatis "menyatu" ke hasil yang sama di mana
-  pun). Registry ini memungkinkan node mana pun mencari worker berdasarkan key, tak peduli node mana
-  yang sedang meng-host-nya.
+  Each worker has a cluster-wide unique name registered in `Horde.Registry`. `Horde.Registry` is a
+  *distributed* registry built on a CRDT (Conflict-free Replicated Data Type — a data structure that
+  can be modified locally on each node and automatically "merges" to the same result everywhere).
+  This registry lets any node look up a worker by key, no matter which node currently hosts it.
   """
-  # `restart: :transient` di sini menetapkan kebijakan restart default untuk proses dari modul ini.
+  # `restart: :transient` here sets the default restart policy for processes from this module.
   use GenServer, restart: :transient
 
   @registry GraceConvergence.Registry
 
   @doc """
-  *Child specification*: "resep" yang dipakai supervisor untuk memulai dan mengelola proses ini. Kita
-  menyediakannya secara eksplisit agar tiap worker mendapat id supervisor unik `{__MODULE__, id}` dan
-  jendela 5 detik untuk berhenti dengan rapi. `opts` harus memuat `:id`.
+  *Child specification*: the "recipe" the supervisor uses to start and manage this process. We
+  provide it explicitly so each worker gets a unique supervisor id `{__MODULE__, id}` and a 5-second
+  window to stop cleanly. `opts` must contain `:id`.
   """
   def child_spec(opts) do
     id = Keyword.fetch!(opts, :id)
@@ -38,8 +36,9 @@ defmodule GraceConvergence.StatefulWorker do
   end
 
   @doc """
-  Memulai satu proses worker. `opts` harus berisi `:id` (key uniknya) dan boleh berisi `:state` (map
-  state awal). Proses didaftarkan di bawah via-tuple-nya agar bisa dijangkau lewat key.
+  Starts a single worker process. `opts` must contain `:id` (its unique key) and may contain
+  `:state` (the initial state map). The process is registered under its via-tuple so it can be
+  reached by key.
   """
   def start_link(opts) do
     id = Keyword.fetch!(opts, :id)
@@ -47,23 +46,23 @@ defmodule GraceConvergence.StatefulWorker do
   end
 
   @doc """
-  Membangun *via-tuple* untuk menamai dan mengalamati worker lewat `Horde.Registry`. Via-tuple
-  `{:via, Registry, {NamaRegistry, key}}` memberi tahu OTP "temukan proses ini berdasarkan `key` di
-  `NamaRegistry`" alih-alih lewat PID mentah, sehingga tetap berfungsi walau worker pindah node.
+  Builds a *via-tuple* for naming and addressing a worker through `Horde.Registry`. The via-tuple
+  `{:via, Registry, {RegistryName, key}}` tells OTP "find this process by `key` in `RegistryName`"
+  instead of by a raw PID, so it keeps working even when the worker moves nodes.
   """
   def via(id), do: {:via, Horde.Registry, {@registry, id}}
 
-  @doc "Membaca map state worker saat ini secara sinkron, dicari berdasarkan `id`-nya."
+  @doc "Reads the worker's current state map synchronously, looked up by its `id`."
   def state(id), do: GenServer.call(via(id), :state)
 
-  @doc "Menaikkan counter update worker secara asinkron (untuk menguji/mengubah state-nya)."
+  @doc "Increments the worker's update counter asynchronously (to test/mutate its state)."
   def touch(id), do: GenServer.cast(via(id), :touch)
 
-  # --- Callback GenServer (berjalan di dalam proses worker) --------------------------------------
+  # --- GenServer callbacks (run inside the worker process) ---------------------------------------
 
   @impl true
-  # Susun state awal worker. Jika pemanggil menanam `:state` (mis. state yang diterima saat handoff),
-  # pakai itu; jika tidak, buat catatan baru yang dicap waktu pembuatannya.
+  # Assemble the worker's initial state. If the caller seeds `:state` (e.g. state received during a
+  # handoff), use it; otherwise create a new record stamped with its creation time.
   def init(opts) do
     id = Keyword.fetch!(opts, :id)
     data = Keyword.get(opts, :state) || %{id: id, updates: 0, born: System.os_time(:millisecond)}
@@ -71,10 +70,10 @@ defmodule GraceConvergence.StatefulWorker do
   end
 
   @impl true
-  # Balas permintaan :state dengan seluruh map state (inilah yang dibaca handoff sebelum memindahnya).
+  # Answer a :state request with the entire state map (this is what handoff reads before moving it).
   def handle_call(:state, _from, data), do: {:reply, data, data}
 
   @impl true
-  # Tangani :touch dengan menaikkan counter `:updates` (mulai dari 1 bila belum ada).
+  # Handle :touch by incrementing the `:updates` counter (starting from 1 if not yet present).
   def handle_cast(:touch, data), do: {:noreply, Map.update(data, :updates, 1, &(&1 + 1))}
 end

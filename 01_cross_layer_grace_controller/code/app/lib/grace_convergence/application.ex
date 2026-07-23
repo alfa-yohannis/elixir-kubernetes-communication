@@ -1,46 +1,46 @@
 defmodule GraceConvergence.Application do
   @moduledoc """
-  **Titik masuk OTP**: modul yang dijalankan saat aplikasi `:grace_convergence` start, dan yang
-  membangun *supervision tree*-nya.
+  **OTP entry point**: the module run when the `:grace_convergence` application starts, and which
+  builds its *supervision tree*.
 
-  Di OTP, sebuah aplikasi memulai satu supervisor akar yang mengawasi sekumpulan proses anak; jika
-  ada anak yang crash, supervisor me-restart-nya ("let it crash" lalu pulih otomatis). Modul ini
-  memilih daftar anak berdasarkan **peran** pod, yang ditentukan oleh env `GRACE_ROLE`:
+  In OTP, an application starts a single root supervisor that oversees a set of child processes; if
+  a child crashes, the supervisor restarts it ("let it crash" then recover automatically). This
+  module selects the child list based on the pod's **role**, determined by the `GRACE_ROLE` env:
 
-    * `:operator` -> hanya menjalankan `GraceConvergence.Operator` (koordinator lintas-lapis).
-    * `:app` (default) -> menjalankan beban kerja stateful + probe + hook terminasi adaptif.
+    * `:operator` -> runs only `GraceConvergence.Operator` (the cross-layer coordinator).
+    * `:app` (default) -> runs the stateful workload + probe + adaptive termination hook.
 
-  Image kontainer yang sama dipakai untuk kedua peran; `GRACE_ROLE` yang membedakannya.
+  The same container image is used for both roles; `GRACE_ROLE` is what distinguishes them.
   """
   use Application
 
   @impl true
-  # Dipanggil OTP saat aplikasi start. Menyusun daftar anak sesuai peran, lalu menjalankan supervisor
-  # akar dengan strategi `:one_for_one` (jika satu anak mati, hanya anak itu yang di-restart).
+  # Called by OTP when the application starts. Assembles the child list per role, then starts the
+  # root supervisor with the `:one_for_one` strategy (if one child dies, only that child is restarted).
   def start(_type, _args) do
     cfg = Application.get_all_env(:grace_convergence)
 
     children =
       case role() do
-        # Pod operator: cukup koordinator lintas-lapis (bicara ke API server lewat kubectl).
+        # Operator pod: just the cross-layer coordinator (talks to the API server via kubectl).
         :operator ->
           [GraceConvergence.Operator]
 
-        # Pod aplikasi (default): beban kerja stateful + probe + terminasi adaptif.
+        # Application pod (default): stateful workload + probe + adaptive termination.
         :app ->
           cluster_children(cfg) ++
             [
-              # Registry terdistribusi (CRDT) untuk identitas unik worker se-cluster.
+              # Distributed registry (CRDT) for cluster-wide unique worker identity.
               {Horde.Registry, [name: GraceConvergence.Registry, keys: :unique, members: :auto]},
-              # Worker di-host oleh supervisor LOKAL (penempatan dikendalikan oleh handoff, bukan oleh
-              # ring Horde); Horde.Registry tetap menyediakan identitas unik se-cluster.
+              # Workers are hosted by a LOCAL supervisor (placement is controlled by handoff, not by
+              # the Horde ring); Horde.Registry still provides cluster-wide unique identity.
               {DynamicSupervisor, name: GraceConvergence.WorkerSup, strategy: :one_for_one},
-              # Presence berbasis Phoenix.Tracker (beban kerja realistis / studi kasus konvergensi).
+              # Phoenix.Tracker-based presence (realistic workload / convergence case study).
               {Phoenix.PubSub, name: GraceConvergence.PubSub},
               GraceConvergence.Presence,
-              # Probe konvergensi (sensor read-only).
+              # Convergence probe (read-only sensor).
               GraceConvergence.Probe,
-              # Timeout shutdown besar agar drain adaptif sempat berjalan saat graceful stop.
+              # Large shutdown timeout so the adaptive drain has time to run during a graceful stop.
               Supervisor.child_spec({GraceConvergence.Shutdown, []}, shutdown: 310_000)
             ] ++ http_children(cfg)
       end
@@ -48,7 +48,7 @@ defmodule GraceConvergence.Application do
     Supervisor.start_link(children, strategy: :one_for_one, name: GraceConvergence.Supervisor)
   end
 
-  # Tentukan peran: dari env `GRACE_ROLE` (diset oleh pod operator), lalu dari config, default `:app`.
+  # Determine the role: from the `GRACE_ROLE` env (set by the operator pod), then from config, default `:app`.
   defp role do
     case System.get_env("GRACE_ROLE") do
       "operator" -> :operator
@@ -56,8 +56,8 @@ defmodule GraceConvergence.Application do
     end
   end
 
-  # Anak pembentukan cluster (libcluster). Hanya disertakan bila `:start_cluster` true (di tes
-  # dimatikan agar logika diuji tanpa benar-benar membentuk cluster).
+  # Cluster-formation child (libcluster). Only included when `:start_cluster` is true (disabled in
+  # tests so the logic can be tested without actually forming a cluster).
   defp cluster_children(cfg) do
     if Keyword.get(cfg, :start_cluster, true) do
       topologies = Application.get_env(:grace_convergence, :topologies, [])
@@ -67,8 +67,8 @@ defmodule GraceConvergence.Application do
     end
   end
 
-  # Anak server HTTP (Bandit menyajikan `ProbeHTTP`). Hanya disertakan bila `:start_http` true
-  # (di tes dimatikan agar tidak membuka port).
+  # HTTP server child (Bandit serves `ProbeHTTP`). Only included when `:start_http` is true
+  # (disabled in tests so no port is opened).
   defp http_children(cfg) do
     if Keyword.get(cfg, :start_http, true) do
       [{Bandit, plug: GraceConvergence.ProbeHTTP, port: Keyword.get(cfg, :http_port, 4000)}]

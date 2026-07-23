@@ -1,8 +1,8 @@
-# Aplikasi stateful Elixir/OTP di Kubernetes. Berisi empat objek:
-#   1) Secret    : cookie distribusi BEAM (rahasia bersama agar antar-node bisa saling percaya).
-#   2) Service   : Service "headless" untuk penemuan antar-node (libcluster).
-#   3) Deployment: pod-pod aplikasi, dengan preStop hook adaptif + readiness/liveness probe.
-#   4) PodDisruptionBudget: batas berapa pod boleh terganggu sekaligus.
+# Stateful Elixir/OTP application on Kubernetes. Contains four objects:
+#   1) Secret    : BEAM distribution cookie (shared secret so nodes can trust each other).
+#   2) Service   : "headless" Service for inter-node discovery (libcluster).
+#   3) Deployment: the application pods, with an adaptive preStop hook + readiness/liveness probes.
+#   4) PodDisruptionBudget: limit on how many pods may be disrupted at once.
 apiVersion: v1
 kind: Secret
 metadata:
@@ -17,7 +17,7 @@ metadata:
   name: grace-headless
   namespace: default
 spec:
-  clusterIP: None # headless: memberi DNS per-pod untuk distribusi BEAM (bukan satu IP virtual)
+  clusterIP: None # headless: gives per-pod DNS for BEAM distribution (not a single virtual IP)
   selector:
     app: grace
   ports:
@@ -39,20 +39,20 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxUnavailable: 1 # pacing: bersama preStop yang memblokir, pod berikutnya tertahan sampai handoff pod ini selesai
+      maxUnavailable: 1 # pacing: together with the blocking preStop, the next pod is held until this pod's handoff completes
       maxSurge: 1
   template:
     metadata:
       labels: { app: grace }
     spec:
       serviceAccountName: grace
-      # grace awal; operator menambalnya agar pas dengan kebutuhan handoff saat runtime
+      # initial grace; the operator patches it to match the handoff need at runtime
       terminationGracePeriodSeconds: 30
       containers:
         - name: grace
           image: grace:dev
           imagePullPolicy: IfNotPresent
-          # requests = jaminan minimum bagi scheduler; limits = batas atas (cegah noisy-neighbor/OOM).
+          # requests = minimum guarantee for the scheduler; limits = upper bound (prevents noisy-neighbor/OOM).
           resources:
             requests: { cpu: "100m", memory: "256Mi" }
             limits:   { cpu: "1",    memory: "512Mi" }
@@ -62,7 +62,7 @@ spec:
           env:
             - name: GRACE_ROLE
               value: "app"
-            # POD_IP diambil dari Downward API; dipakai sebagai nama node BEAM (grace@<POD_IP>).
+            # POD_IP is taken from the Downward API; used as the BEAM node name (grace@<POD_IP>).
             - name: POD_IP
               valueFrom: { fieldRef: { fieldPath: status.podIP } }
             - name: RELEASE_DISTRIBUTION
@@ -71,18 +71,18 @@ spec:
               value: "grace@$(POD_IP)"
             - name: RELEASE_COOKIE
               valueFrom: { secretKeyRef: { name: grace-cookie, key: RELEASE_COOKIE } }
-          # readiness: kapan pod boleh menerima trafik.
+          # readiness: when the pod may receive traffic.
           readinessProbe:
             httpGet: { path: /healthz, port: 4000 }
             periodSeconds: 5
-          # liveness: jika gagal, kubelet me-restart kontainer.
+          # liveness: if it fails, the kubelet restarts the container.
           livenessProbe:
             httpGet: { path: /healthz, port: 4000 }
             periodSeconds: 10
           lifecycle:
             preStop:
               exec:
-                # tahan terminasi sampai drain adaptif menuntaskan handoff (POST /drain)
+                # hold termination until the adaptive drain completes the handoff (POST /drain)
                 command: ["/bin/sh", "-c", "wget -q -O- --post-data='' http://127.0.0.1:4000/drain || true"]
 ---
 apiVersion: policy/v1

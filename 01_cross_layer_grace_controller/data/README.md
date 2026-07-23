@@ -14,7 +14,9 @@ CSV outputs from `../code/harness/` (BEAM experiments) and `../code/k8s/` (clust
 | `results_overhead.csv` | `harness/sweep.exs` | controller overhead: probe latency, per-process memory, throughput (RQ4) |
 | `results_sensitivity.csv` | `harness/sweep.exs` | grace sensitivity to σ, g-bounds, ρ-estimate error (RQ5) |
 | `results_scale.csv` | `harness/scale.exs` | per-node scalability, \|H\| 1k→80k: start, mem, drain, throughput, lost (RQ6) |
+| `results_noisy.csv` | `harness/noisy.exs` | **unthrottled** drains, idle vs CPU-contended (8+8 repeats, nodes pinned to disjoint cores): drain, lost, EWMA rate, next-grace (noise robustness) |
 | `results_netem.csv` | `k8s/netem.sh` | **real** inter-pod latency on kind: injected delay → RTT, ρ, grace (RQ7) |
+| `results_netem_jitter.csv` | `k8s/netem_jitter.sh` | **real** fluctuating latency (Gaussian/correlated jitter, 1% loss) × 5 repeats: RTT mean/std/max, EWMA rate, need, grace, safe flag (RQ7 jitter) |
 | `results_presence.csv` | `harness/presence.exs` | Phoenix.Presence (Phoenix.Tracker) convergence vs N: add/re-converge (T_c) (RQ8) |
 
 Columns are self-describing (header row in each file). The scalability ceiling is near \|H\|≈30–35k

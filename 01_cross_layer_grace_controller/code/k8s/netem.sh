@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
-# Eksperimen latensi jaringan NYATA pada cluster kind yang hidup (RQ7: apakah estimasi laju rho milik
-# controller menangkap RTT antar-pod yang sebenarnya?). Untuk tiap delay satu-arah d yang disuntik,
-# kita menyuntik netem pada egress pod survivor, lalu lewat `rpc` rilis kita ukur waktu pulang-pergi
-# (RTT) antar-pod ke survivor. Karena tiap handoff Horde = satu RPC pulang-pergi, laju handoff yang
-# bisa dicapai rho ~ 1/RTT. Saat d naik, rho turun dan grace yang dibutuhkan membesar -- membuktikan
-# rho memang memodelkan latensi nyata, bukan sekadar contention.
+# REAL network-latency experiment on a live kind cluster (RQ7: does the controller's rate estimate rho
+# capture the actual inter-pod RTT?). For each injected one-way delay d,
+# we inject netem on the survivor pods' egress, then via the release's `rpc` we measure the round-trip
+# time (RTT) between pods to a survivor. Since each Horde handoff = one round-trip RPC, the achievable
+# handoff rate rho ~ 1/RTT. As d rises, rho falls and the required grace grows -- proving
+# that rho really models real latency, not just contention.
 #
-# Syarat: cluster kind "grace" hidup (6 pod app + operator), docker, kubectl ada di PATH.
-# Menulis data/results_netem.csv. Jalankan:  bash code/k8s/netem.sh
+# Requires: a live kind cluster "grace" (6 app pods + operator), docker, kubectl on PATH.
+# Writes data/results_netem.csv. Run:  bash code/k8s/netem.sh
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 
 NODE=grace-control-plane
-N=40                        # backlog yang di-handoff per pengukuran (kecil: agar tak memicu liveness)
-DELAYS=(0 50 100 150)       # latensi satu-arah (ms) yang disuntik pada egress survivor
+N=40                        # backlog handed off per measurement (small: so it does not trigger liveness)
+DELAYS=(0 50 100 150)       # one-way latency (ms) injected on the survivor egress
 HERE="$(cd "$(dirname "$0")/../.." && pwd)"
 CSV="$HERE/data/results_netem.csv"
 
-# Matikan sementara operator: kalau tidak, backlog yang kita buat membuatnya menambal grace Deployment,
-# yang memicu rolling update dan membunuh leaver di tengah pengukuran (exit 137). Dipulihkan saat keluar.
+# Temporarily disable the operator: otherwise the backlog we create makes it patch the Deployment's grace,
+# which triggers a rolling update and kills the leaver mid-measurement (exit 137). Restored on exit.
 echo "pausing operator (replicas=0)"
 kubectl scale deploy/grace-operator --replicas=0 >/dev/null
 trap 'echo "restoring operator"; kubectl scale deploy/grace-operator --replicas=1 >/dev/null' EXIT
@@ -30,25 +30,25 @@ LEAVER=${PODS[0]}
 SURVIVORS=("${PODS[@]:1}")
 echo "leaver=$LEAVER  survivors=${SURVIVORS[*]}  N=$N"
 
-# Kita menyuntik delay pada egress para SURVIVOR (jalur balasan RPC handoff), JANGAN pada leaver:
-# men-delay eth0 leaver juga akan merusak koneksi distribusi node `rpc` sementara ke rilis leaver
-# sendiri. Cari PID netns sisi-host tiap survivor sekali saja.
+# We inject delay on the SURVIVORS' egress (the handoff RPC reply path), NOT on the leaver:
+# delaying the leaver's eth0 would also break the temporary `rpc` node's distribution connection to the
+# leaver's own release. Look up each survivor's host-side netns PID just once.
 pid_of() { docker exec "$NODE" bash -c "crictl inspect \$(crictl ps -q --label io.kubernetes.pod.name=$1 | head -1) | grep -m1 '\"pid\":' | grep -o '[0-9]\+'"; }
 SURV_PIDS=()
 for s in "${SURVIVORS[@]}"; do SURV_PIDS+=("$(pid_of "$s")"); done
 echo "survivor netns pids=${SURV_PIDS[*]}"
 
-netem() { # $1=add|del ... diterapkan ke setiap netns survivor
+netem() { # $1=add|del ... applied to each survivor netns
   local op="$1"; shift
   for p in "${SURV_PIDS[@]}"; do
     docker exec "$NODE" nsenter -t "$p" -n tc qdisc "$op" dev eth0 root "$@" 2>/dev/null || true
   done
 }
 
-# Pengukuran Elixir: ukur RTT antar-pod yang sebenarnya ke sebuah survivor (tiap handoff Horde adalah
-# satu RPC pulang-pergi sinkron, sehingga laju handoff yang bisa dicapai rho ~ 1/RTT). Dari RTT terukur
-# kita proyeksikan grace yang dibutuhkan backlog representatif 2000 proses. Ringan (tanpa churn worker,
-# tanpa sinkronisasi Horde berat) sehingga tak memicu liveness probe dan tak bergantung beban cluster.
+# Elixir measurement: measure the actual inter-pod RTT to a survivor (each Horde handoff is
+# one synchronous round-trip RPC, so the achievable handoff rate rho ~ 1/RTT). From the measured RTT
+# we project the grace needed for a representative backlog of 2000 processes. Lightweight (no worker churn,
+# no heavy Horde synchronization) so it does not trigger the liveness probe and does not depend on cluster load.
 read -r -d '' EXPR <<'ELIXIR' || true
 surv = hd(Node.list())
 n = 40
@@ -67,7 +67,7 @@ for d in "${DELAYS[@]}"; do
   echo "--- injected delay=${d}ms (on survivor egress) ---"
   line=$(kubectl exec "$LEAVER" -- /app/bin/grace_convergence rpc "$EXPR" 2>&1 | grep '^NET ' || true)
   echo "  $line"
-  # Ambil angka dari baris keluaran NET dengan sed.
+  # Extract the numbers from the NET output line with sed.
   rtt=$(echo "$line" | sed -n 's/.*rtt=\([0-9.]*\).*/\1/p')
   rate=$(echo "$line" | sed -n 's/.*rate=\([0-9.]*\).*/\1/p')
   g=$(echo "$line"  | sed -n 's/.*grace=\([0-9]*\).*/\1/p')

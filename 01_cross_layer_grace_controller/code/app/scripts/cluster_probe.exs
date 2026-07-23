@@ -1,6 +1,6 @@
-# Probe 2-node manual untuk M-b (dijalankan manual, jangan disertakan di `mix test`):
+# Manual 2-node probe for M-b (run manually, do not include in `mix test`):
 #   MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run scripts/cluster_probe.exs
-# primary = node yang pergi; peer yang di-spawn = survivor-nya.
+# primary = the node that leaves; the spawned peer = its survivor.
 defmodule ClusterProbe do
   def run do
     Node.set_cookie(:ck)

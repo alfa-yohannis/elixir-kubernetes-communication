@@ -1,9 +1,9 @@
-# Studi kasus beban kerja realistis: re-konvergensi Phoenix.Tracker (mesin CRDT di balik
-# Phoenix.Presence) saat sebuah node pergi. Mengukur waktu konvergensi-keanggotaan NYATA T_c (suku
-# konvergensi pada invariant) sebagai fungsi jumlah presence N yang dilacak, pada fitur terdistribusi
-# Phoenix yang tidak dimodifikasi. Luncurkan dengan primary terdistribusi (membuat/spawn peer survivor):
+# Realistic workload case study: re-convergence of Phoenix.Tracker (the CRDT engine behind
+# Phoenix.Presence) when a node leaves. Measures the REAL membership-convergence time T_c (the
+# convergence term on the invariant) as a function of the number of presences N tracked, on Phoenix's
+# unmodified distributed feature. Launch with a distributed primary (creates/spawns a peer survivor):
 #   MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run harness/presence.exs
-# Menulis data/results_presence.csv. (Jangan pernah pkill -f '...@127.0.0.1' di sini -- mematikan shell ini.)
+# Writes data/results_presence.csv. (Never pkill -f '...@127.0.0.1' here -- it kills this shell.)
 
 Node.set_cookie(:ck)
 

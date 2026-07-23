@@ -1,8 +1,8 @@
-# Skalabilitas-hingga-batas: naikkan |H| sampai biaya start atau memori mentok. Men-stream tiap ukuran
-# ke CSV begitu selesai (agar hasil parsial selamat bila timeout). Jalankan dengan primary terdistribusi:
+# Scalability-to-the-limit: raise |H| until the start cost or memory hits its ceiling. Streams each size
+# to CSV as it finishes (so partial results survive on timeout). Run with a distributed primary:
 #   MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run harness/scale.exs
-# Menulis data/results_scale.csv. CATATAN: batas pertama yang terhantam biasanya registrasi Horde.Registry
-# (delta-CRDT), bukan RAM — karena itu start_ms dilaporkan terpisah dari throughput handoff.
+# Writes data/results_scale.csv. NOTE: the first limit hit is usually Horde.Registry registration
+# (delta-CRDT), not RAM — that is why start_ms is reported separately from handoff throughput.
 
 Node.set_cookie(:ck)
 

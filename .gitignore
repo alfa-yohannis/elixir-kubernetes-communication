@@ -385,3 +385,6 @@ report/report.pdf
 02_quorum_aware_disruption_budget/code_guide/main.pdf
 02_quorum_aware_disruption_budget/code_guide/main.pag
 02_quorum_aware_disruption_budget/code/analysis/__pycache__
+01_cross_layer_grace_controller/zenodo/*.tar.gz
+01_cross_layer_grace_controller/submission/*.pdf
+01_cross_layer_grace_controller/submission/*.zip

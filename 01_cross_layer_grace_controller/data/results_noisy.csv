@@ -1,0 +1,17 @@
+phase,rep,drain_ms,lost,rate_eps,grace_next
+sterile,1,7524,0,873.99,13
+sterile,2,7633,0,817.88,13
+sterile,3,8121,0,999.29,12
+sterile,4,7920,0,999.55,12
+sterile,5,8394,0,968.0,12
+sterile,6,8490,0,870.71,13
+sterile,7,8215,0,1.0e3,12
+sterile,8,8913,0,952.39,12
+contended,1,33403,0,283.94,27
+contended,2,35566,0,252.63,30
+contended,3,36071,0,271.15,28
+contended,4,40724,0,253.85,30
+contended,5,39994,0,118.95,56
+contended,6,35071,0,300.58,26
+contended,7,34114,0,269.0,28
+contended,8,34878,0,303.2,26

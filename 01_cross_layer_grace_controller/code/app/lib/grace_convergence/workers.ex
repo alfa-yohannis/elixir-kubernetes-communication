@@ -1,43 +1,43 @@
 defmodule GraceConvergence.Workers do
   @moduledoc """
-  Helper untuk **membuat, menghitung, dan menemukan** worker stateful
+  Helpers to **create, count, and find** stateful workers
   (`GraceConvergence.StatefulWorker`).
 
-  Ada satu keputusan desain halus tapi penting di sini. Kita memisahkan dua tanggung jawab:
+  There is one subtle but important design decision here. We separate two responsibilities:
 
-    * *Identitas* (nama unik se-cluster) berasal dari `Horde.Registry`, sehingga node mana pun bisa
-      menemukan worker lewat key.
-    * *Hosting* (node mana yang sebenarnya menjalankan proses) dilakukan oleh `DynamicSupervisor`
-      **lokal** di tiap node — BUKAN oleh supervisor terdistribusi milik Horde.
+    * *Identity* (a cluster-wide unique name) comes from `Horde.Registry`, so any node can find a
+      worker by key.
+    * *Hosting* (which node actually runs the process) is done by a **local** `DynamicSupervisor` on
+      each node — NOT by Horde's distributed supervisor.
 
-  Kenapa tidak biarkan Horde meng-host juga? Horde akan menempatkan proses yang di-restart di mana
-  pun hash-ring internalnya menunjuk, yang bisa jadi justru node yang sedang ditinggalkan — persis
-  node yang ingin kita kosongkan. Dengan meng-host secara lokal dan memilih sendiri node tujuan saat
-  handoff, controller-lah yang memutuskan *di mana* state worker mendarat. (`DynamicSupervisor` adalah
-  supervisor untuk anak yang dimulai sesuai kebutuhan saat runtime, bukan daftar tetap saat boot.)
+  Why not let Horde host it too? Horde would place a restarted process wherever its internal
+  hash-ring points, which could be the very node being drained — exactly the node we want to empty.
+  By hosting locally and choosing the target node ourselves during handoff, the controller is what
+  decides *where* the worker's state lands. (`DynamicSupervisor` is a supervisor for children
+  started on demand at runtime, not a fixed list at boot.)
 
-  Beberapa fungsi memakai `:rpc.call/4`, *remote procedure call* milik Erlang: menjalankan sebuah
-  fungsi di node lain dan mengembalikan hasilnya — beginilah cara kita memulai worker "di sana".
+  Some functions use `:rpc.call/4`, Erlang's *remote procedure call*: run a function on another node
+  and return its result — this is how we start a worker "over there".
   """
   alias GraceConvergence.StatefulWorker
 
   @registry GraceConvergence.Registry
   @sup GraceConvergence.WorkerSup
 
-  @doc "Memulai satu worker di supervisor lokal node INI, opsional dengan `state` awal."
+  @doc "Starts a single worker on THIS node's local supervisor, optionally with an initial `state`."
   @spec start_local(term(), term()) :: DynamicSupervisor.on_start_child()
   def start_local(id, state \\ nil) do
     DynamicSupervisor.start_child(@sup, {StatefulWorker, id: id, state: state})
   end
 
-  @doc "Memulai satu worker di `node` tertentu dengan menjalankan `start_local/2` di sana via RPC."
+  @doc "Starts a single worker on a given `node` by running `start_local/2` there via RPC."
   def start_on(node, id, state \\ nil) do
     :rpc.call(node, __MODULE__, :start_local, [id, state])
   end
 
   @doc """
-  Memulai `n` worker baru dengan key `"<prefix><i>"`, disebar round-robin ke setiap node di cluster
-  (node ini plus para peer). `rem(i, length(nodes))` memutar daftar node secara bergiliran.
+  Starts `n` new workers with keys `"<prefix><i>"`, spread round-robin across every node in the
+  cluster (this node plus the peers). `rem(i, length(nodes))` rotates through the node list in turn.
   """
   def start_many(n, prefix \\ "w") when is_integer(n) and n > 0 do
     nodes = [Node.self() | Node.list()]
@@ -45,17 +45,17 @@ defmodule GraceConvergence.Workers do
   end
 
   @doc """
-  Memulai `n` worker baru semuanya di node INI. Dalam eksperimen drain inilah node yang "pergi": kita
-  menumpuk backlog di sini lalu mengukur seberapa baik ia meng-handoff semuanya sebelum dimatikan.
+  Starts `n` new workers all on THIS node. In the drain experiments this is the node that "leaves":
+  we pile up the backlog here then measure how well it hands them all off before being killed.
   """
   def start_many_local(n, prefix \\ "w") when is_integer(n) and n > 0 do
     Enum.map(1..n, fn i -> start_local("#{prefix}#{i}") end)
   end
 
-  @doc "Menghentikan setiap worker yang di-host node ini (untuk membersihkan antar-skenario)."
+  @doc "Stops every worker hosted on this node (for cleaning up between scenarios)."
   def stop_all do
-    # `which_children/1` mendaftar anak supervisor sebagai tuple {id, pid, type, modules};
-    # kita hentikan tiap anak yang pid-nya proses sungguhan.
+    # `which_children/1` lists supervisor children as tuples {id, pid, type, modules};
+    # we stop each child whose pid is a real process.
     for {_, pid, _, _} <- DynamicSupervisor.which_children(@sup), is_pid(pid) do
       DynamicSupervisor.terminate_child(@sup, pid)
     end
@@ -64,40 +64,40 @@ defmodule GraceConvergence.Workers do
   end
 
   @doc """
-  Semua pasangan `{key, pid}` yang terdaftar di seluruh cluster. Argumen ke `Horde.Registry.select/2`
-  adalah *match specification* (kueri pola-cocok ala Erlang): `{:"$1", :"$2", :"$3"}` mengikat
-  key/pid/value, dan `[{{:"$1", :"$2"}}]` berarti "kembalikan pasangan {key, pid}".
+  All `{key, pid}` pairs registered across the whole cluster. The argument to
+  `Horde.Registry.select/2` is a *match specification* (an Erlang-style pattern-match query):
+  `{:"$1", :"$2", :"$3"}` binds key/pid/value, and `[{{:"$1", :"$2"}}]` means "return the {key, pid} pair".
   """
   def all do
     Horde.Registry.select(@registry, [{{:"$1", :"$2", :"$3"}, [], [{{:"$1", :"$2"}}]}])
   end
 
   @doc """
-  Pasangan `{key, pid}` yang prosesnya di-host di node INI **dan masih hidup**.
+  The `{key, pid}` pairs whose process is hosted on THIS node **and is still alive**.
 
-  Cek `Process.alive?/1` itu penting karena waktu CRDT: saat sebuah worker mati, entri registry-nya
-  masih tertinggal sesaat sampai de-registrasinya menyebar ke semua node. Tanpa cek hidup-mati, loop
-  drain bisa terus "menemukan" entri mati itu dan berputar selamanya.
+  The `Process.alive?/1` check matters because of CRDT timing: when a worker dies, its registry entry
+  lingers briefly until its de-registration propagates to all nodes. Without a liveness check, the
+  drain loop could keep "finding" that dead entry and loop forever.
   """
   def local do
     Enum.filter(all(), fn {_key, pid} -> node(pid) == Node.self() and Process.alive?(pid) end)
   end
 
   @doc """
-  Berapa worker yang di-host di node ini. Memakai `DynamicSupervisor.count_children/1` yang O(1)
-  (supervisor menyimpan hitungannya), BUKAN `length(local())` yang menyapu seluruh registry CRDT
-  setiap kali. Ini penting karena loop drain memanggilnya berkali-kali; versi O(n) lama menjadikan
-  satu drain O(n^2) pada |H| besar.
+  How many workers are hosted on this node. Uses `DynamicSupervisor.count_children/1`, which is O(1)
+  (the supervisor keeps the count), NOT `length(local())`, which sweeps the entire CRDT registry
+  every time. This matters because the drain loop calls it repeatedly; the old O(n) version made a
+  single drain O(n^2) at large |H|.
   """
   def local_count, do: DynamicSupervisor.count_children(@sup).active
 
-  @doc "Berapa worker yang ada di seluruh cluster."
+  @doc "How many workers exist across the whole cluster."
   @spec count() :: non_neg_integer()
   def count, do: length(all())
 
   @doc """
-  Memilih node yang bertahan sebagai tujuan handoff: peer mana pun yang terhubung, dipilih acak.
-  Mengembalikan `nil` saat node ini terisolasi (tak ada peer), sehingga tak ada tempat handoff.
+  Selects a surviving node as the handoff target: any connected peer, chosen at random.
+  Returns `nil` when this node is isolated (no peers), so there is nowhere to hand off to.
   """
   @spec survivor() :: node() | nil
   def survivor do

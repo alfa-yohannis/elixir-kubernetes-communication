@@ -1,0 +1,13 @@
+
+17:14:19.297 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+rep 1: %{probe_latency_us: 3.94, mem_per_worker_bytes: 7100, handoff_throughput_eps: 9076}
+rep 2: %{probe_latency_us: 3.54, mem_per_worker_bytes: 5046, handoff_throughput_eps: 8747}
+rep 3: %{probe_latency_us: 3.29, mem_per_worker_bytes: 2427, handoff_throughput_eps: 9520}
+rep 4: %{probe_latency_us: 3.75, mem_per_worker_bytes: 2623, handoff_throughput_eps: 6700}
+rep 5: %{probe_latency_us: 3.63, mem_per_worker_bytes: 3916, handoff_throughput_eps: 10656}
+
+MEDIAN probe_us=3.63 mem_bytes=3916 throughput_eps=9076
+throughput all (sorted): [6700, 8747, 9076, 9520, 10656]
+DONE overhead_clean
+
+17:14:29.004 [warning] peer:stop() timed out waiting for disconnect from node :"surv@127.0.0.1". The connection was forcefully taken down.

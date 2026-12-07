@@ -36,6 +36,7 @@ experiments:     ## Run the one-host BEAM experiments -> data/*.csv (takes hours
 k8s:             ## Kubernetes experiments of the revised design (kind; see code/k8s/README.md)
 	bash code/k8s/setup_v2.sh
 	bash code/k8s/run_traces_v2.sh
+	bash code/k8s/run_conditions.sh
 
 figures:         ## Render the figures from data/*.csv -> figures/*.pdf
 	$(PY) code/analysis/plot.py

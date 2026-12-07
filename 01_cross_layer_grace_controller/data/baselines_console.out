@@ -1,0 +1,75 @@
+
+16:12:34.169 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+history 1: drain_ms=40177 lost=0
+history 2: drain_ms=40179 lost=0
+history 3: drain_ms=40163 lost=0
+history 4: drain_ms=40162 lost=0
+history 5: drain_ms=40163 lost=0
+history: longest drain 40.179 s -> tuned fixed grace 47 s; throughput 3.983/s
+normal fixed30 rep=1 grace=30 termination_ms=30131 lost=40 handed=120
+normal tuned rep=1 grace=47 termination_ms=40161 lost=0 handed=160
+normal adaptive_x1 rep=1 grace=46 termination_ms=40175 lost=0 handed=160
+normal adaptive_x0.5 rep=1 grace=86 termination_ms=40200 lost=0 handed=160
+normal drain300 rep=1 grace=300 termination_ms=40169 lost=0 handed=160
+spike fixed30 rep=1 grace=30 termination_ms=30145 lost=200 handed=120
+spike tuned rep=1 grace=47 termination_ms=47195 lost=132 handed=188
+spike adaptive_x1 rep=1 grace=86 termination_ms=80401 lost=0 handed=320
+
+16:23:11.354 [warning] handoff: worker "b_91" (#PID<0.5116.0>) was alive on this node but missing from the registry view; handing it off by pid
+
+16:23:11.608 [warning] handoff: worker "b_92" (#PID<0.5117.0>) was alive on this node but missing from the registry view; handing it off by pid
+
+16:23:11.859 [warning] handoff: worker "b_93" (#PID<0.5118.0>) was alive on this node but missing from the registry view; handing it off by pid
+
+16:23:12.110 [warning] handoff: worker "b_94" (#PID<0.5119.0>) was alive on this node but missing from the registry view; handing it off by pid
+
+16:23:12.361 [warning] handoff: worker "b_95" (#PID<0.5120.0>) was alive on this node but missing from the registry view; handing it off by pid
+
+16:23:12.611 [warning] handoff: worker "b_96" (#PID<0.5121.0>) was alive on this node but missing from the registry view; handing it off by pid
+
+16:23:12.863 [warning] handoff: worker "b_97" (#PID<0.5122.0>) was alive on this node but missing from the registry view; handing it off by pid
+spike adaptive_x0.5 rep=1 grace=120 termination_ms=80406 lost=0 handed=320
+spike drain300 rep=1 grace=300 termination_ms=80336 lost=0 handed=320
+slowdown fixed30 rep=1 grace=30 termination_ms=30107 lost=60 handed=100
+slowdown tuned rep=1 grace=47 termination_ms=47136 lost=26 handed=134
+slowdown adaptive_x1 rep=1 grace=46 termination_ms=46140 lost=28 handed=132
+slowdown adaptive_x0.5 rep=1 grace=86 termination_ms=60182 lost=0 handed=160
+slowdown drain300 rep=1 grace=300 termination_ms=60186 lost=0 handed=160
+stall fixed30 rep=1 grace=30 termination_ms=30085 lost=80 handed=80
+stall tuned rep=1 grace=47 termination_ms=47052 lost=80 handed=80
+stall adaptive_x1 rep=1 grace=46 termination_ms=46054 lost=80 handed=80
+stall adaptive_x0.5 rep=1 grace=86 termination_ms=86036 lost=80 handed=80
+stall drain300 rep=1 grace=300 termination_ms=300064 lost=80 handed=80
+beyond fixed30 rep=1 grace=30 termination_ms=30181 lost=480 handed=120
+beyond tuned rep=1 grace=47 termination_ms=47008 lost=413 handed=187
+beyond adaptive_x1 rep=1 grace=120 termination_ms=120124 lost=122 handed=478
+beyond adaptive_x0.5 rep=1 grace=120 termination_ms=120192 lost=122 handed=478
+beyond drain300 rep=1 grace=300 termination_ms=150745 lost=0 handed=600
+normal fixed30 rep=2 grace=30 termination_ms=30135 lost=40 handed=120
+normal tuned rep=2 grace=47 termination_ms=40180 lost=0 handed=160
+normal adaptive_x1 rep=2 grace=46 termination_ms=40177 lost=0 handed=160
+normal adaptive_x0.5 rep=2 grace=86 termination_ms=40180 lost=0 handed=160
+normal drain300 rep=2 grace=300 termination_ms=40172 lost=0 handed=160
+spike fixed30 rep=2 grace=30 termination_ms=30142 lost=200 handed=120
+spike tuned rep=2 grace=47 termination_ms=47226 lost=132 handed=188
+spike adaptive_x1 rep=2 grace=86 termination_ms=80340 lost=0 handed=320
+spike adaptive_x0.5 rep=2 grace=120 termination_ms=80376 lost=0 handed=320
+spike drain300 rep=2 grace=300 termination_ms=80371 lost=0 handed=320
+slowdown fixed30 rep=2 grace=30 termination_ms=30107 lost=60 handed=100
+slowdown tuned rep=2 grace=47 termination_ms=47164 lost=26 handed=134
+slowdown adaptive_x1 rep=2 grace=46 termination_ms=46141 lost=28 handed=132
+slowdown adaptive_x0.5 rep=2 grace=86 termination_ms=60167 lost=0 handed=160
+slowdown drain300 rep=2 grace=300 termination_ms=60174 lost=0 handed=160
+stall fixed30 rep=2 grace=30 termination_ms=30082 lost=80 handed=80
+stall tuned rep=2 grace=47 termination_ms=47057 lost=80 handed=80
+stall adaptive_x1 rep=2 grace=46 termination_ms=46050 lost=80 handed=80
+stall adaptive_x0.5 rep=2 grace=86 termination_ms=86035 lost=80 handed=80
+stall drain300 rep=2 grace=300 termination_ms=300065 lost=80 handed=80
+beyond fixed30 rep=2 grace=30 termination_ms=30188 lost=480 handed=120
+beyond tuned rep=2 grace=47 termination_ms=47233 lost=412 handed=188
+beyond adaptive_x1 rep=2 grace=120 termination_ms=120151 lost=122 handed=478
+beyond adaptive_x0.5 rep=2 grace=120 termination_ms=120143 lost=122 handed=478
+beyond drain300 rep=2 grace=300 termination_ms=150680 lost=0 handed=600
+DONE baselines
+
+17:14:11.347 [warning] peer:stop() timed out waiting for disconnect from node :"bsurv@127.0.0.1". The connection was forcefully taken down.

@@ -10,6 +10,10 @@ timelines: when the DELETE was accepted, which grace the API server recorded for
 Service endpoints, when its container terminated, and when the object disappeared.
 
 Usage:  python3 k8s_recorder.py OUT.ndjson [selector] [period_s]
+
+RECORDER_KUBECTL replaces the kubectl command, e.g. "docker exec grace2-control-plane kubectl
+--kubeconfig /etc/kubernetes/admin.conf" to read the API server from inside the control-plane node
+(trace_conditions.sh does this, so a netem delay on that node does not delay the snapshots).
 """
 import json
 import os
@@ -21,10 +25,11 @@ out = sys.argv[1]
 selector = sys.argv[2] if len(sys.argv) > 2 else "app=grace"
 period = float(sys.argv[3]) if len(sys.argv) > 3 else 0.5
 stop_file = out + ".stop"
+kubectl = os.environ.get("RECORDER_KUBECTL", "kubectl").split()
 
 
 def kget(kinds, extra=()):
-    cmd = ["kubectl", "get", kinds, "-o", "json", *extra]
+    cmd = [*kubectl, "get", kinds, "-o", "json", *extra]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
     if r.returncode != 0:
         return []

@@ -37,7 +37,21 @@ paper traces it (RQ11) and because the latency experiments ran on it.
 - `trace_faults_v2.sh`: fail-safe checks (coordinator deleted mid-rollout; eviction permission
   revoked).
 - `coord_overhead.sh`: the coordinator's pass time, memory, and CPU at steady state.
-- `k8s_recorder.py` records API snapshots every 0.5 s; `trace_analyze.py` lists every pod that
+- `run_conditions.sh`: runs `trace_conditions.sh` five times after `run_traces_v2.sh`: a rollout with
+  no control-plane delay, with 100 ms and with 300 ms, with a `kubectl drain` during the rollout, and
+  with all of 300 ms, a drop in the handoff rate from 10/s to 5/s after the first eviction, and the
+  drain. `trace_conditions_summary.py` then writes `results_k8s_conditions.csv` (one row per
+  termination) and `results_k8s_conditions_runs.csv` (one row per run).
+- `trace_conditions.sh`: one such rollout. `DELAY_MS` adds `tc netem` delay on the control-plane
+  node's `eth0`, which delays what the API server sends to the kubelets, the coordinator, and kubectl
+  (etcd, the scheduler, and the controller manager reach it over localhost, and handoffs go from worker
+  to worker). `RATE_AFTER` lowers the handoff rate of the pods not yet evicted once the first eviction
+  has happened. `DRAIN_DURING=1` starts `kubectl drain` on grace-0's node at the second eviction and
+  keeps the coordinator off that node with a pod anti-affinity, so the drain competes with it for the
+  disruption budget instead of evicting it. The recorder and the script's polling run kubectl inside the
+  control-plane node, so the delay does not slow the observation.
+- `k8s_recorder.py` records API snapshots every 0.5 s (`RECORDER_KUBECTL` replaces the kubectl
+  command, e.g. to run it inside the control-plane node); `trace_analyze.py` lists every pod that
   received a DELETE with its applied and spec grace; `trace_events.py` merges the coordinator's log,
   the hook's log, and the snapshots into the order of events of each coordinated termination
   (`events.csv`).

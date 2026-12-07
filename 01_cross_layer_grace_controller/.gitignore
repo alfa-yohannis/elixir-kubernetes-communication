@@ -15,3 +15,7 @@ code/**/.elixir_ls/
 # misc
 *.tmp
 .DS_Store
+# console logs of the experiments are data (the repository's root .gitignore drops *.out)
+!data/*.out
+!data/**/*.out
+__pycache__/

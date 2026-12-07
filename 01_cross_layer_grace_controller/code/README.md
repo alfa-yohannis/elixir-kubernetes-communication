@@ -17,6 +17,7 @@ code/
 │   └── config/                 #   config/test/prod (prod = libcluster Kubernetes strategy) + runtime.exs
 ├── k8s/                        # manifests and scripts of the revised design; legacy/ = version 1.0.0
 ├── analysis/plot.py            # data/*.csv -> figures/*.pdf (matplotlib)
+├── analysis/summarize_*.py    # the numbers of RQ12, RQ14 to RQ16 and the noisy-machine run, from data/
 └── Dockerfile                  # one multi-stage image; GRACE_ROLE selects the application or the coordinator
 ```
 

@@ -85,7 +85,10 @@ coordinated() {
 }
 phase coordinated grace-1 coordinated
 
-touch "$OUT/k8s.ndjson.stop"; sleep 1
+touch "$OUT/k8s.ndjson.stop"; sleep 2
+# stop the log followers too: if follow_all is killed before it sees the stop file, its `kubectl logs -f`
+# children would keep appending to this trace's logs during later runs
+pkill -P "${FOLLOW[0]}" 2>/dev/null
 kill "$REC" "${FOLLOW[@]}" 2>/dev/null
 wait 2>/dev/null
 grep -h 'COORD event' "$OUT"/log_grace-operator-*.txt | sort | sed 's/^[^ ]* //' > "$OUT/coord_events.txt"

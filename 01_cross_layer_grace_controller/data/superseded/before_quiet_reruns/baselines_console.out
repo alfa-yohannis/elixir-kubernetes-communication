@@ -1,0 +1,61 @@
+
+11:43:41.821 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+history 1: drain_ms=40170 lost=0
+history 2: drain_ms=40163 lost=0
+history 3: drain_ms=40177 lost=0
+history 4: drain_ms=40184 lost=0
+history 5: drain_ms=40174 lost=0
+history: longest drain 40.184 s -> tuned fixed grace 47 s; throughput 3.983/s
+normal fixed30 rep=1 grace=30 termination_ms=30130 lost=40 handed=120
+normal tuned rep=1 grace=47 termination_ms=40165 lost=0 handed=160
+normal adaptive_x1 rep=1 grace=46 termination_ms=40165 lost=0 handed=160
+normal adaptive_x0.5 rep=1 grace=86 termination_ms=40168 lost=0 handed=160
+normal drain300 rep=1 grace=300 termination_ms=40177 lost=0 handed=160
+spike fixed30 rep=1 grace=30 termination_ms=30143 lost=200 handed=120
+spike tuned rep=1 grace=47 termination_ms=47201 lost=132 handed=188
+spike adaptive_x1 rep=1 grace=86 termination_ms=80349 lost=0 handed=320
+spike adaptive_x0.5 rep=1 grace=120 termination_ms=80369 lost=0 handed=320
+spike drain300 rep=1 grace=300 termination_ms=80336 lost=0 handed=320
+slowdown fixed30 rep=1 grace=30 termination_ms=30108 lost=60 handed=100
+slowdown tuned rep=1 grace=47 termination_ms=47142 lost=26 handed=134
+slowdown adaptive_x1 rep=1 grace=46 termination_ms=46141 lost=28 handed=132
+slowdown adaptive_x0.5 rep=1 grace=86 termination_ms=60179 lost=0 handed=160
+slowdown drain300 rep=1 grace=300 termination_ms=60166 lost=0 handed=160
+stall fixed30 rep=1 grace=30 termination_ms=30084 lost=80 handed=80
+stall tuned rep=1 grace=47 termination_ms=47054 lost=80 handed=80
+stall adaptive_x1 rep=1 grace=46 termination_ms=46045 lost=80 handed=80
+stall adaptive_x0.5 rep=1 grace=86 termination_ms=86039 lost=80 handed=80
+stall drain300 rep=1 grace=300 termination_ms=300063 lost=80 handed=80
+beyond fixed30 rep=1 grace=30 termination_ms=30146 lost=480 handed=120
+beyond tuned rep=1 grace=47 termination_ms=47009 lost=413 handed=187
+beyond adaptive_x1 rep=1 grace=120 termination_ms=120103 lost=122 handed=478
+beyond adaptive_x0.5 rep=1 grace=120 termination_ms=120063 lost=122 handed=478
+beyond drain300 rep=1 grace=300 termination_ms=150709 lost=0 handed=600
+normal fixed30 rep=2 grace=30 termination_ms=30123 lost=40 handed=120
+normal tuned rep=2 grace=47 termination_ms=40174 lost=0 handed=160
+normal adaptive_x1 rep=2 grace=46 termination_ms=40164 lost=0 handed=160
+normal adaptive_x0.5 rep=2 grace=86 termination_ms=40167 lost=0 handed=160
+normal drain300 rep=2 grace=300 termination_ms=40168 lost=0 handed=160
+spike fixed30 rep=2 grace=30 termination_ms=30131 lost=200 handed=120
+spike tuned rep=2 grace=47 termination_ms=47208 lost=132 handed=188
+spike adaptive_x1 rep=2 grace=86 termination_ms=80348 lost=0 handed=320
+spike adaptive_x0.5 rep=2 grace=120 termination_ms=80335 lost=0 handed=320
+spike drain300 rep=2 grace=300 termination_ms=80336 lost=0 handed=320
+slowdown fixed30 rep=2 grace=30 termination_ms=30103 lost=60 handed=100
+slowdown tuned rep=2 grace=47 termination_ms=47137 lost=26 handed=134
+slowdown adaptive_x1 rep=2 grace=46 termination_ms=46135 lost=28 handed=132
+slowdown adaptive_x0.5 rep=2 grace=86 termination_ms=60169 lost=0 handed=160
+slowdown drain300 rep=2 grace=300 termination_ms=60164 lost=0 handed=160
+stall fixed30 rep=2 grace=30 termination_ms=30085 lost=80 handed=80
+stall tuned rep=2 grace=47 termination_ms=47052 lost=80 handed=80
+stall adaptive_x1 rep=2 grace=46 termination_ms=46041 lost=80 handed=80
+stall adaptive_x0.5 rep=2 grace=86 termination_ms=86037 lost=80 handed=80
+stall drain300 rep=2 grace=300 termination_ms=300058 lost=80 handed=80
+beyond fixed30 rep=2 grace=30 termination_ms=30152 lost=480 handed=120
+beyond tuned rep=2 grace=47 termination_ms=47241 lost=412 handed=188
+beyond adaptive_x1 rep=2 grace=120 termination_ms=120080 lost=122 handed=478
+beyond adaptive_x0.5 rep=2 grace=120 termination_ms=120058 lost=122 handed=478
+beyond drain300 rep=2 grace=300 termination_ms=150710 lost=0 handed=600
+
+12:45:18.381 [warning] peer:stop() timed out waiting for disconnect from node :"bsurv@127.0.0.1". The connection was forcefully taken down.
+DONE baselines

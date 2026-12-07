@@ -2,6 +2,80 @@
 
 > Sumber kebenaran: `paper/main.tex`. Kalau main.tex berubah, perbarui file ini.
 
+## Revisi 1 (naskah 2640003, tenggat 8 Desember 2026)
+
+Semua berkas dibuat oleh `LATEXDIFF_HOST=alfa@ssh.mendidoha.win bash submission/build_revision.sh`
+ke folder `submission/revision1/`. Skrip berhenti kalau naskah atau surat jawaban masih memuat
+penanda `\pending`.
+
+Tenggat di Wiley: **8 Desember 2026, 21:04 WIB**. Draf revisi:
+https://submission.wiley.com/submission/submissionBoard/d7f7cdc4-9260-43b5-bda5-9aa7c5c285cd
+(langkah: Upload Manuscript, Title, Abstract, Authors, Affiliations, Author Details, Match
+Organizations, Additional Information, Final Review). Slot di bawah sudah dicek di halaman Upload
+Manuscript pada 7 Desember; slot utama kosong, jadi semua berkas diunggah ulang.
+
+| Berkas | Isi | Slot di Wiley |
+|---|---|---|
+| `main-document-latex.zip` | sumber LaTeX revisi (tex, bib, bbl, class, style, gambar) | Main Manuscript (LaTeX, wajib) |
+| `main-document-latex.pdf` | naskah revisi (XeLaTeX) | kalau diminta setelah zip diunggah (di submisi awal: "Main Document - LaTeX PDF") |
+| `response-to-reviewers.pdf` | jawaban untuk tiap komentar editor | Author Response (wajib, maks 1 berkas) |
+| `marked-up-manuscript.pdf` | latexdiff versi submit terhadap revisi | Additional File for Review but Not for Publication |
+| `cover-letter.pdf` | cover letter revisi | Cover letter / Comments |
+| `topic-and-scope-form.docx` (juga `.doc`) | formulir baru SPE (versi 23 Nov 2026), sudah diisi di `submission/scope_form/`; keduanya dicek di LibreOffice | Submission Topic and Scope Form (wajib) |
+
+Slot Figure bersifat opsional, tetapi halamannya menulis "At Revision, figures should be provided as
+separate, high-resolution files"; gambar sudah ada di dalam zip LaTeX.
+
+### Title
+Closing the Grace Gap: Sizing Shutdown Deadlines for Stateful Clustered Applications on Kubernetes
+
+### Short title (67 karakter)
+Closing the Grace Gap: Sizing Pod Shutdown Deadlines on Kubernetes
+
+### Keywords (6, tidak berubah)
+Kubernetes; Erlang/BEAM; graceful shutdown; rolling update; fault tolerance; cross-layer coordination
+
+### Abstract
+Salin dari `\abstract` di `paper/main.tex` setelah RQ16 selesai (frasa "on one host and across two
+machines" masih berupa penanda). Panjangnya 250 kata; jangan ditambah.
+
+### Practitioner Points (opsional, maks 3)
+1. The time a stateful pod needs to shut down changes with its state and load, so a fixed grace
+   period either loses state or lets a stalled termination hold up a rollout.
+2. Put the grace period on the eviction request: a pod keeps the grace it was created with, and every
+   change to the pod template starts a rollout.
+3. Spend the grace draining: a preStop hook that hands the state off and returns, a conservative rate
+   estimate, and a bounded backlog per pod keep terminations inside the cap. Beyond the cap, any
+   bounded policy loses state.
+
+### Data availability (kalau ditanya di form)
+All raw measurements, Kubernetes traces, experiment harnesses, the reference implementation, and the
+figure pipeline are archived on Zenodo (DOI: **10.5281/zenodo.21503147**) under the Apache-2.0
+license. Version 1.1.0 matches the revised manuscript; the record is a draft until acceptance, and
+reviewers can open it through the preview link in the manuscript's Data Availability statement. The
+same code and data are public on GitHub:
+https://github.com/alfa-yohannis/elixir-kubernetes-communication/tree/main/01_cross_layer_grace_controller
+
+### Pernyataan AI
+Formulir Topic and Scope bagian 4 dijawab: (a) Yes, (b) Yes, (c) No. Naskah memuat bagian "Use of AI
+tools" setelah kesimpulan (menggantikan kalimat di Acknowledgements); surat jawaban dan cover letter
+menyebutnya. Kalimat "checked the code, data, and text" di pernyataan itu hanya boleh tetap ada kalau
+memang sudah diperiksa.
+
+### Sebelum klik Submit
+1. RQ16 (uji dua mesin) selesai dan semua penanda `\pending` hilang.
+2. Draft Zenodo: unggah `grace-controller-artifact-v1.1.0.tar.gz` di samping v1.0.0 (jangan hapus
+   v1.0.0), perbarui judul, versi, dan deskripsi dari `zenodo/zenodo.json`; lisensi dan creators
+   dibiarkan seperti sekarang. Simpan tanpa Publish, lalu cek link preview di Data Availability masih
+   terbuka.
+3. Commit kedua (RQ16) ke `main` lalu push; kode revisi sudah publik sejak commit `fef735c`.
+4. `build_revision.sh` jalan tanpa galat; buka semua berkas di `submission/revision1/` dan periksa sekilas.
+5. Upload di Wiley; berhenti sebelum Submit dan periksa bersama.
+
+---
+
+## Submisi awal (arsip)
+
 ## Upload Manuscript (halaman yang sedang Anda buka)
 | Slot | File |
 |---|---|

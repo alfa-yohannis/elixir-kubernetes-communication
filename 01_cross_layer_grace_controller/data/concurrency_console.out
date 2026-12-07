@@ -1,0 +1,24 @@
+
+15:51:07.247 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+
+15:51:07.505 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+cluster: [:"csurv@127.0.0.1", :"cclient@127.0.0.1"]
+basic rep=1 drain_ms=4202 requests=44688 failed=966 lost_acks=0 applied_unacked=0 missing=0 outage_ms lo(p50/max)=98/273 up(p50/p99/max)=228/436/481 unrecovered=0 reasons=%{noproc: 966}
+quiesced rep=1 drain_ms=4203 requests=44700 failed=1009 lost_acks=0 applied_unacked=0 missing=0 outage_ms lo(p50/max)=110/283 up(p50/p99/max)=233/412/417 unrecovered=0 reasons=%{noproc: 1009}
+basic rep=2 drain_ms=4201 requests=44690 failed=989 lost_acks=0 applied_unacked=0 missing=0 outage_ms lo(p50/max)=111/286 up(p50/p99/max)=218/501/571 unrecovered=0 reasons=%{noproc: 989}
+quiesced rep=2 drain_ms=4202 requests=44700 failed=1040 lost_acks=0 applied_unacked=0 missing=0 outage_ms lo(p50/max)=119/285 up(p50/p99/max)=225/420/439 unrecovered=0 reasons=%{noproc: 1038, shutdown: 2}
+basic rep=3 drain_ms=4200 requests=44671 failed=1056 lost_acks=0 applied_unacked=0 missing=0 outage_ms lo(p50/max)=110/293 up(p50/p99/max)=222/427/590 unrecovered=0 reasons=%{noproc: 1056}
+quiesced rep=3 drain_ms=4203 requests=44701 failed=933 lost_acks=0 applied_unacked=0 missing=0 outage_ms lo(p50/max)=99/286 up(p50/p99/max)=226/499/527 unrecovered=0 reasons=%{noproc: 933}
+basic rep=4 drain_ms=4202 requests=44680 failed=1014 lost_acks=0 applied_unacked=0 missing=0 outage_ms lo(p50/max)=99/286 up(p50/p99/max)=222/426/436 unrecovered=0 reasons=%{noproc: 1014}
+quiesced rep=4 drain_ms=4202 requests=44693 failed=1016 lost_acks=0 applied_unacked=0 missing=0 outage_ms lo(p50/max)=106/297 up(p50/p99/max)=220/436/446 unrecovered=0 reasons=%{noproc: 1016}
+basic rep=5 drain_ms=4202 requests=44684 failed=982 lost_acks=0 applied_unacked=0 missing=0 outage_ms lo(p50/max)=109/285 up(p50/p99/max)=231/414/465 unrecovered=0 reasons=%{noproc: 982}
+quiesced rep=5 drain_ms=4205 requests=44720 failed=951 lost_acks=0 applied_unacked=0 missing=0 outage_ms lo(p50/max)=98/273 up(p50/p99/max)=210/458/491 unrecovered=0 reasons=%{noproc: 950, shutdown: 1}
+SUMMARY basic: runs=5 requests=223413 failed=5007 lost_acks=0 missing=0 outage_up_max_ms=590
+SUMMARY quiesced: runs=5 requests=223514 failed=4949 lost_acks=0 missing=0 outage_up_max_ms=527
+
+15:52:33.511 [warning] peer:stop() timed out waiting for disconnect from node :"cclient@127.0.0.1". The connection was forcefully taken down.
+
+15:52:33.511 [warning] 'global' at node :"csurv@127.0.0.1" requested disconnect from node :"cclient@127.0.0.1" in order to prevent overlapping partitions
+DONE concurrency
+
+15:52:38.525 [warning] peer:stop() timed out waiting for disconnect from node :"csurv@127.0.0.1". The connection was forcefully taken down.

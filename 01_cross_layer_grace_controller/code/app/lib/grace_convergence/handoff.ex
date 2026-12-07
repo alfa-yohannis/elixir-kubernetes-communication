@@ -25,6 +25,12 @@ defmodule GraceConvergence.Handoff do
   Workers the loop reaches but cannot carry over (state unreadable, no survivor accepts the
   placement) are counted with `Probe.record_lost/1` and logged; they are not re-created with fresh
   state, which would hide the loss.
+
+  The loop takes the next worker from the registry view of this node. That view can miss a worker
+  that is still alive here: in the two-machine experiment one drain ended with workers left on the
+  leaving node and none counted as lost. So when the view lists no local worker while the local
+  supervisor still has some, the loop hands those off by pid, takes each one's id from its state,
+  and counts them with `Probe.record_unlisted/1`. `:ok` therefore means that no worker is left here.
   """
   require Logger
   alias GraceConvergence.{Workers, Probe}
@@ -58,8 +64,8 @@ defmodule GraceConvergence.Handoff do
 
       # (3) Still have time and still have workers -> move one, then repeat.
       true ->
-        case Workers.local() do
-          [{id, pid} | _] ->
+        case next_worker() do
+          {id, pid} ->
             case handoff_one(id, pid) do
               # Moved (or counted as lost): if there is a rate_limit, sleep so the rate ≈ rate_limit/second.
               # `:env` re-reads :handoff_rate_limit on every handoff (to emulate a mid-drain slowdown).
@@ -77,9 +83,25 @@ defmodule GraceConvergence.Handoff do
 
             loop(deadline, rate_limit)
 
-          # Empty list (race with cleanup): treat as done.
-          [] ->
+          # Neither the registry view nor the supervisor has a local worker left: done.
+          :none ->
             :ok
+        end
+    end
+  end
+
+  # The next worker to move: from the registry view of this node, or, when that view lists none while
+  # the local supervisor still has a worker, that worker by pid (`:unlisted`: its id comes from its
+  # state). Without the fallback the drain would end with the worker still here and report success.
+  defp next_worker do
+    case Workers.local() do
+      [{id, pid} | _] ->
+        {id, pid}
+
+      [] ->
+        case Enum.find(DynamicSupervisor.which_children(@sup), fn {_, p, _, _} -> is_pid(p) end) do
+          {_, pid, _, _} -> {:unlisted, pid}
+          nil -> :none
         end
     end
   end
@@ -99,9 +121,22 @@ defmodule GraceConvergence.Handoff do
         state = read_state(mode, pid)                    # 1. read the worker state first
         _ = DynamicSupervisor.terminate_child(@sup, pid) # 2. stop the local copy
 
+        # A worker the registry view missed is identified by the id in its state.
+        id =
+          if id == :unlisted do
+            Probe.record_unlisted(1)
+            key = if is_map(state), do: Map.get(state, :id)
+            Logger.warning("handoff: worker #{inspect(key)} (#{inspect(pid)}) was alive on this node " <>
+                             "but missing from the registry view; handing it off by pid")
+            key
+          else
+            id
+          end
+
         case state do
-          # 3a. Unreadable state: the worker died or did not answer. Count it, do not fake it.
-          nil ->
+          # 3a. Unreadable state (or no id to place it under): the worker died or did not answer.
+          # Count it, do not fake it.
+          s when s == nil or id == nil ->
             Logger.error("handoff #{inspect(id)}: STATE LOST -- state could not be read")
             Probe.record_lost(1)
             :lost

@@ -97,20 +97,21 @@ Applications on Kubernetes}
 
 \abstract[Abstract]{%
 When a stateful service on Kubernetes is upgraded or a node drained, each departing instance must
-first move its in-memory state to the instances that stay. The orchestrator bounds this shutdown with a
-\emph{grace period}, then kills the instance. The time needed varies with state and load, so a fixed
-grace period either loses state or lets a stalled shutdown hold up a rollout for minutes. We present a
-coordinator that sizes each termination's grace period from the instance's handoff backlog and a
-conservative rate from earlier terminations, and sends it with the eviction request; a shutdown
-hook hands the state off and returns when done. An event trace shows why writing the value into the
-pod template fails: pods keep the grace period they were created with, and each template change starts
-a rollout. We evaluate an Erlang/BEAM implementation \pending{on one host and across two machines}. A
-fixed 30\,s grace loses 25\% of the state in transit once the handoff outlasts it, and a grace tuned to
-past handoffs loses 41\% when the backlog doubles; ours loses none. A drain hook capped at 300\,s is
-equally safe and fast, but the coordinator ends a stalled termination after 86\,s instead of 300\,s.
-Halving the measured rate prevented loss under steady contention, not after a sudden threefold
-slowdown. Beyond the 120\,s cap the coordinator loses state like any bounded policy. Suspending each
-process before copying its state preserved every acknowledged client update.}
+move its in-memory state to the remaining instances within a \emph{grace period}, after which the
+orchestrator kills it. The time needed varies with state and load, so a fixed grace period either
+loses state or lets a stalled shutdown hold up a rollout for minutes. Our coordinator sizes each
+termination's grace period from the instance's handoff backlog and a conservative rate from earlier
+terminations and sends it with the eviction request; a shutdown hook hands the state off and
+returns when done. An event trace shows why writing the value into the pod template fails: pods keep
+the grace period they were created with, and each template change starts a rollout. We evaluate an
+Erlang/BEAM implementation on one host and across two machines. A fixed 30\,s grace loses 25\% of the
+state in transit once the handoff outlasts it, a grace tuned to past handoffs loses 41\% when the
+backlog doubles, and ours none. A drain hook capped at 300\,s is equally safe and fast, but the
+coordinator ends a stalled termination after 86\,s instead of 300\,s. Halving the measured rate
+prevented loss when the load changed less than twofold between terminations, not after a sudden three-
+to fourfold slowdown. Beyond the 120\,s cap the coordinator loses state like any bounded policy. Clients
+lost no acknowledged update; the handoff left a worker unreachable for up to 0.6\,s on one host and
+2.7\,s across machines.}
 
 \keywords{Kubernetes, Erlang/BEAM, graceful shutdown, rolling update, fault tolerance,
 cross-layer coordination}
@@ -821,12 +822,22 @@ registration again, up to a bounded number of attempts; if one survivor keeps re
 fail over to another, and only when every survivor is exhausted do we declare the state lost
 (logged explicitly).
 
+The drain loop takes the next worker from this node's view of the registry, and that view can also
+lag behind. In one drain across two machines (\rqref{16}), the leaving node reported the drain complete
+after moving about 675 of its 800 workers (from its throughput and duration), and none of the others
+was counted as lost. A loop that ends
+when the registry view lists no local worker produces this outcome if the view stops listing live
+workers. The loop therefore now ends only when the node-local supervisor hosts no worker. If the
+registry view lists none while the supervisor still hosts some, the loop moves them by process
+identifier, under the identity stored in each worker's state. The two-machine harness also counts loss
+end to end, as the workers not running on the survivor when the drain returns.
+
 \subsection{Convergence probe and grace policy}\label{sec:impl-policy}
 The policy consumes three per-pod signals: the backlog $|H_p|$, the handoff rate $\rho$, and the
 convergence estimate $T_c$ (Section~\ref{sec:model}). None of them is a built-in BEAM metric; we
 compute each in the convergence probe of Section~\ref{sec:design-probe} (the read-only per-pod
 endpoint the coordinator polls) from raw runtime state that the libraries do expose. We
-obtain the backlog by counting this node's live \texttt{Horde.Registry} entries; we compute the
+obtain the backlog from the node-local supervisor, which counts the workers this node hosts; we compute the
 rate ourselves as a moving average (EWMA) of observed transfers (falling back to the configured achievable
 throughput before any transfer is seen); and we derive the convergence estimate from the
 libcluster membership state. Horde and libcluster supply the raw material (a queryable
@@ -934,7 +945,7 @@ spec:
 %====================================================================
 \section{Evaluation}\label{sec:eval}
 
-We ask sixteen questions. The first ten come from the submitted version; \rqref{11} to \rqref{16} were
+We ask seventeen questions. The first ten come from the submitted version; \rqref{11} to \rqref{17} were
 added in the revision. \textbf{\rqdef{1} (correctness):} does a fixed grace lose state when the handoff
 outlasts it, and does the controller eliminate that loss? \textbf{\rqdef{2} (efficiency):} how much grace
 does the controller grant relative to an over-provisioned fixed grace, and how does each policy
@@ -964,6 +975,9 @@ past terminations and with a hook that drains until done under a large cap, unde
 spike, a slowdown during the handoff, and a stalled handoff?
 \textbf{\rqdef{16} (two machines):} do the handoff rate, the estimator, and the quiesced handoff behave
 the same when the survivor runs on a second machine?
+\textbf{\rqdef{17} (cluster conditions):} on Kubernetes, does each pod still get the grace computed for
+it, and does the rollout keep every worker, when the API server answers late, when the handoff rate
+drops during the rollout, and when a node drain competes with the coordinator?
 
 \paragraph{Setup.} We run the open reference implementation on a two-node BEAM cluster (one node
 drains while the other survives). Workers are registered cluster-wide, and their in-memory state is
@@ -974,7 +988,7 @@ compare four termination policies: a fixed 30\,s grace, an over-provisioned 300\
 the drain time, and the number of stateful processes \emph{lost} (still un-migrated when the grace
 expires and the node is killed). In these BEAM-only experiments the harness enforces the grace: the
 drain stops at the deadline, and the processes not yet handed off count as lost, as a kill would leave
-them. On Kubernetes (\rqref{11}, \rqref{13}) the kubelet enforces it. Numbers below are measured, not
+them. On Kubernetes (\rqref{11}, \rqref{13}, \rqref{17}) the kubelet enforces it. Numbers below are measured, not
 simulated. The cluster is a single-host emulation (a threat to validity, Section~\ref{sec:discuss});
 \rqref{16} repeats the core measurements across two machines. We also go beyond the two
 snapshot loads of Table~\ref{tab:eval}. We sweep the handoff need over $\{10,25,40\}$\,s (below, at, and
@@ -989,11 +1003,16 @@ for those added in this revision). The application uses \texttt{Horde}~$0.10$,
 \texttt{libcluster}~$3.5$, \texttt{Phoenix.PubSub}~$2.2$, \texttt{bandit}~$1.12$, \texttt{plug}~$1.19$,
 and \texttt{jason}~$1.4$. The Kubernetes experiments use \texttt{kind}~$0.23$ provisioning
 Kubernetes~$1.30$ (\texttt{containerd}~$1.7.15$), driven by \texttt{kubectl}~$1.30$. The traces of
-the revised design (\rqref{11}, \rqref{13}) and its fail-safe checks use a three-node cluster (one
+the revised design (\rqref{11}, \rqref{13}, \rqref{17}) and its fail-safe checks use a three-node cluster (one
 control-plane node and two workers); the trace of the submitted design and the other Kubernetes
 experiments use one node. The container image is built on
 \texttt{elixir:1.16-alpine} (Elixir~$1.16.3$ on OTP~$26$). Figures are rendered with Python~$3.14$ and
-Matplotlib~$3.10$.
+Matplotlib~$3.10$. For \rqref{16} the survivor runs on a second machine, a ThinkPad L13 Yoga Gen~2
+laptop with an Intel Core i7-1165G7 ($8$ logical cores), $15$\,GiB RAM, Ubuntu~$24.04$ (Linux~$6.8$),
+and Erlang/OTP~$29$ with Elixir~$1.20$ (\texttt{erts}~$17.1.2$). The two machines share a $2.4$\,GHz
+Wi-Fi network. Apart from the trace of the submitted design (\rqref{11}), the experiments added in this
+revision ran one at a time on the evaluation host, with its other services stopped; the laptop that
+hosted the survivor in \rqref{16} ran its usual desktop session.
 
 \paragraph{Results.} Table~\ref{tab:eval} reports two loads: a light one whose handoff need
 ($\approx$10\,s) is below the fixed grace, and a heavier one whose need ($\approx$40\,s) exceeds it.
@@ -1127,8 +1146,10 @@ interval.
 \end{figure}
 
 \paragraph{Overhead (\rqref{4}).} The controller is cheap. A probe reading costs $\approx 4\,\mu$s. Each
-stateful process adds $\approx 6$\,KB. Handoff sustains $\approx 8{,}000$ state transfers per
-second unthrottled (median of five idle-machine repeats). On Kubernetes the operator's resident
+stateful process adds 4 to 6\,KB. Handoff sustains 8{,}000 to 9{,}000 state transfers per second
+unthrottled. These are medians of five idle-machine repeats, taken for the submitted version and again
+for this revision; the memory per process varies most between repeats (2.4 to 7.1\,KB in the second
+set). On Kubernetes the operator's resident
 footprint is $\approx 73$\,MiB (dominated by the BEAM VM, i.e.\ virtual machine). In the submitted
 version one reconcile cycle (list pods, read every probe, compute, and patch the Deployment) took
 $\approx 74$\,ms every 5\,s. The revised coordinator's pass reads the StatefulSet and its pods, and
@@ -1459,7 +1480,7 @@ hook within 30\,ms of the eviction, before any \texttt{SIGTERM}. New requests st
 the endpoint is marked terminating at once, so Services stop routing to the pod, and 4 to 6\,s later the
 failing readiness probe (2\,s period, three failures) marks the pod unready. The handoff runs inside the
 hook. Each worker is registered on its survivor before the next handoff starts, and the other nodes
-learn of the registration within about 0.5\,s (\rqref{14}). \texttt{SIGTERM} followed the hook's return
+learn of the registration within about 0.6\,s (\rqref{14}). \texttt{SIGTERM} followed the hook's return
 within 10\,ms; the shutdown path found nothing left to hand off, and the container exited within a
 second. The pod object disappeared 0.7 to 2.2\,s later. The coordinator noticed within its 1\,s tick and
 evicted the next pod once the replacement was Ready, 1 to 2.5\,s after that.
@@ -1527,37 +1548,37 @@ estimator grants $g_{\max}$ after a termination that was cut off.
 \caption{Rate estimators tested prospectively (\rqref{12}): 6{,}000 workers per termination, each
 termination cut off at the grace its estimator gave beforehand. \emph{First contended} is the
 termination right after the CPU burners started, whose estimate still came from an idle termination;
-\emph{later contended} are the seven after it. Graces in seconds. Idle drains took 7.9 to 9.8\,s,
-contended ones 26 to 32\,s.}\label{tab:prosp}
+\emph{later contended} are the seven after it. Graces in seconds. Idle drains took 7.0 to 8.4\,s,
+contended ones 28 to 32\,s.}\label{tab:prosp}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
  & \textbf{Idle} & \multicolumn{2}{c}{\textbf{First contended}} & \multicolumn{2}{c}{\textbf{Later contended}} \\
 \cmidrule(lr){2-2}\cmidrule(lr){3-4}\cmidrule(l){5-6}
 \textbf{Estimator} & \textbf{loss-free (grace)} & \textbf{grace} & \textbf{lost} & \textbf{loss-free} & \textbf{lost (grace)} \\
 \midrule
-EWMA, $\times1$ (submitted)          & 3/3 (12--14) & 13 & 3{,}317 & 3/7 & 3{,}274 (23--48) \\
-EWMA, $\times0.5$                    & 3/3 (18--30) & 19 & 2{,}356 & 7/7 & 0 (36--50) \\
-Previous termination, $\times1$      & 3/3 (14--15) & 15 & 3{,}187 & 7/7 & 0 (120 once, then 32--33) \\
-Previous termination, $\times0.5$ (default) & 3/3 (25--27) & 24 & 1{,}399 & 7/7 & 0 (120 once, then 58--60) \\
+EWMA, $\times1$ (submitted)          & 3/3 (12)     & 12 & 2{,}930 & 3/7 & 4{,}251 (23--38) \\
+EWMA, $\times0.5$                    & 3/3 (19--21) & 18 & 2{,}808 & 7/7 & 0 (44--66) \\
+Previous termination, $\times1$      & 3/3 (14)     & 14 & 3{,}392 & 7/7 & 0 (120 once, then 36--38) \\
+Previous termination, $\times0.5$ (default) & 3/3 (22--23) & 22 & 1{,}838 & 7/7 & 0 (120 once, then 68--70) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Contention cut the throughput from 615--760 workers per second to 176--233, so the drains took 26 to
-32\,s instead of 8 to 10\,s (Table~\ref{tab:prosp}). No estimator covered the first contended
-termination. Its estimate still came from an idle termination, and the rate fell by a factor of 3.3 to
-3.7, more than the factor of two that halving leaves room for. The halved history lost the fewest
-workers there, 1{,}399 of 6{,}000 (23\%); the other estimators lost 2{,}356 to 3{,}317. After that the
+Contention cut the throughput from 715--862 workers per second to 177--256, so the drains took 28 to
+32\,s instead of 7 to 8.4\,s (Table~\ref{tab:prosp}). No estimator covered the first contended
+termination. Its estimate still came from an idle termination, and the rate fell by a factor of 3.2 to
+4.1, more than the factor of two that halving leaves room for. The halved history lost the fewest
+workers there, 1{,}838 of 6{,}000 (31\%); the other estimators lost 2{,}808 to 3{,}392. After that the
 estimators diverged. The EWMA as submitted kept under-estimating the need: its per-handoff readings
-swung between 143 and 346 per second, and four of the seven later terminations were cut off, losing
-3{,}274 workers in all. The halved EWMA and both history estimators covered all seven. The history
-estimators granted $g_{\max}$ once, after the termination that had been cut off, and then 32--33\,s
-unhalved and 58--60\,s halved, for drains of 26 to 27\,s. The unhalved history thus kept 5 to 7\,s of
-slack, about the margin $\sigma$ plus $T_d$; the halved one kept about 32\,s.
+swung between 185 and 362 per second, and four of the seven later terminations were cut off, losing
+4{,}251 workers in all. The halved EWMA and both history estimators covered all seven. The history
+estimators granted $g_{\max}$ once, after the termination that had been cut off, and then 36--38\,s
+unhalved and 68--70\,s halved, for drains of 30 to 32\,s. The unhalved history thus kept 5 to 7\,s of
+slack, about the margin $\sigma$ plus $T_d$; the halved one kept about 37\,s.
 
 Halving the rate therefore kept every termination loss-free as long as the load stayed within a factor
 of two of the previous termination's, and it cost reserved time rather than elapsed time: on the idle
-machine the halved history reserved 25 to 27\,s for drains of about 9\,s. It did not protect the
+machine the halved history reserved 22 to 23\,s for drains of about 8\,s. It did not protect the
 termination that met a larger jump in load. That termination lost state, and the coordinator learned of
 the jump only from its censored outcome. A smaller $\beta$ or a larger margin would cover larger jumps at
 the cost of more reserved time; we did not test them.
@@ -1612,27 +1633,31 @@ over all runs.}\label{tab:conc}
 \cmidrule(l){6-8}
 \textbf{Workload} & \textbf{Handoff} & \textbf{Requests} & \textbf{Failed} & \textbf{Lost acks} & \textbf{p50} & \textbf{p99} & \textbf{max} \\
 \midrule
-200 workers, 20 clients & basic    & 223{,}371 & 2.2\% & 1 (1 run) & 216--240 & 411--432 & 488 \\
-                        & quiesced & 223{,}441 & 2.2\% & 0         & 213--231 & 391--482 & 499 \\
-20 workers, 40 clients  & basic    & 434{,}623 & 3.0\% & 1 (1 run) & 110--197 & 218--303 & 303 \\
-                        & quiesced & 436{,}972 & 3.3\% & 0         & 113--199 & 219--304 & 304 \\
+200 workers, 20 clients & basic    & 223{,}413 & 2.2\% & 0 & 218--231 & 414--501 & 590 \\
+                        & quiesced & 223{,}514 & 2.2\% & 0 & 210--233 & 412--499 & 527 \\
+20 workers, 40 clients  & basic    & 450{,}745 & 2.9\% & 0 & 112--178 & 219--304 & 304 \\
+                        & quiesced & 451{,}249 & 3.1\% & 0 & 112--188 & 217--290 & 290 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:conc} gives the results. The basic handoff, which reads the state with an ordinary
-request and then stops the worker, lost one acknowledged update in one of the five runs of each
-configuration: the increment reached the old copy after its state had been read. The quiesced handoff
-lost none in ten runs and about 660{,}000 requests. In no run did a counter contain an update its client
-had not seen acknowledged, and no worker went missing.
+Table~\ref{tab:conc} gives the results. Neither handoff lost an acknowledged update in these runs,
+about 675{,}000 requests per handoff. In no run did a counter contain an update its client had not seen
+acknowledged, and no worker went missing. The basic handoff reads the state with an ordinary request
+and then stops the worker, so an increment that reaches the old copy between the two is acknowledged
+and then lost. An earlier run of the same harness, made while other experiments ran on the machine, hit
+this window once in the five runs of each configuration; the quiesced handoff lost nothing there either
+(the artifact keeps that run). On the quiet machine the window was too short to be hit. The quiesced
+handoff closes it by construction: it suspends the worker before reading its state, so the old copy
+serves no request between the read and the stop.
 
-Clients do notice the handoff. Between 2 and 4.5\% of the requests in a run failed, almost all with
+Clients do notice the handoff. Between 2 and 4\% of the requests in a run failed, almost all with
 \texttt{noproc} because the registry still pointed at the stopped copy or had not yet learned of the
-new one; a handful failed with \texttt{shutdown}, having reached a suspended worker as it stopped. A
-worker was unreachable for at most 0.5\,s, with per-run medians between 110 and 240\,ms, and every
-worker answered again before the load stopped. A client that retries for about half a second therefore
-rides through a handoff on one host. Across machines the window grows with the registry's propagation
-delay (\rqref{16}).
+new one; four, all with the quiesced handoff, failed with \texttt{shutdown}, having reached a suspended
+worker as it stopped. A worker was unreachable for at most 0.6\,s, with per-run medians between 112 and
+233\,ms, and every worker answered again before the load stopped. A client that retries for about
+0.6\,s therefore rides through a handoff on one host. Across machines the window grows with the
+registry's propagation delay (\rqref{16}).
 
 These runs show that the quiesced handoff closes the read-then-stop window for state held in one worker
 process. They do not show loss-free transfer of arbitrary BEAM state. State kept outside the worker (an
@@ -1697,6 +1722,100 @@ picks the cap in advance, as large as the worst need it should survive. The cont
 each termination, at the price of the truncation risk of Section~\ref{sec:design-safety} when the
 rate falls between terminations by more than the bias allows (\rqref{12}).
 
+\subsection{RQ16: two machines}\label{sec:eval-twohost}
+
+The results so far come from nodes on one host, where a handoff never crosses a network. Here the
+survivor ran on a second machine, the laptop described under Environment, and every handoff crossed
+the Wi-Fi network the two machines share (harness \texttt{harness/twohost.exs}). The leaving node ran on
+the evaluation host, as did the client node of the concurrency runs. We repeated three measurements:
+unthrottled drains, the prospective test of \rqref{12} for the submitted EWMA and for the coordinator's
+default, and the concurrent clients of the first configuration of \rqref{14}. A distribution call from
+the leaving node to the survivor took 14.8\,ms at the median, 27.7\,ms at the 99th percentile, and
+76\,ms at most (200 calls). Table~\ref{tab:twohost} sets the results beside those on one host.
+
+\begin{table}[t]
+\centering
+\caption{The core measurements on one host (\rqref{12}, \rqref{14}) and across two machines
+(\rqref{16}). On one host the terminations moved 6{,}000 workers between nodes pinned to disjoint cores,
+and CPU contention changed the load; across machines they moved 800 workers, and background traffic on
+the link changed it. Concurrency rows: 200 workers, 20 clients, drained at 50 per second, five runs per
+handoff.}\label{tab:twohost}
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & \textbf{One host} & \textbf{Two machines} \\
+\midrule
+Unthrottled handoff rate (workers/s)                  & 715--862      & 34--44 \\
+Slowdown at the first termination under load         & 3.2--4.1$\times$ & 1.7 and 2.2$\times$ \\
+Halved history: loss-free terminations                & 10 of 11      & 10 of 10 \\
+Submitted EWMA: loss-free terminations                & 6 of 11       & 5 of 10 \\
+Drain of 200 workers with clients (s)                 & 4.2           & 9.5--15.8 \\
+Lost acknowledged updates (basic, quiesced)           & 0, 0          & 0, 0 \\
+Requests failed per run                               & 2.1--2.4\%    & 1.2--1.5\% \\
+Unavailable: per-run median (ms)                      & 210--233      & 390--462 \\
+Unavailable: per-run 99th percentile (ms)             & 412--501      & 1{,}182--2{,}162 \\
+Unavailable: maximum (s)                              & 0.59          & 2.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The link set the rate. Five unthrottled drains of 800 workers took 18.1 to 23.5\,s, 34 to 44 workers
+per second, against 715 to 862 per second on one host. A handoff thus took about 26\,ms, close to two
+median round trips, where \rqref{7} assumes one round trip per handoff.
+
+In the prospective test each estimator ran an unscored seed termination and then ten of 800 workers,
+each cut off at the grace computed from the terminations before it ($\sigma=5$\,s, $g_{\max}=120$\,s), as
+in \rqref{12}. From the sixth termination on, the leaving node sent 1\,MB to the survivor every 350\,ms
+over the same distribution connection. We chose that load from calibration drains, in which 1\,MB every
+400\,ms slowed a drain by a factor of 1.8 and every 300\,ms by a factor of 3.9, to place the change in
+load near the factor of two that halving allows. The first termination under this traffic ran 1.7 times
+slower than the one before it in the halved history's sequence and 2.2 times slower in the EWMA's, and
+the later ones up to 2.5 times slower than the quiet ones.
+
+The halved history kept all ten terminations loss-free. It granted 47 to 53\,s for quiet drains of 21
+to 23\,s, 51\,s for the first drain under traffic, which took 37.6\,s, and then 81 to 116\,s for drains of
+52 to 57\,s. The submitted EWMA, unhalved, covered the five quiet terminations with 24 to 31\,s for
+drains of 22 to 23\,s and lost state in all five under traffic: each was cut off at its grace of 28 to
+34\,s with 209 to 334 of its 800 workers (26 to 42\%) still on the leaving node. Both outcomes agree with
+\rqref{12}. Halving covered a change in load within a factor of two; on one host the first contended
+termination met a larger change and lost state.
+
+The registry view lagged more often than on one host. In 3 of the 37 drains of this run, the leaving
+node's view of the registry missed 160 to 320 of its live workers for a while; in the final one-host
+runs of \rqref{12}, \rqref{14} and \rqref{15} it missed 7 workers, all in one drain. The drain loop's
+fallback (Section~\ref{sec:impl-handoff}) handed all of them off by process identifier. No worker of
+those drains was lost, counting here as lost every worker not running on the survivor when the drain
+returned.
+
+With clients writing during the handoff, neither handoff lost an acknowledged update in five runs each
+(130{,}393 and 132{,}818 requests), and no worker went missing. The drains took 9.5 to 15.8\,s instead of
+4.2\,s, because the link held the handoff below 50 per second. A worker stayed unreachable longer than
+on one host: per-run medians of 390 to 462\,ms, 99th percentiles of 1.2 to 2.2\,s, and at most 2.7\,s,
+against 0.59\,s. In one run a worker had not answered again when the load stopped, 2\,s after its drain;
+its state was on the survivor. A client would have to retry for about 3\,s to ride through a handoff
+on this link.
+
+\subsection{RQ17: control-plane delay and a competing drain}\label{sec:eval-cond}
+
+\rqref{11} traced rollouts on an idle cluster, one disruption at a time. Here we traced the same
+coordinated rollout under three conditions of a production cluster, alone and together
+(\texttt{k8s/trace\_conditions.sh}). Each rollout replaced the three pods of the StatefulSet, each
+holding 150 workers handed off at 10 per second, under a freshly started coordinator. For the
+\emph{control-plane delay}, \texttt{tc netem} delayed every packet the control-plane node sent by 100
+or 300\,ms, so the API server's answers reached the kubelets, the coordinator, and \texttt{kubectl}
+late. etcd, the scheduler, and the controller manager reach the API server over localhost, and the
+handoffs go from worker to worker, so neither was delayed. For the \emph{rate change}, once the
+coordinator had evicted its first pod, the pods not yet evicted handed off at 5 per second instead of
+10, so the next grace came from a rate measured before the change. For the \emph{competing drain}, once
+the coordinator had evicted its second pod, a plain \texttt{kubectl drain} started on the node of the
+pod it would evict last. The drain's evictions carry no grace of their own, so a pod they reach gets the
+template's $g_{\max}$, and they need the same disruption budget as the coordinator's. We kept the
+coordinator off that node, so that the drain competed with it instead of restarting it; the fault
+checks cover a restart (Table~\ref{tab:faults}). We ran the rollout with no added condition, with each
+delay, with the drain, and with all three together (300\,ms, the rate change, and the drain). The API
+snapshots were taken inside the control-plane node, so the delay did not distort the observation.
+
+\pending{RQ17 table and results}
+
 \paragraph{Findings at a glance.} Table~\ref{tab:glance} condenses the answer to each research
 question; the paragraphs above give the full evidence.
 
@@ -1715,7 +1834,7 @@ question; the paragraphs above give the full evidence.
   Figures~\ref{fig:eval}, \ref{fig:rollout} \\
 \rqref{3}~(adaptivity) & The granted grace tracks the need ($16\to46$\,s for need $10\to40$\,s),
   always within $g_{\max}$. & Figure~\ref{fig:sweep} \\
-\rqref{4}~(overhead) & Probe read ${\approx}4\,\mu$s; ${\approx}6$\,KB per process; revised
+\rqref{4}~(overhead) & Probe read ${\approx}4\,\mu$s; 4--6\,KB per process; revised
   coordinator 206\,ms per 1\,s pass (10\% of one core) and 100\,MiB. & in text \\
 \rqref{5}~(robustness) & Grace is linear in $\sigma$ and capped by $g_{\max}$; the rate estimate
   dominates, so bias it low ($0.5\times$). & Figure~\ref{fig:sens} \\
@@ -1738,17 +1857,21 @@ question; the paragraphs above give the full evidence.
   \ref{tab:trace-v2}, \ref{tab:trace-order} \\
 \rqref{12}~(prospective estimate) & Under steady CPU contention both halved estimators lost nothing,
   while the submitted EWMA lost state in 4 of 7 terminations. No estimator covered the termination
-  after a threefold slowdown (the default lost 23\%). & Table~\ref{tab:prosp} \\
+  after a three- to fourfold slowdown (the default lost 31\%). & Table~\ref{tab:prosp} \\
 \rqref{13}~(beyond the cap) & No guarantee: a need of ${\approx}150$\,s against 120\,s lost 301 of
   1{,}500 workers (20\%); a drain-until-done hook capped at 300\,s loses none there. &
   Table~\ref{tab:trace-v2}, Table~\ref{tab:baselines} \\
-\rqref{14}~(concurrent clients) & The basic handoff lost an acknowledged update in 1 of 5 runs; the
-  quiesced handoff lost none in 10 runs (${\approx}660{,}000$ requests); 2--4.5\% of requests fail
-  while workers move. & Table~\ref{tab:conc} \\
+\rqref{14}~(concurrent clients) & No acknowledged update was lost in 10 runs per handoff
+  (${\approx}675{,}000$ requests each); the basic handoff's read-then-stop window showed only in an
+  earlier run under load, and suspending the worker closes it. 2--4\% of requests fail while workers
+  move. & Table~\ref{tab:conc} \\
 \rqref{15}~(stronger baselines) & A drain-until-done hook capped at 300\,s is as safe in the tested
   scenarios; the controller bounds a stalled termination (86\,s instead of 300\,s) and adapts to the
   backlog, where a tuned fixed grace lost 41\%. & Table~\ref{tab:baselines} \\
-\rqref{16}~(two machines) & \pending{RQ16 row} & \pending{ref} \\
+\rqref{16}~(two machines) & Over Wi-Fi the link set the rate (34--44 handoffs/s). The halved
+  history kept 10 of 10 terminations loss-free, including a 1.7-fold slowdown; the submitted EWMA lost
+  26--42\% in all five under traffic. No acknowledged update was lost; a worker was unreachable for up
+  to 2.7\,s. & Table~\ref{tab:twohost} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1761,7 +1884,9 @@ sets in the contention runs. The pinning keeps one node from taking the other's 
 last-level cache, memory bandwidth, and thermal budget cannot be separated on one machine. The
 Kubernetes traces ran on a three-node \texttt{kind} cluster, also on one host, and the latency
 experiments emulate the network with \texttt{tc netem}. \rqref{16} moves the survivor to a second
-machine on a local network \pending{two-machine summary}. Several conditions of a production cluster
+machine on a Wi-Fi network. There the link set the handoff rate, the registry's view lagged enough that
+the drain loop needed its fallback, and a worker was unreachable for up to 2.7\,s instead of 0.6\,s,
+while the estimator and the quiesced handoff behaved as on one host. Several conditions of a production cluster
 remain untested: an API server and control plane under load, which delay evictions and the
 coordinator's view of the cluster; more simultaneous disruptions than the disruption budget serialises,
 such as an autoscaler removing several nodes; cloud networks with variable bandwidth; and real
@@ -1826,14 +1951,16 @@ a confound here. That determinism is a property of the throttle, not of a steril
 mechanism on a noisy machine, we also ran the controller \emph{unthrottled}, first on an idle host and
 then under background CPU contention (eight busy-loop processes occupying half of the 16 logical
 cores), with eight repeats each (\texttt{harness/noisy.exs}; \texttt{data/results\_noisy.csv}). Real
-variance appears: the drain takes $8.2\pm0.4$\,s idle and $36.2\pm2.3$\,s contended (means with 95\%
-CIs), a ${\approx}4.4\times$ slowdown. The EWMA tracks it: end-of-drain rate snapshots fall from
-$\approx$935 to $\approx$257\,proc/s, and \emph{no} state is lost in any of the 16 runs. The run also sharpens
+variance appears: the drain takes $6.35\pm0.09$\,s idle and $26.1\pm3.9$\,s contended (means with 95\%
+CIs), a ${\approx}4.1\times$ slowdown. The EWMA tracks it: end-of-drain rate snapshots fall from
+$\approx$997 to $\approx$337\,proc/s, and \emph{no} state is lost in any of the 16 runs. We reran this
+experiment for the revision, alone on the host with its other services stopped; the run of the submitted version showed the same pattern
+with longer drains ($8.2$ and $36.2$\,s) and is in the artifact. The run also sharpens
 \rqref{5}'s guidance. The end-of-drain rate EWMA is biased by the fast tail (handoffs speed up as the
 registry empties), so the grace it would grant the next full-backlog drain covers the realised need in
-all eight idle runs but in only 1 of 8 contended ones (the seven failing runs grant $26$--$30$\,s
-vs.\ $33$--$41$\,s needed). Halving the same readings would have covered all eight ($46$--$107$\,s,
-still under $g_{\max}$), but that is a recomputation after the fact; \rqref{12} tests the estimators
+all eight idle runs but in only 3 of 8 contended ones (the five failing runs grant $21$--$26$\,s
+vs.\ $22.9$--$30.5$\,s needed; 1 of 8 in the earlier run). Halving the same readings would have covered
+all eight ($32$--$75$\,s, still under $g_{\max}$), but that is a recomputation after the fact; \rqref{12} tests the estimators
 prospectively, on terminations that are cut off at the grace they were given. Rolling-update
 times are likewise reproducible across repeats (\texttt{data/results\_rollout\_ci.csv}). We evaluate
 one realisation (BEAM). The principle's generality to other runtimes is argued qualitatively
@@ -1860,11 +1987,12 @@ within the limits of Section~\ref{sec:discuss}.
   \item \textbf{Estimate the rate conservatively, from whole terminations.} Under-estimating the rate
   inflates the grace, which is safe; over-estimating it truncates the handoff (\rqref{5}, \rqref{7}).
   Halving the previous termination's throughput covered steady contention in our tests but not the
-termination that met a threefold slowdown (\rqref{12}), so choose the bias for the largest change in
+termination that met a three- to fourfold slowdown (\rqref{12}), so choose the bias for the largest change in
 load you expect between two terminations. Fall back to $g_{\max}$ whenever no estimate exists.
   \item \textbf{Bound the per-pod backlog, and set $g_{\max}$ from the latency budget.} Handoff cost
   grows faster than linearly with the backlog (\rqref{6}). At round-trip time $R$ each transfer costs
-  about one round trip, so a backlog of $B$ processes needs about $B\cdot R$ seconds (\rqref{7}). Choose
+  at least one round trip (about two on the Wi-Fi link of \rqref{16}), so a backlog of $B$ processes
+  needs $B\cdot R$ seconds or more (\rqref{7}, \rqref{16}). Choose
   $g_{\max}$ for the worst expected $(B,R)$, or cap $B$ so that the need stays below it; beyond the cap
   no bounded policy is safe (\rqref{13}).
   \item \textbf{Quiesce a process before copying its state.} Reading the state and stopping the process
@@ -1983,9 +2111,11 @@ of a spike. On a three-node \texttt{kind} cluster, traces showed that the submit
 template patch never reached the pod it was computed for. Per-pod evictions applied the computed grace
 in every coordinated termination, in rollouts and node drains alike, and a killed coordinator or a
 revoked permission made the coordinator wait or grant $g_{\max}$. Halving the measured rate
-kept terminations loss-free under steady CPU contention, but the termination that met a threefold
-slowdown lost 23\% of its workers. The quiesced handoff lost no acknowledged update under concurrent clients,
-at the price of a worker being unreachable for up to 0.5\,s. \pending{RQ16 conclusion}
+kept terminations loss-free under steady CPU contention, but the termination that met a three- to
+fourfold slowdown lost 31\% of its workers. The quiesced handoff lost no acknowledged update under concurrent clients,
+at the price of a worker being unreachable for up to 0.6\,s. Across two machines on a Wi-Fi network,
+the link set the handoff rate, the halved history kept every termination loss-free through a 1.7-fold
+slowdown, and a worker was unreachable for up to 2.7\,s.
 
 The guarantee has limits, and we measured them. When the need exceeds the cap, the controller loses
 state like any bounded policy: a need of about 150\,s against 120\,s lost 20\% of the backlog. The
@@ -2033,7 +2163,10 @@ snapshot of the submitted version, stays in the same record, since the trace of 
 runs on an image built from it. The record is a draft and will be published upon acceptance; until
 then reviewers can open it through this
 \href{https://zenodo.org/records/21503147?preview=1&token=eyJhbGciOiJIUzUxMiJ9.eyJpZCI6ImYwMGJiM2FmLTQ0OGEtNDcyNi1hNWNkLTI5N2ViMzUxNjY4OSIsImRhdGEiOnt9LCJyYW5kb20iOiJjNDZlYmJiOTg5MGJlMzAwM2VhOGUxMTlmZWFlMmZmZCJ9.d5nFdCL6lNXel33K4v3g5GArnF_mJgjcCohNpdO62mrFIGGM9K8rc99ANbqX9TuQXnDYD1srRwY9he-L1YOVpQ}{anonymised preview link}.
-Appendix~\ref{app:repro} maps each result to the command that reproduces it.
+The same code and data are public on GitHub
+(\href{https://github.com/alfa-yohannis/elixir-kubernetes-communication/tree/main/01_cross_layer_grace_controller}{github.com/alfa-yohannis/elixir-kubernetes-communication},
+folder \texttt{01\_cross\_layer\_grace\_controller}). Appendix~\ref{app:repro} maps each result to the
+command that reproduces it.
 
 %====================================================================
 \appendix
@@ -2062,13 +2195,16 @@ confidence intervals), \texttt{overhead\_clean.exs} (the overhead medians of \rq
 \texttt{prospective.exs} pin the two nodes to disjoint cores and expect 16 logical cores unless
 \texttt{LEAVER\_CPUS} and \texttt{SURV\_CPUS} say otherwise. Each harness writes a CSV under
 \texttt{data/}; \texttt{python3 ../analysis/plot.py} (it needs matplotlib) then renders the figures
-into \texttt{figures/}.
+into \texttt{figures/}, and the \texttt{summarize\_*.py} scripts beside it print the numbers reported
+for \rqref{12}, \rqref{14} to \rqref{16}, and the noisy-machine run.
 
 \paragraph{Kubernetes (kind).} \texttt{code/k8s/README.md} lists every manifest and script. For the
 revised design, \texttt{bash code/k8s/setup\_v2.sh} builds the image, creates the three-node cluster,
 and applies the manifests, and \texttt{bash code/k8s/run\_traces\_v2.sh} runs the rollout traces, the
 run beyond the cap, the fail-safe checks, the node drains, and the overhead measurement
-(Tables~\ref{tab:trace-v2}, \ref{tab:trace-order}, \ref{tab:faults}; \rqref{4}). The trace of the
+(Tables~\ref{tab:trace-v2}, \ref{tab:trace-order}, \ref{tab:faults}; \rqref{4}). On the same cluster,
+\texttt{bash code/k8s/run\_conditions.sh} runs the rollouts under a control-plane delay, a rate change,
+and a competing drain (\rqref{17}). The trace of the
 submitted design (Table~\ref{tab:trace-legacy}) and the latency experiments (\rqref{7},
 Figure~\ref{fig:netem}, Table~\ref{tab:jitter}) run on a one-node cluster with the manifests in
 \texttt{code/k8s/legacy/} and an image built from version 1.0.0 of the artifact:

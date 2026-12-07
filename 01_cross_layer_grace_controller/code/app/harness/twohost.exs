@@ -68,32 +68,54 @@ if "rtt" in phases do
     "sample,rtt_us\n" <> Enum.map_join(Enum.with_index(samples, 1), "\n", fn {u, i} -> "#{i},#{u}" end) <> "\n")
 end
 
-# One termination with grace g (s): -> {drain_ms, lost, ewma_after, throughput}
+# One termination with grace g (s) -> %{ms, lost, ewma, thr, started, on_surv, left, unlisted}.
+# Every termination starts its workers under new names. Over a network link the registry can still
+# list the previous termination's names for a moment after those workers stop, and a worker whose name
+# is still listed does not start, which would leave a smaller backlog than intended. `started` records
+# how many workers the drain actually began with. Loss is counted end to end: a worker counts as handed
+# off only if it runs on the survivor when the drain returns (`on_surv`), so `lost` also covers workers
+# that are still on this node (`left`, which a kill at the grace would lose) or that vanished without
+# being recorded. `unlisted` counts the workers the handoff found alive here but missing from the
+# registry view (see Handoff).
+round = :counters.new(1, [])
 terminate = fn g ->
   Application.put_env(:grace_convergence, :handoff_rate_limit, nil)
   clean.()
   Probe.reset()
-  Workers.start_many_local(backlog, "t_")
+  :counters.add(round, 1, 1)
+  Workers.start_many_local(backlog, "t#{:counters.get(round, 1)}_")
   Enum.reduce_while(1..500, nil, fn _, _ ->
     if Workers.local_count() >= backlog, do: {:halt, :ok}, else: (Process.sleep(20); {:cont, nil})
   end)
+  started = Workers.local_count()
+  if started < backlog, do: IO.puts("WARNING: only #{started} of #{backlog} workers started")
   t0 = System.monotonic_time(:millisecond)
   res = Handoff.drain(g * 1000, nil)
   ms = System.monotonic_time(:millisecond) - t0
   rd = Probe.reading()
-  lost = (case res do {:timeout, r} -> r; :ok -> 0 end) + rd.lost
-  {ms, lost, rd.rate_eps, rd.handed_off * 1000 / max(ms, 1)}
+  left = Workers.local_count()
+  on_surv = :rpc.call(surv, Workers, :local_count, [])
+  lost = started - on_surv
+  if res == :ok and left > 0, do: IO.puts("WARNING: drain returned :ok with #{left} workers left on this node")
+  if lost != left + rd.lost,
+    do: IO.puts("WARNING: #{started} started, #{on_surv} on the survivor, #{left} left here, #{rd.lost} recorded lost")
+  %{ms: ms, lost: lost, ewma: rd.rate_eps, thr: rd.handed_off * 1000 / max(ms, 1), started: started,
+    on_surv: on_surv, left: left, unlisted: rd.unlisted}
 end
 
 # --- drains -------------------------------------------------------------------------------------------
 if "drains" in phases do
   rows = for i <- 1..drains do
-    {ms, lost, ewma, thr} = terminate.(600)
-    IO.puts("drain #{i}: #{ms} ms lost=#{lost} throughput=#{Float.round(thr, 1)}/s ewma=#{Float.round(ewma, 1)}")
-    %{drain: i, backlog: backlog, drain_ms: ms, lost: lost, throughput: Float.round(thr, 2), ewma: Float.round(ewma, 2)}
+    t = terminate.(600)
+    IO.puts("drain #{i}: started=#{t.started} #{t.ms} ms lost=#{t.lost} unlisted=#{t.unlisted} " <>
+            "throughput=#{Float.round(t.thr, 1)}/s ewma=#{Float.round(t.ewma, 1)}")
+    %{drain: i, backlog: backlog, started: t.started, on_survivor: t.on_surv, drain_ms: t.ms, lost: t.lost,
+      unlisted: t.unlisted,
+      throughput: Float.round(t.thr, 2), ewma: Float.round(t.ewma, 2)}
   end
   File.write!(Path.join(data, "results_twohost_drains.csv"),
-    Harness.csv(rows, [:drain, :backlog, :drain_ms, :lost, :throughput, :ewma]))
+    Harness.csv(rows, [:drain, :backlog, :started, :on_survivor, :drain_ms, :lost, :unlisted, :throughput,
+                       :ewma]))
 end
 
 # --- calib (only when named in PHASES) ----------------------------------------------------------------
@@ -101,9 +123,9 @@ end
 # traffic slows the handoff on this link before choosing HOG_BYTES and HOG_MS. Writes no file.
 if "calib" in phases do
   sink = Node.spawn(surv, LoadClient, :sink, [])
-  {ms0, lost0, _, thr0} = terminate.(600)
+  %{ms: ms0, lost: lost0, thr: thr0} = terminate.(600)
   hog = LoadClient.hog(sink, hog_bytes, hog_ms)
-  {ms1, lost1, _, thr1} = terminate.(600)
+  %{ms: ms1, lost: lost1, thr: thr1} = terminate.(600)
   send(hog, :stop)
   Process.sleep(2000)
   Process.exit(sink, :kill)
@@ -122,17 +144,21 @@ if "prospective" in phases do
 
   rows =
     Enum.flat_map([{"history_x0.5", :history, 0.5}, {"ewma_x1", :ewma, 1.0}], fn {name, kind, bias} ->
-      {_, _, ewma0, thr0} = terminate.(600)
+      %{ewma: ewma0, thr: thr0} = terminate.(600)
       {rows, _, hog} =
         Enum.reduce(1..prosp_n, {[], {ewma0, thr0}, nil}, fn k, {acc, {ewma, thr}, hog} ->
           hog = if k == hog_from, do: LoadClient.hog(sink, hog_bytes, hog_ms), else: hog
           rate = if kind == :ewma, do: ewma, else: thr
           g = grace.(rate, bias)
-          {ms, lost, ewma2, thr2} = terminate.(g)
+          t = terminate.(g)
           phase = if k >= hog_from, do: "link_contention", else: "quiet"
-          IO.puts("#{name} k=#{k} #{phase} rate_used=#{Float.round(rate * bias, 1)} g=#{g} drain_ms=#{ms} lost=#{lost}")
+          IO.puts("#{name} k=#{k} #{phase} rate_used=#{Float.round(rate * bias, 1)} g=#{g} started=#{t.started} " <>
+                  "drain_ms=#{t.ms} lost=#{t.lost} unlisted=#{t.unlisted}")
           {acc ++ [%{estimator: name, k: k, phase: phase, rate_used: Float.round(rate * bias, 2), grace_s: g,
-                     drain_ms: ms, lost: lost, throughput_after: Float.round(thr2, 2)}], {ewma2, thr2}, hog}
+                     started: t.started, on_survivor: t.on_surv, left: t.left, drain_ms: t.ms, lost: t.lost,
+                     unlisted: t.unlisted,
+                     throughput_after: Float.round(t.thr, 2)}],
+           {t.ewma, t.thr}, hog}
         end)
       if hog, do: send(hog, :stop)
       Process.sleep(2000)
@@ -141,7 +167,8 @@ if "prospective" in phases do
 
   Process.exit(sink, :kill)
   File.write!(Path.join(data, "results_twohost_prospective.csv"),
-    Harness.csv(rows, [:estimator, :k, :phase, :rate_used, :grace_s, :drain_ms, :lost, :throughput_after]))
+    Harness.csv(rows, [:estimator, :k, :phase, :rate_used, :grace_s, :started, :on_survivor, :left, :drain_ms,
+                       :lost, :unlisted, :throughput_after]))
 end
 
 # --- concurrency --------------------------------------------------------------------------------------
@@ -166,6 +193,7 @@ if "concurrency" in phases and client do
       t0 = System.monotonic_time(:millisecond)
       Handoff.drain(120_000, 50)
       ms = System.monotonic_time(:millisecond) - t0
+      unlisted = Probe.reading().unlisted
       Process.sleep(2000)
       st = LoadClient.stop(coord)
       Process.sleep(500)
@@ -174,15 +202,15 @@ if "concurrency" in phases and client do
         case final.(id) do nil -> {la + a, mi + 1}; f -> {la + max(0, a - f), mi} end
       end)
       ups = for {_, {_, up}} <- st.outages, up != nil, do: up
-      IO.puts("#{mode} rep=#{rep} drain_ms=#{ms} requests=#{st.requests} failed=#{st.failed} lost_acks=#{la} " <>
+      IO.puts("#{mode} rep=#{rep} drain_ms=#{ms} unlisted=#{unlisted} requests=#{st.requests} failed=#{st.failed} lost_acks=#{la} " <>
               "missing=#{missing} outage_up p50/p99/max=#{pct.(ups, 0.5)}/#{pct.(ups, 0.99)}/#{Enum.max(ups, fn -> 0 end)}")
-      %{mode: mode, rep: rep, workers: w, drain_ms: ms, requests: st.requests, failed: st.failed,
+      %{mode: mode, rep: rep, workers: w, drain_ms: ms, unlisted: unlisted, requests: st.requests, failed: st.failed,
         lost_acks: la, workers_missing: missing, outage_up_p50_ms: pct.(ups, 0.5),
         outage_up_p99_ms: pct.(ups, 0.99), outage_up_max_ms: Enum.max(ups, fn -> 0 end),
         unrecovered: st.unrecovered}
     end
   File.write!(Path.join(data, "results_twohost_concurrency.csv"),
-    Harness.csv(rows, [:mode, :rep, :workers, :drain_ms, :requests, :failed, :lost_acks, :workers_missing,
+    Harness.csv(rows, [:mode, :rep, :workers, :drain_ms, :unlisted, :requests, :failed, :lost_acks, :workers_missing,
                        :outage_up_p50_ms, :outage_up_p99_ms, :outage_up_max_ms, :unrecovered]))
 end
 

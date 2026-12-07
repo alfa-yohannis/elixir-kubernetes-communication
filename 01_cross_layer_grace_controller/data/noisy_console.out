@@ -1,0 +1,41 @@
+
+17:14:36.988 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+pinned (all threads): leaver(1598267)->cores 0-7, survivor(1598368)->cores 8-15
+cores=16 burners=8 backlog=6000 reps=8
+sterile rep=1 drain_ms=6271 lost=0 rate=1.0e3 grace_next=12
+sterile rep=2 drain_ms=6184 lost=0 rate=1.0e3 grace_next=12
+sterile rep=3 drain_ms=6229 lost=0 rate=999.9 grace_next=12
+sterile rep=4 drain_ms=6420 lost=0 rate=1.0e3 grace_next=12
+sterile rep=5 drain_ms=6462 lost=0 rate=1.0e3 grace_next=12
+sterile rep=6 drain_ms=6402 lost=0 rate=974.8 grace_next=12
+sterile rep=7 drain_ms=6404 lost=0 rate=1.0e3 grace_next=12
+sterile rep=8 drain_ms=6412 lost=0 rate=1.0e3 grace_next=12
+started 8 CPU burners
+contended rep=1 drain_ms=18665 lost=0 rate=457.6 grace_next=19
+contended rep=2 drain_ms=20610 lost=0 rate=327.6 grace_next=24
+contended rep=3 drain_ms=22930 lost=0 rate=406.7 grace_next=21
+contended rep=4 drain_ms=27015 lost=0 rate=393.6 grace_next=21
+contended rep=5 drain_ms=29125 lost=0 rate=174.6 grace_next=40
+contended rep=6 drain_ms=29499 lost=0 rate=308.2 grace_next=25
+contended rep=7 drain_ms=30390 lost=0 rate=329.6 grace_next=24
+contended rep=8 drain_ms=30495 lost=0 rate=301.3 grace_next=26
+killed burners
+STERILE: %{
+  mean_ms: 6348.0,
+  ci95_ms: 67.2,
+  min_ms: 6184,
+  max_ms: 6462,
+  total_lost: 0,
+  rate_mean: 996.8
+}
+CONTENDED: %{
+  mean_ms: 26091.1,
+  ci95_ms: 3047.6,
+  min_ms: 18665,
+  max_ms: 30495,
+  total_lost: 0,
+  rate_mean: 337.4
+}
+DONE noisy
+
+17:19:14.860 [warning] peer:stop() timed out waiting for disconnect from node :"surv@127.0.0.1". The connection was forcefully taken down.

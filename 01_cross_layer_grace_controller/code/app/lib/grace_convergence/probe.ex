@@ -61,6 +61,12 @@ defmodule GraceConvergence.Probe do
   """
   def record_lost(n \\ 1), do: GenServer.cast(__MODULE__, {:lost, n})
 
+  @doc """
+  Records `n` workers the handoff found alive on this node but missing from the registry view, and
+  therefore moved by pid (see `GraceConvergence.Handoff`). The experiments report the count.
+  """
+  def record_unlisted(n \\ 1), do: GenServer.cast(__MODULE__, {:unlisted, n})
+
   # --- GenServer callbacks (run inside the probe process) ----------------------------------------
 
   @impl true
@@ -102,10 +108,13 @@ defmodule GraceConvergence.Probe do
   # A handoff reached a worker but its state did not survive (see `record_lost/1`).
   def handle_cast({:lost, n}, s), do: {:noreply, %{s | lost: s.lost + n}}
 
+  # A worker was alive here but missing from the registry view (see `record_unlisted/1`).
+  def handle_cast({:unlisted, n}, s), do: {:noreply, %{s | unlisted: s.unlisted + n}}
+
   # --- private helpers ---------------------------------------------------------------------------
 
   # An empty state record: no rate yet, no timestamp yet, nothing handed off or lost yet.
-  defp fresh, do: %{rate_eps: 0.0, last_ts: nil, handed: 0, lost: 0}
+  defp fresh, do: %{rate_eps: 0.0, last_ts: nil, handed: 0, lost: 0, unlisted: 0}
 
   # Assemble the public reading map from internal state plus a few direct cluster queries.
   defp build_reading(s) do
@@ -125,6 +134,8 @@ defmodule GraceConvergence.Probe do
       handed_off: s.handed,
       # workers the handoff reached but whose state did not survive (unreadable / unplaceable)
       lost: s.lost,
+      # workers found alive here but missing from the registry view, moved by pid
+      unlisted: s.unlisted,
       # true once the termination hook has started draining this node
       draining: GraceConvergence.Shutdown.draining?()
     }

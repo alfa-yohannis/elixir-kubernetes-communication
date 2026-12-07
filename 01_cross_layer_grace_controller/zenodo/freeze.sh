@@ -18,7 +18,7 @@ fi
 
 # Stage the public contents (rsync so excludes are simple and robust).
 rsync -a \
-  --exclude='app/_build' --exclude='app/deps' --exclude='analysis/__pycache__' \
+  --exclude='app/_build' --exclude='app/deps' --exclude='__pycache__' \
   --exclude='*.beam' --exclude='erl_crash.dump' \
   "$HERE/code" "$STAGE/"
 rsync -a "$HERE/data" "$HERE/figures" "$STAGE/"

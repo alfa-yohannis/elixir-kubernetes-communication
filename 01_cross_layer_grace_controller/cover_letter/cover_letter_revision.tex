@@ -1,0 +1,40 @@
+\documentclass[11pt,a4paper]{letter}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\signature{Alfa Yohannis, on behalf of both authors}
+\address{Department of Informatics\\Universitas Pradita\\Tangerang, Indonesia\\
+  \href{mailto:alfa.ryano@pradita.ac.id}{alfa.ryano@pradita.ac.id}}
+
+\begin{document}
+\begin{letter}{The Editors\\Software: Practice and Experience\\John Wiley \& Sons}
+\opening{Dear Editors,}
+
+We submit the revised version of manuscript 2640003, now titled \emph{``Closing the Grace Gap: Sizing
+Shutdown Deadlines for Stateful Clustered Applications on Kubernetes''} (submitted as \emph{``Closing
+the Grace Gap: Loss-Free Pod Shutdown for Stateful Clustered Applications on Kubernetes''}).
+
+We thank the editor for the review. Its comments exposed a defect in the submitted design: the
+coordinator wrote the grace period into the Deployment's pod template, and Kubernetes applies that
+value only to pods created afterwards. We confirmed this with an event trace and redesigned the
+coordinator, which now evicts each pod with that pod's own grace period. We reran the Kubernetes
+experiments with the revised design and added seven research questions: event traces of rollouts and
+node drains, a prospective test of the rate estimator, outcomes when the handoff needs more than the
+cap, concurrent clients during the handoff, stronger baselines, a test across two machines, and
+rollouts under a delayed control plane, a rate change, and a competing node drain. The
+claims are narrowed to what these experiments show.
+
+The response letter answers each of the ten comments and points to the changes. A marked-up version
+of the manuscript shows them in place. The revised artifact (code, manifests, harnesses, traces, and
+data) regenerates every number in the paper.
+
+The journal's new Submission Topic and Scope Form asks about AI use. We used an AI tool beyond
+language editing, both for the submitted version and for this revision. The statement after the
+conclusion (``Use of AI tools'') names the tool, what it was used for, and the sections it affected,
+and our form answers say the same.
+
+We confirm that the manuscript is original, is not under consideration elsewhere, and that both
+authors approve the revision. We declare no conflicts of interest.
+
+\closing{Sincerely,}
+\end{letter}
+\end{document}

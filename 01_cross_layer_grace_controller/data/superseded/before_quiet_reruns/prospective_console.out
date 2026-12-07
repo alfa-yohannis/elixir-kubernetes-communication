@@ -1,0 +1,59 @@
+Compiling 1 file (.ex)
+
+12:46:20.942 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+backlog=6000 idle_n=3 cont_n=8 burners=8
+ewma_x1 seed ewma=1.0e3 throughput=760.6
+ewma_x1 k=1 idle rate_used=1.0e3 g=12 drain_ms=7947 lost=0 measured_throughput=755.0
+ewma_x1 k=2 idle rate_used=974.8 g=12 drain_ms=7892 lost=0 measured_throughput=760.3
+ewma_x1 k=3 idle rate_used=727.4 g=14 drain_ms=8088 lost=0 measured_throughput=741.8
+ewma_x1 k=4 contended rate_used=878.3 g=13 drain_ms=13016 lost=3317 measured_throughput=206.1
+ewma_x1 k=5 contended rate_used=142.8 g=48 drain_ms=31774 lost=0 measured_throughput=188.8
+ewma_x1 k=6 contended rate_used=298.6 g=26 drain_ms=26011 lost=1421 measured_throughput=176.0
+ewma_x1 k=7 contended rate_used=197.2 g=36 drain_ms=29491 lost=0 measured_throughput=203.5
+ewma_x1 k=8 contended rate_used=302.4 g=26 drain_ms=26000 lost=435 measured_throughput=214.0
+ewma_x1 k=9 contended rate_used=270.7 g=28 drain_ms=27698 lost=0 measured_throughput=216.6
+ewma_x1 k=10 contended rate_used=346.0 g=23 drain_ms=23002 lost=1002 measured_throughput=217.3
+ewma_x1 k=11 contended rate_used=332.0 g=24 drain_ms=24003 lost=416 measured_throughput=232.6
+ewma_x0.5 seed ewma=1.0e3 throughput=705.1
+ewma_x0.5 k=1 idle rate_used=500.0 g=18 drain_ms=8470 lost=0 measured_throughput=708.4
+ewma_x0.5 k=2 idle rate_used=500.0 g=18 drain_ms=8466 lost=0 measured_throughput=708.7
+ewma_x0.5 k=3 idle rate_used=245.0 g=30 drain_ms=9528 lost=0 measured_throughput=629.7
+ewma_x0.5 k=4 contended rate_used=466.9 g=19 drain_ms=19002 lost=2356 measured_throughput=191.8
+ewma_x0.5 k=5 contended rate_used=142.4 g=48 drain_ms=25963 lost=0 measured_throughput=231.1
+ewma_x0.5 k=6 contended rate_used=137.6 g=50 drain_ms=26292 lost=0 measured_throughput=228.2
+ewma_x0.5 k=7 contended rate_used=166.1 g=42 drain_ms=26458 lost=0 measured_throughput=226.8
+ewma_x0.5 k=8 contended rate_used=197.4 g=36 drain_ms=26725 lost=0 measured_throughput=224.5
+ewma_x0.5 k=9 contended rate_used=137.8 g=50 drain_ms=26180 lost=0 measured_throughput=229.2
+ewma_x0.5 k=10 contended rate_used=192.0 g=37 drain_ms=26355 lost=0 measured_throughput=227.7
+ewma_x0.5 k=11 contended rate_used=140.0 g=49 drain_ms=26588 lost=0 measured_throughput=225.7
+history_x1 seed ewma=982.4 throughput=713.6
+history_x1 k=1 idle rate_used=713.6 g=14 drain_ms=8714 lost=0 measured_throughput=688.5
+history_x1 k=2 idle rate_used=688.5 g=15 drain_ms=9028 lost=0 measured_throughput=664.6
+history_x1 k=3 idle rate_used=664.6 g=15 drain_ms=8759 lost=0 measured_throughput=685.0
+history_x1 k=4 contended rate_used=685.0 g=15 drain_ms=15004 lost=3187 measured_throughput=187.5
+history_x1 k=5 contended rate_used=187.5 g=120 drain_ms=26350 lost=0 measured_throughput=227.7
+history_x1 k=6 contended rate_used=227.7 g=32 drain_ms=26245 lost=0 measured_throughput=228.6
+history_x1 k=7 contended rate_used=228.6 g=32 drain_ms=26782 lost=0 measured_throughput=224.0
+history_x1 k=8 contended rate_used=224.0 g=33 drain_ms=27092 lost=0 measured_throughput=221.5
+history_x1 k=9 contended rate_used=221.5 g=33 drain_ms=26934 lost=0 measured_throughput=222.8
+history_x1 k=10 contended rate_used=222.8 g=33 drain_ms=26096 lost=0 measured_throughput=229.9
+history_x1 k=11 contended rate_used=229.9 g=32 drain_ms=26516 lost=0 measured_throughput=226.3
+history_x0.5 seed ewma=1.0e3 throughput=570.5
+history_x0.5 k=1 idle rate_used=285.2 g=27 drain_ms=9757 lost=0 measured_throughput=614.9
+history_x0.5 k=2 idle rate_used=307.5 g=26 drain_ms=9696 lost=0 measured_throughput=618.8
+history_x0.5 k=3 idle rate_used=309.4 g=25 drain_ms=9204 lost=0 measured_throughput=651.9
+history_x0.5 k=4 contended rate_used=325.9 g=24 drain_ms=24007 lost=1399 measured_throughput=191.7
+history_x0.5 k=5 contended rate_used=95.8 g=120 drain_ms=25974 lost=0 measured_throughput=231.0
+history_x0.5 k=6 contended rate_used=115.5 g=58 drain_ms=26273 lost=0 measured_throughput=228.4
+history_x0.5 k=7 contended rate_used=114.2 g=59 drain_ms=26445 lost=0 measured_throughput=226.9
+history_x0.5 k=8 contended rate_used=113.4 g=59 drain_ms=27005 lost=0 measured_throughput=222.2
+history_x0.5 k=9 contended rate_used=111.1 g=60 drain_ms=26699 lost=0 measured_throughput=224.7
+history_x0.5 k=10 contended rate_used=112.4 g=59 drain_ms=26916 lost=0 measured_throughput=222.9
+history_x0.5 k=11 contended rate_used=111.5 g=60 drain_ms=27191 lost=0 measured_throughput=220.7
+SUMMARY ewma_x1: idle covered 3/3, regime-change lost=3317, contended covered 3/7 lost=3274 grace=[48, 26, 36, 26, 28, 23, 24]
+SUMMARY ewma_x0.5: idle covered 3/3, regime-change lost=2356, contended covered 7/7 lost=0 grace=[48, 50, 42, 36, 50, 37, 49]
+SUMMARY history_x1: idle covered 3/3, regime-change lost=3187, contended covered 7/7 lost=0 grace=[120, 32, 32, 33, 33, 33, 32]
+SUMMARY history_x0.5: idle covered 3/3, regime-change lost=1399, contended covered 7/7 lost=0 grace=[120, 58, 59, 59, 60, 59, 60]
+DONE prospective
+
+13:03:24.991 [warning] peer:stop() timed out waiting for disconnect from node :"psurv@127.0.0.1". The connection was forcefully taken down.

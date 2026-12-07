@@ -201,6 +201,12 @@ rollout of its own. The API trace in `../data/trace_legacy/` (RQ11) shows both e
   what one workload-wide value would have to be.
 - The handoff can quiesce each worker (`:sys.suspend/2`, then `:sys.get_state/2`, then stop) so that
   an update acknowledged during the handoff is never lost; the manifests use this mode.
+- The drain loop ends only when the node-local supervisor hosts no worker (or the deadline passes). It
+  takes the next worker from the registry view of this node, and when that view lists none while the
+  supervisor still has some, it moves them by pid under the id stored in their state
+  (`Probe.record_unlisted/1` counts them). With the survivor on a second machine (RQ16) the leaving
+  node's registry view dropped hundreds of live workers in some drains; the earlier loop, which ended
+  when the view was empty, left such workers behind and reported success.
 
 **Validation added in the revision.**
 - **V8, API traces (RQ11):** rollouts with and without rate history, and node drains, on a

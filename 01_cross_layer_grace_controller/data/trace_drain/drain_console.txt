@@ -1,0 +1,63 @@
+== 18:10:09 node-drain trace
+ 18:10:09 up 25 days,  8:33,  6 users,  load average: 1,56, 0,99, 0,92
+NAME      READY   STATUS    RESTARTS   AGE   IP            NODE             NOMINATED NODE   READINESS GATES
+grace-0   1/1     Running   0          23s   10.244.1.28   grace2-worker2   <none>           <none>
+grace-1   1/1     Running   0          62s   10.244.1.27   grace2-worker2   <none>           <none>
+grace-2   1/1     Running   0          89s   10.244.1.26   grace2-worker2   <none>           <none>
+== plain: grace-2 on grace2-worker2 (2026-12-07T18:10:14+07:00)
+  grace-2 BACKLOG 200
+plain before: LIVE total=200 nodes=3 per=[0, 0, 200]
+node/grace2-worker2 cordoned
+Warning: ignoring DaemonSet-managed Pods: kube-system/kindnet-d7s2p, kube-system/kube-proxy-4p7tw
+evicting pod default/grace-2
+evicting pod default/grace-1
+evicting pod default/grace-0
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/grace-1 evicted
+evicting pod default/grace-2
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/grace-2 evicted
+evicting pod default/grace-0
+pod/grace-0 evicted
+node/grace2-worker2 drained
+plain after: LIVE total=200 nodes=3 per=[0, 135, 65]
+== coordinated: grace-1 on grace2-worker (2026-12-07T18:11:18+07:00)
+  grace-1 BACKLOG 200
+coordinated before: LIVE total=200 nodes=3 per=[0, 200, 0]
+node/grace2-worker cordoned
+pod/grace-0 annotated
+pod/grace-1 annotated
+pod/grace-2 annotated
+marked; the coordinator evicts them one at a time (kubectl logs deploy/grace-operator | grep COORD)
+node/grace2-worker already cordoned
+Warning: ignoring DaemonSet-managed Pods: kube-system/kindnet-qppfk, kube-system/kube-proxy-gz95d
+evicting pod default/grace-operator-799c4b989b-vdbfx
+pod/grace-operator-799c4b989b-vdbfx evicted
+node/grace2-worker drained
+coordinated after: LIVE total=200 nodes=3 per=[0, 49, 151]
+t0 = 1796641814.560 (unix s); 258 snapshots over 128.6 s
+
+workload template grace changes:
+  t=    0.02  StatefulSet/grace  generation=12  template_grace=120
+
+pods that received a DELETE:
+  pod                          rev         spec   DELETE delGr tmpl  epTerm  exited exit    gone
+  grace-1                      grace-d66c4f456  120     4.44   120  120    5.53    5.44    0    7.53
+  grace-2                      grace-d66c4f456  120    10.44   120  120   11.03   31.44    0   33.53
+  grace-0                      grace-d66c4f456  120    35.44   120  120   36.03   47.44    0   49.54
+  grace-2                      grace-d66c4f456  120    69.44     6  120   70.54   70.44    0   72.55
+  grace-1                      grace-d66c4f456  120    74.44   120  120   75.05   95.44    0   97.55
+  grace-0                      grace-d66c4f456  120    99.44    30  120  100.55  111.44    0  113.56
+
+6 deletions; 2 enforced a grace different from the template value at that moment
+== data/trace_drain

@@ -1,1 +1,1 @@
-before: LIVE total=500 nodes=3 per=[50, 300, 150]
+before: LIVE total=500 nodes=3 per=[50, 150, 300]

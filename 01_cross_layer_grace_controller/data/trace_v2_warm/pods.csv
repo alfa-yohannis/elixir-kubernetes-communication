@@ -1,4 +1,4 @@
 pod,uid,rev,created,spec_grace,delete_call,deleted,del_grace,tmpl_grace,ep_term,exited,exit,reason,gone
-grace-2,1056a089,grace-5946cc7965,-110.17,120,-0.17,1.05,17,120,1.05,6.83,0,Completed,7.55
-grace-1,d0d2e7a3,grace-5946cc7965,-75.17,120,9.83,10.55,55,120,10.55,28.83,0,Completed,30.05
-grace-0,7107f788,grace-5946cc7965,-35.17,120,32.83,33.55,101,120,33.55,74.83,0,Completed,76.07
+grace-2,1a7430b5,grace-7d547bf97d,-110.77,120,0.23,0.71,17,120,0.71,6.23,0,Completed,7.71
+grace-1,056292c1,grace-7d547bf97d,-74.77,120,9.23,10.21,55,120,10.21,28.23,0,Completed,29.72
+grace-0,1e98755e,grace-7d547bf97d,-34.77,120,31.23,31.72,105,120,31.72,,,,75.73

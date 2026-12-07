@@ -33,7 +33,9 @@ paper traces it (RQ11) and because the latency experiments ran on it.
 - `run_traces_v2.sh`: runs the following in the order of the paper's runs.
 - `trace_v2.sh`: a coordinator-driven rollout over three pods with given backlogs (`BACKLOGS`), traced
   (cold and warm rollouts, and the run beyond g_max).
-- `trace_drain.sh`: a plain `kubectl drain` and a coordinated drain, traced.
+- `trace_drain.sh`: a plain `kubectl drain` and a coordinated drain, traced. It does not save the
+  drain's own output; for the paper's run it is in `data/trace_drain/drain_console.txt`, taken from the
+  console log of the run.
 - `trace_faults_v2.sh`: fail-safe checks (coordinator deleted mid-rollout; eviction permission
   revoked).
 - `coord_overhead.sh`: the coordinator's pass time, memory, and CPU at steady state.
@@ -47,14 +49,22 @@ paper traces it (RQ11) and because the latency experiments ran on it.
   (etcd, the scheduler, and the controller manager reach it over localhost, and handoffs go from worker
   to worker). `RATE_AFTER` lowers the handoff rate of the pods not yet evicted once the first eviction
   has happened. `DRAIN_DURING=1` starts `kubectl drain` on grace-0's node at the second eviction and
-  keeps the coordinator off that node with a pod anti-affinity, so the drain competes with it for the
-  disruption budget instead of evicting it. The recorder and the script's polling run kubectl inside the
+  keeps the coordinator off that node with a node affinity, so the drain competes with it for the
+  disruption budget instead of evicting it. A first version used a pod anti-affinity to grace-0; the
+  scheduler applies that rule in both directions, so it also kept grace-0's replacement off the
+  coordinator's node, and with the drained node cordoned the replacement stayed Pending
+  (`data/superseded/trace_cond_drain_antiaffinity/`). The recorder and the script's polling run kubectl inside the
   control-plane node, so the delay does not slow the observation.
 - `k8s_recorder.py` records API snapshots every 0.5 s (`RECORDER_KUBECTL` replaces the kubectl
   command, e.g. to run it inside the control-plane node); `trace_analyze.py` lists every pod that
   received a DELETE with its applied and spec grace; `trace_events.py` merges the coordinator's log,
   the hook's log, and the snapshots into the order of events of each coordinated termination
-  (`events.csv`).
+  (`events.csv`). The trace scripts follow a pod's log only once its container has started; an earlier
+  version followed it from ContainerCreating, `kubectl logs -f` failed, and the hook lines of that pod
+  were lost.
+- `summarize_v2.py [DATA_DIR]` prints the numbers that the paper's Kubernetes passages take from these
+  traces (RQ4, RQ11, RQ13, the order of events, the node drains, and the fail-safe checks), each next to
+  the value the paper states.
 
 ## The submitted design (`legacy/`) and the latency experiments
 `legacy/{rbac,app,operator}.yaml` deploy the submitted design (a Deployment whose template grace the

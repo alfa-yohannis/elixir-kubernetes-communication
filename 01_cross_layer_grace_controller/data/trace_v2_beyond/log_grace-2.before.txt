@@ -1,19 +1,17 @@
-2026-12-07T05:22:21.171441036Z 
-2026-12-07T05:22:21.171473716Z 05:22:21.171 [info] [libcluster:k8s] connected to :"grace@10.244.1.9"
-2026-12-07T05:22:21.172397811Z 
-2026-12-07T05:22:21.172409931Z 05:22:21.172 [info] [libcluster:k8s] connected to :"grace@10.244.1.12"
-2026-12-07T05:22:21.172697054Z 
-2026-12-07T05:22:21.172701435Z 05:22:21.172 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
-2026-12-07T05:22:21.178807821Z 
-2026-12-07T05:22:21.178826522Z 05:22:21.177 [info] Running GraceConvergence.ProbeHTTP with Bandit 1.12.0 at 0.0.0.0:4000 (http)
-2026-12-07T05:22:57.171444139Z 
-2026-12-07T05:22:57.171458974Z 05:22:57.171 [debug] {:"grace@10.244.2.14", 1796620941173590}: falling back to sending entire crdt
-2026-12-07T05:23:07.232399085Z 
-2026-12-07T05:23:07.232417400Z 05:23:07.232 [warning] [libcluster:k8s] unable to connect to :"grace@10.244.1.9"
-2026-12-07T05:23:13.248152335Z 
-2026-12-07T05:23:13.248177940Z 05:23:13.247 [debug] {:"grace@10.244.2.14", 1796620941173590}: falling back to sending entire crdt
-2026-12-07T05:23:37.903101912Z 
-2026-12-07T05:23:37.903128202Z 05:23:37.902 [info] HOOK event=drain_begin t_ms=1796621017902 node=grace@10.244.2.14 policy=until_done limit_s=600 backlog=1500 rate=10.0/s
-2026-12-07T05:25:37.883867777Z 
-2026-12-07T05:25:37.883890319Z 05:25:37.883 [notice] SIGTERM received - shutting down
-2026-12-07T05:25:37.883893573Z 
+2026-12-07T10:24:13.138820578Z 
+2026-12-07T10:24:13.138854281Z 10:24:13.138 [info] [libcluster:k8s] connected to :"grace@10.244.1.5"
+2026-12-07T10:24:13.140231493Z 
+2026-12-07T10:24:13.140253194Z 10:24:13.139 [info] [libcluster:k8s] connected to :"grace@10.244.1.4"
+2026-12-07T10:24:13.140508299Z 
+2026-12-07T10:24:13.140511587Z 10:24:13.140 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+2026-12-07T10:24:13.155520379Z 
+2026-12-07T10:24:13.155541128Z 10:24:13.155 [info] Running GraceConvergence.ProbeHTTP with Bandit 1.12.0 at 0.0.0.0:4000 (http)
+2026-12-07T10:24:48.969824751Z 
+2026-12-07T10:24:48.969848322Z 10:24:48.969 [debug] {:"grace@10.244.2.6", 1796639053141694}: falling back to sending entire crdt
+2026-12-07T10:25:38.156586826Z 
+2026-12-07T10:25:38.156638441Z 10:25:38.156 [debug] {:"grace@10.244.2.6", 1796639053141694}: falling back to sending entire crdt
+2026-12-07T10:25:53.664802702Z 
+2026-12-07T10:25:53.664824417Z 10:25:53.664 [info] HOOK event=drain_begin t_ms=1796639153664 node=grace@10.244.2.6 policy=until_done limit_s=600 backlog=1500 rate=10.0/s
+2026-12-07T10:27:53.638720617Z 
+2026-12-07T10:27:53.638754690Z 10:27:53.638 [notice] SIGTERM received - shutting down
+2026-12-07T10:27:53.638757775Z 

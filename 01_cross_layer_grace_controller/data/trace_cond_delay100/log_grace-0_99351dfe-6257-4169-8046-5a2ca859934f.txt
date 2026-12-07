@@ -1,0 +1,8 @@
+2026-12-07T10:42:30.659955725Z 
+2026-12-07T10:42:30.659987066Z 10:42:30.659 [info] [libcluster:k8s] connected to :"grace@10.244.2.20"
+2026-12-07T10:42:30.661448767Z 
+2026-12-07T10:42:30.661471751Z 10:42:30.661 [info] [libcluster:k8s] connected to :"grace@10.244.2.19"
+2026-12-07T10:42:30.661872305Z 
+2026-12-07T10:42:30.661878107Z 10:42:30.661 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+2026-12-07T10:42:30.672442890Z 
+2026-12-07T10:42:30.672461637Z 10:42:30.672 [info] Running GraceConvergence.ProbeHTTP with Bandit 1.12.0 at 0.0.0.0:4000 (http)

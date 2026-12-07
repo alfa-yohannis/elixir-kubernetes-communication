@@ -1,0 +1,5 @@
+kubectl_ms_without_delay=44
+coordinator_pass_ms_without_delay=279.5
+kubectl_ms_with_delay=342
+coordinator_pass_ms_with_delay=964.4
+qdisc netem 8001: root refcnt 17 limit 1000 delay 100ms

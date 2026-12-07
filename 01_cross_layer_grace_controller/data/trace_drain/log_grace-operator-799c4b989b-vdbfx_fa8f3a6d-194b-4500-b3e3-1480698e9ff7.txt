@@ -1,0 +1,25 @@
+2026-12-07T11:10:11.964286597Z 
+2026-12-07T11:10:11.964306743Z 11:10:11.964 [info] COORD event=start t_ms=1796641811964 workload=statefulset/grace rate_source=history bias=0.5 actuation=evict
+2026-12-07T11:11:24.604196979Z 
+2026-12-07T11:11:24.604221259Z 11:11:24.604 [info] COORD event=decide pod=grace-2 uid=9d4790f1 t_ms=1796641884604 backlog=0 basis=empty rate_hist=none rate_used=none g=6 g_max_all=120 reason=drain_request
+2026-12-07T11:11:24.697305379Z 
+2026-12-07T11:11:24.697334801Z 11:11:24.697 [info] COORD event=evict pod=grace-2 t_ms=1796641884697 grace=6
+2026-12-07T11:11:27.100734165Z 
+2026-12-07T11:11:27.100757533Z 11:11:27.100 [info] COORD event=gone pod=grace-2 uid=9d4790f1 t_ms=1796641887100 elapsed_ms=2404 backlog=0 g=6 censored=false measured_rate=none
+2026-12-07T11:11:29.506357810Z 
+2026-12-07T11:11:29.506378992Z 11:11:29.506 [info] COORD event=ready pod=grace-2 t_ms=1796641889506 replace_ms=2405 total_ms=4809
+2026-12-07T11:11:29.507917866Z 
+2026-12-07T11:11:29.507932203Z 11:11:29.507 [info] COORD event=decide pod=grace-1 uid=bc62351d t_ms=1796641889507 backlog=200 basis=no_history rate_hist=none rate_used=none g=120 g_max_all=120 reason=drain_request
+2026-12-07T11:11:29.652779320Z 
+2026-12-07T11:11:29.652800221Z 11:11:29.652 [info] COORD event=evict pod=grace-1 t_ms=1796641889652 grace=120
+2026-12-07T11:11:52.400966631Z 
+2026-12-07T11:11:52.400987785Z 11:11:52.400 [info] COORD event=gone pod=grace-1 uid=bc62351d t_ms=1796641912400 elapsed_ms=22748 backlog=200 g=120 censored=false measured_rate=8.79
+2026-12-07T11:11:54.806171068Z 
+2026-12-07T11:11:54.806197600Z 11:11:54.805 [info] COORD event=ready pod=grace-1 t_ms=1796641914805 replace_ms=2405 total_ms=25153
+2026-12-07T11:11:54.807997056Z 
+2026-12-07T11:11:54.808010188Z 11:11:54.807 [info] COORD event=decide pod=grace-0 uid=1f265e23 t_ms=1796641914807 backlog=107 basis=history rate_hist=8.79 rate_used=4.40 g=30 g_max_all=30 reason=drain_request
+2026-12-07T11:11:54.944081333Z 
+2026-12-07T11:11:54.944102770Z 11:11:54.943 [info] COORD event=evict pod=grace-0 t_ms=1796641914943 grace=30
+2026-12-07T11:12:08.020544962Z 
+2026-12-07T11:12:08.020571169Z 11:12:08.020 [notice] SIGTERM received - shutting down
+2026-12-07T11:12:08.020574448Z 

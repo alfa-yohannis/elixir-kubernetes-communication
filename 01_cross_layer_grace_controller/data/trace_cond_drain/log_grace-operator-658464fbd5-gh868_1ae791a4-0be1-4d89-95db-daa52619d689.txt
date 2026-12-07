@@ -1,0 +1,26 @@
+2026-12-07T11:08:05.136266337Z 
+2026-12-07T11:08:05.136298668Z 11:08:05.136 [info] COORD event=start t_ms=1796641685136 workload=statefulset/grace rate_source=history bias=0.5 actuation=evict
+2026-12-07T11:08:28.145766779Z 
+2026-12-07T11:08:28.145801366Z 11:08:28.145 [info] COORD event=decide pod=grace-2 uid=e4878da6 t_ms=1796641708145 backlog=150 basis=no_history rate_hist=none rate_used=none g=120 g_max_all=120 reason=outdated_revision
+2026-12-07T11:08:28.282502948Z 
+2026-12-07T11:08:28.282529133Z 11:08:28.282 [info] COORD event=evict pod=grace-2 t_ms=1796641708282 grace=120
+2026-12-07T11:08:45.837990921Z 
+2026-12-07T11:08:45.838037406Z 11:08:45.837 [info] COORD event=gone pod=grace-2 uid=e4878da6 t_ms=1796641725837 elapsed_ms=17556 backlog=150 g=120 censored=false measured_rate=8.54
+2026-12-07T11:08:48.337556074Z 
+2026-12-07T11:08:48.337580364Z 11:08:48.337 [info] COORD event=ready pod=grace-2 t_ms=1796641728337 replace_ms=2499 total_ms=20055
+2026-12-07T11:08:48.339767514Z 
+2026-12-07T11:08:48.339782600Z 11:08:48.339 [info] COORD event=decide pod=grace-1 uid=5d7f899e t_ms=1796641728339 backlog=225 basis=history rate_hist=8.54 rate_used=4.27 g=59 g_max_all=59 reason=outdated_revision
+2026-12-07T11:08:48.487625902Z 
+2026-12-07T11:08:48.487649327Z 11:08:48.487 [info] COORD event=evict pod=grace-1 t_ms=1796641728487 grace=59
+2026-12-07T11:09:13.036184975Z 
+2026-12-07T11:09:13.036225645Z 11:09:13.035 [info] COORD event=gone pod=grace-1 uid=5d7f899e t_ms=1796641753035 elapsed_ms=24548 backlog=225 g=59 censored=false measured_rate=9.17
+2026-12-07T11:09:15.437724687Z 
+2026-12-07T11:09:15.437753113Z 11:09:15.437 [info] COORD event=ready pod=grace-1 t_ms=1796641755437 replace_ms=2401 total_ms=26949
+2026-12-07T11:09:15.439879702Z 
+2026-12-07T11:09:15.439893732Z 11:09:15.439 [info] COORD event=decide pod=grace-0 uid=917a3559 t_ms=1796641755439 backlog=340 basis=history rate_hist=9.17 rate_used=4.58 g=80 g_max_all=80 reason=outdated_revision
+2026-12-07T11:09:15.592966657Z 
+2026-12-07T11:09:15.592985797Z 11:09:15.592 [info] COORD event=evict pod=grace-0 t_ms=1796641755592 grace=80
+2026-12-07T11:09:52.643490477Z 
+2026-12-07T11:09:52.643513444Z 11:09:52.643 [info] COORD event=gone pod=grace-0 uid=917a3559 t_ms=1796641792643 elapsed_ms=37050 backlog=340 g=80 censored=false measured_rate=9.18
+2026-12-07T11:09:55.043283503Z 
+2026-12-07T11:09:55.043313693Z 11:09:55.043 [info] COORD event=ready pod=grace-0 t_ms=1796641795043 replace_ms=2400 total_ms=39450

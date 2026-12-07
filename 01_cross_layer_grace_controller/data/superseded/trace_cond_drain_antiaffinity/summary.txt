@@ -1,0 +1,11 @@
+== trace_cond_drain: delay_ms=0 rate=10 rate_after=none drain_during=1 backlogs=150 150 150
+  kubectl call from the host: 44 ms without the delay
+  one coordinator pass: 280.9 ms without the delay
+        pod       rev        by  delete_s   backlog     basis rate_used         g     grace   hook_bl    handed      unpl    hook_s    exit_s      exit  censored
+    grace-2       old coordinator     -0.35       150 no_history      none       120       120       150       150         0     15.16      17.0 0/Completed     false
+    grace-1       old coordinator     19.65       218   history      4.39        56        56       218       218         0     22.04      23.0 0/Completed     false
+    grace-0       old coordinator     45.65       352   history      4.55        83        83       352       352         0      35.6      37.0 0/Completed     false
+  rollout: 945.58 s until all three pods ran the new revision and were Ready (coordinator's last ready event at 946.51 s); at most 1 application pod(s) unavailable at a time
+  drain: from 21.47 s to 84.61 s, exit 0, 5 evictions refused by the disruption budget, evicted: grace-0
+  coordinator: 3 decisions, 3 evictions, 0 failed evictions, 0 errors
+  live workers: 450 before, 450 after (lost 0)

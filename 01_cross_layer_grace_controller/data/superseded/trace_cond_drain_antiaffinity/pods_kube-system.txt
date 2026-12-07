@@ -1,0 +1,13 @@
+NAME                                           READY   STATUS    RESTARTS   AGE   IP           NODE                   NOMINATED NODE   READINESS GATES
+coredns-7db6d8ff4d-9f7kj                       1/1     Running   0          25m   10.244.0.3   grace2-control-plane   <none>           <none>
+coredns-7db6d8ff4d-ztv7x                       1/1     Running   0          25m   10.244.0.4   grace2-control-plane   <none>           <none>
+etcd-grace2-control-plane                      1/1     Running   0          25m   172.18.0.2   grace2-control-plane   <none>           <none>
+kindnet-bmw5c                                  1/1     Running   0          25m   172.18.0.2   grace2-control-plane   <none>           <none>
+kindnet-d7s2p                                  1/1     Running   0          25m   172.18.0.4   grace2-worker2         <none>           <none>
+kindnet-qppfk                                  1/1     Running   0          25m   172.18.0.3   grace2-worker          <none>           <none>
+kube-apiserver-grace2-control-plane            1/1     Running   0          25m   172.18.0.2   grace2-control-plane   <none>           <none>
+kube-controller-manager-grace2-control-plane   1/1     Running   0          25m   172.18.0.2   grace2-control-plane   <none>           <none>
+kube-proxy-4p7tw                               1/1     Running   0          25m   172.18.0.4   grace2-worker2         <none>           <none>
+kube-proxy-gz95d                               1/1     Running   0          25m   172.18.0.3   grace2-worker          <none>           <none>
+kube-proxy-mvjrk                               1/1     Running   0          25m   172.18.0.2   grace2-control-plane   <none>           <none>
+kube-scheduler-grace2-control-plane            1/1     Running   0          25m   172.18.0.2   grace2-control-plane   <none>           <none>

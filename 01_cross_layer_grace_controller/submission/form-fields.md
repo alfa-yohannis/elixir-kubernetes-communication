@@ -35,9 +35,11 @@ Closing the Grace Gap: Sizing Pod Shutdown Deadlines on Kubernetes
 ### Keywords (6, tidak berubah)
 Kubernetes; Erlang/BEAM; graceful shutdown; rolling update; fault tolerance; cross-layer coordination
 
-### Abstract
-Salin dari `\abstract` di `paper/main.tex` setelah RQ16 selesai (frasa "on one host and across two
-machines" masih berupa penanda). Panjangnya 250 kata; jangan ditambah.
+### Abstract (249 kata menurut hitungan Wiley, yang menghitung "30 s" sebagai dua kata; batasnya 250)
+Teks polos dari `\abstract` di `paper/main.tex` (`~/venv/bin/python submission/abstract_plain.py`
+mencetak ulang teks ini beserta jumlah katanya). Jangan ditambah.
+
+When a stateful Kubernetes service is upgraded or a node drained, each departing instance must hand off its in-memory state within a grace period or be killed. The time needed varies with state and load, so a fixed grace loses state or lets a stalled shutdown hold up a rollout. Our coordinator sizes each pod's grace period from its handoff backlog and a conservative rate from earlier terminations, and sends it with the eviction; a shutdown hook returns once the state is handed off. A trace shows why writing the value into the pod template fails: pods keep the grace they were created with, and each template change starts a rollout. We evaluate an Erlang/BEAM implementation on one host, across two machines, and on Kubernetes, where every coordinated eviction applied its computed grace despite a delayed control plane and a competing drain. A fixed 30 s grace loses 25% of the state once the handoff outlasts it, a grace tuned to past handoffs 41% when the backlog doubles; ours loses none. A drain hook capped at 300 s is as safe and fast, but our coordinator ends a stalled termination after 86 s, not 300 s. Halving the measured rate covered slowdowns up to twofold, not a sudden three- to fourfold one. Beyond the 120 s cap the coordinator loses state like any bounded policy. Clients lost no acknowledged update; the handoff left a worker unreachable for up to 0.6 s on one host and 2.7 s across machines.
 
 ### Practitioner Points (opsional, maks 3)
 1. The time a stateful pod needs to shut down changes with its state and load, so a fixed grace
@@ -63,12 +65,13 @@ menyebutnya. Kalimat "checked the code, data, and text" di pernyataan itu hanya 
 memang sudah diperiksa.
 
 ### Sebelum klik Submit
-1. RQ16 (uji dua mesin) selesai dan semua penanda `\pending` hilang.
+1. RQ16 (uji dua mesin) dan RQ17 (kondisi klaster) selesai, dan semua penanda `\pending` hilang.
 2. Draft Zenodo: unggah `grace-controller-artifact-v1.1.0.tar.gz` di samping v1.0.0 (jangan hapus
    v1.0.0), perbarui judul, versi, dan deskripsi dari `zenodo/zenodo.json`; lisensi dan creators
    dibiarkan seperti sekarang. Simpan tanpa Publish, lalu cek link preview di Data Availability masih
    terbuka.
-3. Commit kedua (RQ16) ke `main` lalu push; kode revisi sudah publik sejak commit `fef735c`.
+3. Commit ke branch `spe-revision-1` lalu push; setelah semuanya diperiksa, merge ke `main` dan push.
+   Kode revisi sudah publik sejak commit `fef735c`.
 4. `build_revision.sh` jalan tanpa galat; buka semua berkas di `submission/revision1/` dan periksa sekilas.
 5. Upload di Wiley; berhenti sebelum Submit dan periksa bersama.
 

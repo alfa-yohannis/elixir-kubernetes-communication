@@ -39,6 +39,9 @@ STAGE=$(mktemp -d)
 mkdir -p "$STAGE/figures"
 cp paper/main.tex paper/references.bib paper/main.bbl paper/WileyNJDv5.cls "$STAGE/"
 cp paper/lettersp.sty "$STAGE/" 2>/dev/null || true
+# The class loads NJDnatbib.sty when it exists and falls back to plain natbib otherwise, which sets
+# the references differently (one page more); ship it so a build from the zip matches main.pdf.
+cp paper/NJDnatbib.sty "$STAGE/"
 cp paper/wileyNJD-AMA.bst paper/WileyNJD-AMA.bst "$STAGE/" 2>/dev/null || true
 cp paper/empty.eps paper/empty.pdf "$STAGE/" 2>/dev/null || true
 cp figures/*.pdf "$STAGE/figures/"

@@ -1,18 +1,18 @@
-05:20:07.602 [info] HOOK event=drain_begin t_ms=1796620807602 node=grace@10.244.1.8 policy=until_done limit_s=600 backlog=401 rate=10.0/s
-05:20:48.187 [info] HOOK event=drain_end t_ms=1796620848187 node=grace@10.244.1.8 result=:ok handed_off=401 unplaced=0
-05:20:48.195 [info] TERM event=begin t_ms=1796620848195 node=grace@10.244.1.8 backlog=0
-05:20:48.195 [info] TERM event=drain_begin t_ms=1796620848195 node=grace@10.244.1.8 policy=until_done limit_s=600 backlog=0 rate=9.898/s
-05:20:48.195 [info] TERM event=drain_end t_ms=1796620848195 node=grace@10.244.1.8 result=:ok handed_off=401 unplaced=0
-05:20:48.195 [info] TERM event=end t_ms=1796620848195 node=grace@10.244.1.8 lost=0
-05:19:44.698 [info] HOOK event=drain_begin t_ms=1796620784698 node=grace@10.244.2.11 policy=until_done limit_s=600 backlog=172 rate=10.0/s
-05:20:02.093 [info] HOOK event=drain_end t_ms=1796620802093 node=grace@10.244.2.11 result=:ok handed_off=172 unplaced=0
-05:20:02.099 [info] TERM event=begin t_ms=1796620802099 node=grace@10.244.2.11 backlog=0
-05:20:02.100 [info] TERM event=drain_begin t_ms=1796620802100 node=grace@10.244.2.11 policy=until_done limit_s=600 backlog=0 rate=9.9/s
-05:20:02.100 [info] TERM event=drain_end t_ms=1796620802100 node=grace@10.244.2.11 result=:ok handed_off=172 unplaced=0
-05:20:02.100 [info] TERM event=end t_ms=1796620802100 node=grace@10.244.2.11 lost=0
-05:19:34.985 [info] HOOK event=drain_begin t_ms=1796620774985 node=grace@10.244.2.10 policy=until_done limit_s=600 backlog=50 rate=10.0/s
-05:19:40.043 [info] HOOK event=drain_end t_ms=1796620780043 node=grace@10.244.2.10 result=:ok handed_off=50 unplaced=0
-05:19:40.050 [info] TERM event=begin t_ms=1796620780050 node=grace@10.244.2.10 backlog=0
-05:19:40.050 [info] TERM event=drain_begin t_ms=1796620780050 node=grace@10.244.2.10 policy=until_done limit_s=600 backlog=0 rate=9.9/s
-05:19:40.050 [info] TERM event=drain_end t_ms=1796620780050 node=grace@10.244.2.10 result=:ok handed_off=50 unplaced=0
-05:19:40.050 [info] TERM event=end t_ms=1796620780050 node=grace@10.244.2.10 lost=0
+10:24:35.554 [info] HOOK event=drain_begin t_ms=1796639075554 node=grace@10.244.1.5 policy=until_done limit_s=600 backlog=420 rate=10.0/s
+10:25:18.034 [info] HOOK event=drain_end t_ms=1796639118034 node=grace@10.244.1.5 result=:ok handed_off=420 unplaced=0
+10:25:18.042 [info] TERM event=begin t_ms=1796639118042 node=grace@10.244.1.5 backlog=0
+10:25:18.042 [info] TERM event=drain_begin t_ms=1796639118042 node=grace@10.244.1.5 policy=until_done limit_s=600 backlog=0 rate=9.898/s
+10:25:18.042 [info] TERM event=drain_end t_ms=1796639118042 node=grace@10.244.1.5 result=:ok handed_off=420 unplaced=0
+10:25:18.042 [info] TERM event=end t_ms=1796639118042 node=grace@10.244.1.5 lost=0
+10:24:13.973 [info] HOOK event=drain_begin t_ms=1796639053973 node=grace@10.244.1.4 policy=until_done limit_s=600 backlog=172 rate=10.0/s
+10:24:31.357 [info] HOOK event=drain_end t_ms=1796639071357 node=grace@10.244.1.4 result=:ok handed_off=172 unplaced=0
+10:24:31.364 [info] TERM event=begin t_ms=1796639071364 node=grace@10.244.1.4 backlog=0
+10:24:31.364 [info] TERM event=drain_begin t_ms=1796639071364 node=grace@10.244.1.4 policy=until_done limit_s=600 backlog=0 rate=9.901/s
+10:24:31.364 [info] TERM event=drain_end t_ms=1796639071364 node=grace@10.244.1.4 result=:ok handed_off=172 unplaced=0
+10:24:31.364 [info] TERM event=end t_ms=1796639071364 node=grace@10.244.1.4 lost=0
+10:24:04.367 [info] HOOK event=drain_begin t_ms=1796639044367 node=grace@10.244.2.5 policy=until_done limit_s=600 backlog=50 rate=10.0/s
+10:24:09.422 [info] HOOK event=drain_end t_ms=1796639049422 node=grace@10.244.2.5 result=:ok handed_off=50 unplaced=0
+10:24:09.429 [info] TERM event=begin t_ms=1796639049429 node=grace@10.244.2.5 backlog=0
+10:24:09.429 [info] TERM event=drain_begin t_ms=1796639049429 node=grace@10.244.2.5 policy=until_done limit_s=600 backlog=0 rate=9.882/s
+10:24:09.429 [info] TERM event=drain_end t_ms=1796639049429 node=grace@10.244.2.5 result=:ok handed_off=50 unplaced=0
+10:24:09.429 [info] TERM event=end t_ms=1796639049429 node=grace@10.244.2.5 lost=0

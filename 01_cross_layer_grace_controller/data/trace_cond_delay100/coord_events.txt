@@ -1,0 +1,13 @@
+10:40:22.210 [info] COORD event=start t_ms=1796640022210 workload=statefulset/grace rate_source=history bias=0.5 actuation=evict
+10:40:57.242 [info] COORD event=decide pod=grace-2 uid=bf456198 t_ms=1796640057242 backlog=150 basis=no_history rate_hist=none rate_used=none g=120 g_max_all=120 reason=outdated_revision
+10:40:57.670 [info] COORD event=evict pod=grace-2 t_ms=1796640057670 grace=120
+10:41:16.340 [info] COORD event=gone pod=grace-2 uid=bf456198 t_ms=1796640076340 elapsed_ms=18669 backlog=150 g=120 censored=false measured_rate=8.03
+10:41:20.238 [info] COORD event=ready pod=grace-2 t_ms=1796640080238 replace_ms=3899 total_ms=22568
+10:41:20.240 [info] COORD event=decide pod=grace-1 uid=e82df186 t_ms=1796640080240 backlog=228 basis=history rate_hist=8.03 rate_used=4.02 g=63 g_max_all=63 reason=outdated_revision
+10:41:20.773 [info] COORD event=evict pod=grace-1 t_ms=1796640080773 grace=63
+10:41:47.239 [info] COORD event=gone pod=grace-1 uid=e82df186 t_ms=1796640107239 elapsed_ms=26465 backlog=228 g=63 censored=false measured_rate=8.62
+10:41:51.044 [info] COORD event=ready pod=grace-1 t_ms=1796640111044 replace_ms=3805 total_ms=30270
+10:41:51.045 [info] COORD event=decide pod=grace-0 uid=8b729e29 t_ms=1796640111045 backlog=328 basis=history rate_hist=8.62 rate_used=4.31 g=82 g_max_all=82 reason=outdated_revision
+10:41:51.479 [info] COORD event=evict pod=grace-0 t_ms=1796640111479 grace=82
+10:42:28.842 [info] COORD event=gone pod=grace-0 uid=8b729e29 t_ms=1796640148842 elapsed_ms=37362 backlog=328 g=82 censored=false measured_rate=8.78
+10:42:32.438 [info] COORD event=ready pod=grace-0 t_ms=1796640152438 replace_ms=3596 total_ms=40958

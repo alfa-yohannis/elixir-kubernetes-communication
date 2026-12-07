@@ -1,0 +1,5 @@
+NAME                              READY   STATUS    RESTARTS   AGE    IP            NODE             NOMINATED NODE   READINESS GATES
+grace-0                           1/1     Running   0          13s    10.244.1.16   grace2-worker2   <none>           <none>
+grace-1                           1/1     Running   0          53s    10.244.2.17   grace2-worker    <none>           <none>
+grace-2                           1/1     Running   0          80s    10.244.1.15   grace2-worker2   <none>           <none>
+grace-operator-76bdc85c89-pwc6g   1/1     Running   0          2m3s   10.244.1.14   grace2-worker2   <none>           <none>

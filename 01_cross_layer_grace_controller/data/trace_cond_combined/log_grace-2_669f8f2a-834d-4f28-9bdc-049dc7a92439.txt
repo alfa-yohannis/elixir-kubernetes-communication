@@ -1,0 +1,27 @@
+2026-12-07T11:04:07.413791009Z 
+2026-12-07T11:04:07.413869406Z 11:04:07.413 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+2026-12-07T11:04:07.420578727Z 
+2026-12-07T11:04:07.420595054Z 11:04:07.420 [info] Running GraceConvergence.ProbeHTTP with Bandit 1.12.0 at 0.0.0.0:4000 (http)
+2026-12-07T11:05:04.864175479Z 
+2026-12-07T11:05:04.864194456Z 11:05:04.864 [warning] [libcluster:k8s] unable to connect to :"grace@10.244.2.24"
+2026-12-07T11:05:16.079817882Z 
+2026-12-07T11:05:16.079841112Z 11:05:16.079 [debug] {:"grace@10.244.1.23", 1796641447414482}: falling back to sending entire crdt
+2026-12-07T11:06:24.148799607Z 
+2026-12-07T11:06:24.148822013Z 11:06:24.148 [info] [libcluster:k8s] connected to :"grace@10.244.2.27"
+2026-12-07T11:06:29.612212285Z 
+2026-12-07T11:06:29.612238235Z 11:06:29.611 [info] HOOK event=drain_begin t_ms=1796641589611 node=grace@10.244.1.23 policy=until_done limit_s=600 backlog=290 rate=5.0/s
+2026-12-07T11:06:38.844321056Z 
+2026-12-07T11:06:38.844351887Z 11:06:38.844 [debug] {:"grace@10.244.1.23", 1796641447414482}: falling back to sending entire crdt
+2026-12-07T11:07:27.952632508Z 
+2026-12-07T11:07:27.952661724Z 11:07:27.951 [info] HOOK event=drain_end t_ms=1796641647951 node=grace@10.244.1.23 result=:ok handed_off=290 unplaced=0
+2026-12-07T11:07:27.958044816Z 
+2026-12-07T11:07:27.958055787Z 11:07:27.957 [notice] SIGTERM received - shutting down
+2026-12-07T11:07:27.958058052Z 
+2026-12-07T11:07:27.959556973Z 
+2026-12-07T11:07:27.959564358Z 11:07:27.959 [info] TERM event=begin t_ms=1796641647959 node=grace@10.244.1.23 backlog=0
+2026-12-07T11:07:27.959628684Z 
+2026-12-07T11:07:27.959652375Z 11:07:27.959 [info] TERM event=drain_begin t_ms=1796641647959 node=grace@10.244.1.23 policy=until_done limit_s=600 backlog=0 rate=4.974/s
+2026-12-07T11:07:27.959656442Z 
+2026-12-07T11:07:27.959658197Z 11:07:27.959 [info] TERM event=drain_end t_ms=1796641647959 node=grace@10.244.1.23 result=:ok handed_off=290 unplaced=0
+2026-12-07T11:07:27.959770128Z 
+2026-12-07T11:07:27.959779740Z 11:07:27.959 [info] TERM event=end t_ms=1796641647959 node=grace@10.244.1.23 lost=0

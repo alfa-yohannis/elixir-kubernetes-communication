@@ -1,0 +1,54 @@
+== trace_cond_delay0: delay_ms=0 rate=10 rate_after=none drain_during=0 backlogs=150 150 150
+  kubectl call from the host: 38 ms without the delay
+  one coordinator pass: 281.7 ms without the delay
+        pod       rev        by  delete_s   backlog     basis rate_used         g     grace   hook_bl    handed      unpl    hook_s    exit_s      exit  censored
+    grace-2       old coordinator      0.45       150 no_history      none       120       120       150       150         0     15.15         -         /     false
+    grace-1       old coordinator     20.45       219   history      4.50        55        55       219       219         0     22.14      23.0 0/Completed     false
+    grace-0       old coordinator     47.45       347   history      4.37        85        85       347       347         0     35.08      36.0 0/Completed     false
+  rollout: 87.02 s until all three pods ran the new revision and were Ready (coordinator's last ready event at 87.65 s); at most 1 application pod(s) unavailable at a time
+  coordinator: 3 decisions, 3 evictions, 0 failed evictions, 0 errors
+  live workers: 450 before, 450 after (lost 0)
+== trace_cond_delay100: delay_ms=100 rate=10 rate_after=none drain_during=0 backlogs=150 150 150
+  kubectl call from the host: 44 ms without the delay, 342 ms with it
+  one coordinator pass: 279.5 ms without the delay, 964.4 ms with it
+        pod       rev        by  delete_s   backlog     basis rate_used         g     grace   hook_bl    handed      unpl    hook_s    exit_s      exit  censored
+    grace-2       old coordinator      0.75       150 no_history      none       120       120       150       150         0     15.16      16.0 0/Completed     false
+    grace-1       old coordinator     23.75       228   history      4.02        63        63       228       228         0     23.04      24.0 0/Completed     false
+    grace-0       old coordinator     54.75       328   history      4.31        82        82       328       328         0     33.17      34.0 0/Completed     false
+  rollout: 95.52 s until all three pods ran the new revision and were Ready (coordinator's last ready event at 96.19 s); at most 1 application pod(s) unavailable at a time
+  coordinator: 3 decisions, 3 evictions, 0 failed evictions, 0 errors
+  live workers: 450 before, 450 after (lost 0)
+== trace_cond_delay300: delay_ms=300 rate=10 rate_after=none drain_during=0 backlogs=150 150 150
+  kubectl call from the host: 48 ms without the delay, 939 ms with it
+  one coordinator pass: 265.5 ms without the delay, 2235.7 ms with it
+        pod       rev        by  delete_s   backlog     basis rate_used         g     grace   hook_bl    handed      unpl    hook_s    exit_s      exit  censored
+    grace-2       old coordinator      4.61       150 no_history      none       120       120       150       150         0     15.17      16.0 0/Completed     false
+    grace-1       old coordinator     31.61       236   history      3.74        69        69       236       236         0     23.87      26.0 0/Completed     false
+    grace-0       old coordinator     69.61       331   history      3.93        90        90       331       331         0     33.47      35.0 0/Completed     false
+  rollout: 113.57 s until all three pods ran the new revision and were Ready (coordinator's last ready event at 116.66 s); at most 1 application pod(s) unavailable at a time
+  coordinator: 3 decisions, 3 evictions, 0 failed evictions, 0 errors
+  live workers: 450 before, 450 after (lost 0)
+== trace_cond_drain: delay_ms=0 rate=10 rate_after=none drain_during=1 backlogs=150 150 150
+  kubectl call from the host: 43 ms without the delay
+  one coordinator pass: 290.4 ms without the delay
+        pod       rev        by  delete_s   backlog     basis rate_used         g     grace   hook_bl    handed      unpl    hook_s    exit_s      exit  censored
+    grace-2       old coordinator      0.12       150 no_history      none       120       120       150       150         0     15.16      16.0 0/Completed     false
+    grace-1       old coordinator     20.12       225   history      4.27        59        59       225       225         0     22.76      24.0 0/Completed     false
+    grace-0       old coordinator     47.12       340   history      4.58        80        80       340       340         0     34.39      36.0 0/Completed     false
+  rollout: 86.4 s until all three pods ran the new revision and were Ready (coordinator's last ready event at 87.16 s); at most 1 application pod(s) unavailable at a time
+  drain: from 21.73 s to 83.86 s, exit 0, 6 evictions refused by the disruption budget, evicted: grace-1 grace-0
+  coordinator: 3 decisions, 3 evictions, 0 failed evictions, 0 errors
+  live workers: 450 before, 450 after (lost 0)
+== trace_cond_combined: delay_ms=300 rate=10 rate_after=5 drain_during=1 backlogs=150 150 150
+  kubectl call from the host: 42 ms without the delay, 939 ms with it
+  one coordinator pass: 283.4 ms without the delay, 2267.5 ms with it
+  rate change at 5.68 s
+        pod       rev        by  delete_s   backlog     basis rate_used         g     grace   hook_bl    handed      unpl    hook_s    exit_s      exit  censored
+    grace-2       old coordinator      4.68       150 no_history      none       120       120       150       150         0     15.16      17.0 0/Completed     false
+    grace-1       old coordinator     32.68       228   history      3.73        67        67       228       228         0     45.86      47.0 0/Completed     false
+    grace-0       old coordinator     89.68       337   history      2.30       120       120       337       337         0     67.79      70.0 0/Completed     false
+    grace-2       new     drain    171.68         -         -         -         -       120       290       290         0     58.34      60.0 0/Completed         -
+  rollout: 168.79 s until all three pods ran the new revision and were Ready (coordinator's last ready event at 170.75 s); at most 1 application pod(s) unavailable at a time
+  drain: from 36.52 s to 234.87 s, exit 0, 35 evictions refused by the disruption budget, evicted: grace-0 grace-2
+  coordinator: 3 decisions, 3 evictions, 0 failed evictions, 0 errors
+  live workers: 450 before, 450 after (lost 0)

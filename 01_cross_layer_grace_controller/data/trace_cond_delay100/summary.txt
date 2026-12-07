@@ -1,0 +1,10 @@
+== trace_cond_delay100: delay_ms=100 rate=10 rate_after=none drain_during=0 backlogs=150 150 150
+  kubectl call from the host: 44 ms without the delay, 342 ms with it
+  one coordinator pass: 279.5 ms without the delay, 964.4 ms with it
+        pod       rev        by  delete_s   backlog     basis rate_used         g     grace   hook_bl    handed      unpl    hook_s    exit_s      exit  censored
+    grace-2       old coordinator      0.75       150 no_history      none       120       120       150       150         0     15.16      16.0 0/Completed     false
+    grace-1       old coordinator     23.75       228   history      4.02        63        63       228       228         0     23.04      24.0 0/Completed     false
+    grace-0       old coordinator     54.75       328   history      4.31        82        82       328       328         0     33.17      34.0 0/Completed     false
+  rollout: 95.52 s until all three pods ran the new revision and were Ready (coordinator's last ready event at 96.19 s); at most 1 application pod(s) unavailable at a time
+  coordinator: 3 decisions, 3 evictions, 0 failed evictions, 0 errors
+  live workers: 450 before, 450 after (lost 0)

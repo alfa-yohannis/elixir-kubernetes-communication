@@ -1,0 +1,4 @@
+pod,uid,rev,created,spec_grace,delete_call,deleted,del_grace,tmpl_grace,ep_term,exited,exit,reason,gone
+grace-2,e4878da6,grace-6bbd9fcbd4,-56.88,120,0.12,0.37,120,120,0.37,16.12,0,Completed,17.88
+grace-1,5d7f899e,grace-6bbd9fcbd4,-209.88,120,20.12,20.88,59,120,20.88,44.12,0,Completed,45.39
+grace-0,917a3559,grace-6bbd9fcbd4,-129.88,120,47.12,47.89,80,120,47.89,83.12,0,Completed,83.9

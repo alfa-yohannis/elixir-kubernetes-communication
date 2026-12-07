@@ -65,7 +65,8 @@ code/           Elixir/OTP reference implementation and experiment harnesses
   app/harness/  one script per experiment; each writes CSV files under data/
   k8s/          manifests and scripts of the revised design; legacy/ holds those of version 1.0.0
   analysis/     plot.py renders every figure from data/*.csv; summarize_*.py print the numbers of
-                RQ12, RQ14 to RQ16 and the noisy-machine run
+                RQ12, RQ14 to RQ16 and the noisy-machine run (k8s/summarize_v2.py and
+                k8s/trace_conditions_summary.py do the same for the Kubernetes traces)
   Dockerfile    one image; GRACE_ROLE selects the application or the coordinator
 data/           every CSV file and Kubernetes trace behind the paper (real measurements only)
 figures/        diagram sources and the rendered plots
@@ -120,8 +121,9 @@ MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run harness/<scr
 
 `python3 code/analysis/plot.py` then renders the figures into `figures/`. `summarize_reruns.py`,
 `summarize_baselines.py`, and `summarize_twohost.py` in the same folder print the numbers the paper
-reports for RQ12, RQ14, RQ15, RQ16, and the noisy-machine run; `code/k8s/trace_conditions_summary.py`
-does the same for RQ17.
+reports for RQ12, RQ14, RQ15, RQ16, and the noisy-machine run; `code/k8s/summarize_v2.py` does the same
+for the Kubernetes traces of RQ4, RQ11, RQ13, and the fail-safe checks, and
+`code/k8s/trace_conditions_summary.py` for RQ17.
 
 Re-running a harness overwrites its CSV file with your machine's measurements. Absolute times depend on
 the hardware. The pattern should reproduce: a fixed short grace loses state once the handoff outlasts
@@ -158,9 +160,12 @@ All measured; the paper's Evaluation section gives the details.
   after 86 s instead of 300 s.
 - On a three-node kind cluster every pod the coordinator evicted got the grace computed for it. A grace
   written into the pod template, as in version 1.0.0, reached only pods created afterwards.
-- Halving the measured rate prevented loss when the load changed less than twofold between
-  terminations, on one host and across two machines, but not after a sudden three- to fourfold
-  slowdown.
+- The same held with the control plane's answers delayed by 100 or 300 ms, with a twofold drop in the
+  handoff rate during the rollout, and with a `kubectl drain` competing with the coordinator. The 300 ms
+  delay lengthened the rollout from 87 to 114 s, the disruption budget let one termination through at a
+  time, and a pod that the drain itself evicted got the template's 120 s.
+- Halving the measured rate prevented loss when the rate fell by up to twofold, on one host, across
+  two machines, and on Kubernetes, but not after a sudden three- to fourfold slowdown.
 - Beyond the 120 s cap the coordinator loses state like any bounded policy.
 - Clients writing during the handoff lost no acknowledged update. A handoff left a worker unreachable
   for up to 0.6 s on one host and 2.7 s across two machines on Wi-Fi, where the link also bounded the

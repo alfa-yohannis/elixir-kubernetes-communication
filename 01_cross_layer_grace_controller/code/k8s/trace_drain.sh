@@ -35,11 +35,14 @@ REC=$!
 # Follow the log of every application and coordinator pod that appears during the trace: a drain can
 # evict the coordinator itself, and the replacement pods carry the hook lines of later terminations.
 follow_all() {
+  # A pod is followed once its container has started: while the container is still being created,
+  # `kubectl logs -f` fails at once and the pod would never be followed again.
   declare -A seen=()
   while [ ! -e "$OUT/k8s.ndjson.stop" ]; do
-    for p in $(kubectl get pods -l 'app in (grace,grace-operator)' \
-                 -o jsonpath='{range .items[*]}{.metadata.name}/{.metadata.uid}{" "}{end}'); do
-      if [ -z "${seen[$p]:-}" ]; then
+    for e in $(kubectl get pods -l 'app in (grace,grace-operator)' \
+                 -o jsonpath='{range .items[*]}{.metadata.name}/{.metadata.uid}/{.status.containerStatuses[0].started}{" "}{end}'); do
+      p=${e%/*}
+      if [ "${e##*/}" = true ] && [ -z "${seen[$p]:-}" ]; then
         seen[$p]=1
         kubectl logs -f --timestamps "${p%%/*}" > "$OUT/log_${p%%/*}_${p##*/}.txt" 2>&1 &
       fi

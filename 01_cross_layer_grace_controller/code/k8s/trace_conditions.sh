@@ -13,8 +13,8 @@
 #                   `kubectl drain` starts on the node of grace-0, the pod the coordinator would evict
 #                   last. The drain's evictions carry no grace of their own (a pod gets the template's
 #                   g_max) and need the same disruption budget as the coordinator's. The coordinator is
-#                   kept off that node (pod anti-affinity to grace-0), so the drain competes with it
-#                   instead of evicting it; a coordinator restart is covered by trace_faults_v2.sh.
+#                   kept off that node (node affinity), so the drain competes with it instead of
+#                   evicting it; a coordinator restart is covered by trace_faults_v2.sh.
 # Every run restarts the coordinator, so the first pod gets g_max. The recorder and the trace driver's
 # polling run kubectl inside the control-plane node, so they see the API server without the delay; the
 # coordinator, the kubelets, the drain and `kubectl exec` do get it. Live workers are counted before and
@@ -71,7 +71,11 @@ echo "conditions: delay_ms=$DELAY_MS rate=$RATE rate_after=${RATE_AFTER:-none} d
 
 echo "== 0. fresh coordinator, pods Ready ($(date -Is))"
 if [ "$DRAIN_DURING" = 1 ]; then
-  kubectl patch deploy grace-operator --type merge -p '{"spec":{"template":{"spec":{"affinity":{"podAntiAffinity":{"requiredDuringSchedulingIgnoredDuringExecution":[{"labelSelector":{"matchLabels":{"statefulset.kubernetes.io/pod-name":"grace-0"}},"topologyKey":"kubernetes.io/hostname"}]}}}}}}' > /dev/null \
+  # Keep the coordinator off grace-0's node, the node the drain will empty, with node affinity. Pod
+  # anti-affinity to grace-0 would also keep grace-0's replacement off the coordinator's node, and with
+  # the drained node cordoned the replacement could then not be scheduled anywhere.
+  N0=$(kubectl get pod grace-0 -o jsonpath='{.spec.nodeName}')
+  kubectl patch deploy grace-operator --type merge -p "{\"spec\":{\"template\":{\"spec\":{\"affinity\":{\"nodeAffinity\":{\"requiredDuringSchedulingIgnoredDuringExecution\":{\"nodeSelectorTerms\":[{\"matchExpressions\":[{\"key\":\"kubernetes.io/hostname\",\"operator\":\"NotIn\",\"values\":[\"$N0\"]}]}]}}}}}}}" > /dev/null \
     && AFFINITY=1
 fi
 kubectl rollout restart deploy/grace-operator > /dev/null && kubectl rollout status deploy/grace-operator --timeout=180s
@@ -87,11 +91,14 @@ kubectl get pods -n kube-system -o wide > "$OUT/pods_kube-system.txt" 2>&1
 RECORDER_KUBECTL="${KQ[*]}" python3 "$K8S/k8s_recorder.py" "$OUT/k8s.ndjson" app=grace 0.5 &
 REC=$!
 follow_all() { # the log of every application and coordinator pod that appears during the trace
+  # A pod is followed once its container has started: while the container is still being created,
+  # `kubectl logs -f` fails at once and the pod would never be followed again.
   declare -A seen=()
   while [ ! -e "$OUT/k8s.ndjson.stop" ]; do
-    for p in $(kubectl get pods -l 'app in (grace,grace-operator)' \
-                 -o jsonpath='{range .items[*]}{.metadata.name}/{.metadata.uid}{" "}{end}' 2> /dev/null); do
-      if [ -z "${seen[$p]:-}" ]; then
+    for e in $(kubectl get pods -l 'app in (grace,grace-operator)' \
+                 -o jsonpath='{range .items[*]}{.metadata.name}/{.metadata.uid}/{.status.containerStatuses[0].started}{" "}{end}' 2> /dev/null); do
+      p=${e%/*}
+      if [ "${e##*/}" = true ] && [ -z "${seen[$p]:-}" ]; then
         seen[$p]=1
         kubectl logs -f --timestamps "${p%%/*}" > "$OUT/log_${p%%/*}_${p##*/}.txt" 2>&1 &
       fi

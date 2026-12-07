@@ -1,0 +1,15 @@
+node/grace2-worker2 cordoned
+Warning: ignoring DaemonSet-managed Pods: kube-system/kindnet-d7s2p, kube-system/kube-proxy-4p7tw
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-0
+pod/grace-0 evicted
+node/grace2-worker2 drained

@@ -1,0 +1,3 @@
+kubectl_ms_without_delay=38
+coordinator_pass_ms_without_delay=281.7
+qdisc noqueue 0: root refcnt 2 

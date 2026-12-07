@@ -96,22 +96,21 @@ Applications on Kubernetes}
                 % "This research was supported by the ..." and double the sentence)
 
 \abstract[Abstract]{%
-When a stateful service on Kubernetes is upgraded or a node drained, each departing instance must
-move its in-memory state to the remaining instances within a \emph{grace period}, after which the
-orchestrator kills it. The time needed varies with state and load, so a fixed grace period either
-loses state or lets a stalled shutdown hold up a rollout for minutes. Our coordinator sizes each
-termination's grace period from the instance's handoff backlog and a conservative rate from earlier
-terminations and sends it with the eviction request; a shutdown hook hands the state off and
-returns when done. An event trace shows why writing the value into the pod template fails: pods keep
-the grace period they were created with, and each template change starts a rollout. We evaluate an
-Erlang/BEAM implementation on one host and across two machines. A fixed 30\,s grace loses 25\% of the
-state in transit once the handoff outlasts it, a grace tuned to past handoffs loses 41\% when the
-backlog doubles, and ours none. A drain hook capped at 300\,s is equally safe and fast, but the
-coordinator ends a stalled termination after 86\,s instead of 300\,s. Halving the measured rate
-prevented loss when the load changed less than twofold between terminations, not after a sudden three-
-to fourfold slowdown. Beyond the 120\,s cap the coordinator loses state like any bounded policy. Clients
-lost no acknowledged update; the handoff left a worker unreachable for up to 0.6\,s on one host and
-2.7\,s across machines.}
+When a stateful Kubernetes service is upgraded or a node drained, each departing instance must hand
+off its in-memory state within a \emph{grace period} or be killed. The time needed varies
+with state and load, so a fixed grace loses state or lets a stalled shutdown hold up a rollout.
+Our coordinator sizes each pod's grace period from its handoff backlog and a conservative rate from
+earlier terminations, and sends it with the eviction; a shutdown hook returns once the state is handed
+off. A trace shows why writing the value into the pod template fails: pods keep the grace
+they were created with, and each template change starts a rollout. We evaluate an Erlang/BEAM
+implementation on one host, across two machines, and on Kubernetes, where every coordinated eviction
+applied its computed grace despite a delayed control plane and a competing drain. A fixed 30\,s grace
+loses 25\% of the state once the handoff outlasts it, a grace tuned to past handoffs 41\% when the
+backlog doubles; ours loses none. A drain hook capped at 300\,s is as safe and fast, but our coordinator
+ends a stalled termination after 86\,s, not 300\,s. Halving the measured rate covered slowdowns up to
+twofold, not a sudden three- to fourfold one. Beyond the 120\,s cap the
+coordinator loses state like any bounded policy. Clients lost no acknowledged update; the handoff left a
+worker unreachable for up to 0.6\,s on one host and 2.7\,s across machines.}
 
 \keywords{Kubernetes, Erlang/BEAM, graceful shutdown, rolling update, fault tolerance,
 cross-layer coordination}
@@ -198,7 +197,8 @@ This paper makes the following contributions:
         reserved grace, a fixed grace tuned from past handoff times and a drain hook with a large cap,
         the rate estimator used prospectively under contention and rate changes, terminations whose
         need exceeds the cap, acknowledged client updates during the handoff, the event order of
-        rollouts and node drains on Kubernetes, runs across two machines, controller overhead,
+        rollouts and node drains on Kubernetes, rollouts under a delayed control plane and a competing
+        drain, runs across two machines, controller overhead,
         scalability, injected network latency, fail-safe response to faults, and the convergence time of
         Phoenix.Presence.
 \end{enumerate}
@@ -1149,14 +1149,14 @@ interval.
 stateful process adds 4 to 6\,KB. Handoff sustains 8{,}000 to 9{,}000 state transfers per second
 unthrottled. These are medians of five idle-machine repeats, taken for the submitted version and again
 for this revision; the memory per process varies most between repeats (2.4 to 7.1\,KB in the second
-set). On Kubernetes the operator's resident
-footprint is $\approx 73$\,MiB (dominated by the BEAM VM, i.e.\ virtual machine). In the submitted
-version one reconcile cycle (list pods, read every probe, compute, and patch the Deployment) took
+set). In the submitted version the operator's
+resident footprint on Kubernetes was $\approx 73$\,MiB (dominated by the BEAM VM, i.e.\ virtual machine),
+and one reconcile cycle (list pods, read every probe, compute, and patch the Deployment) took
 $\approx 74$\,ms every 5\,s. The revised coordinator's pass reads the StatefulSet and its pods, and
 reads a probe and evicts only when a pod is due. At steady state a pass takes 206\,ms (median of 30;
 \texttt{k8s/coord\_overhead.sh}), almost all of it in the two \texttt{kubectl} calls, and with one pass
-a second the container uses 10\% of one core. Its BEAM allocates 72\,MiB and the container is charged
-100\,MiB. A client that watches the API server instead of starting \texttt{kubectl} twice a second
+a second the container uses 10\% of one core. Its BEAM allocates 73\,MiB and the container is charged
+110\,MiB. A client that watches the API server instead of starting \texttt{kubectl} twice a second
 would cut the CPU cost; we have not built one. The per-process memory and the probe are small next to
 the seconds-scale handoff they govern.
 
@@ -1293,14 +1293,14 @@ $1\%$ packet loss & 64.3 & 26.5 & 51.4 & 53.2 & 4/5 & 57.6 & 5/5 \\
 toward long graces and never terminates a pod on an incomplete view. We checked the revised coordinator
 on the three-node cluster (script \texttt{k8s/trace\_faults\_v2.sh}, Table~\ref{tab:faults}). Each of
 the three pods held 150 workers, handed off at 10 per second. In the first check we deleted the
-coordinator pod 0.4\,s after it had evicted the first pod of a rollout with a 37\,s grace. A new
-coordinator started 3.2\,s later. It saw a terminating pod, so not every replica was Ready, and it
-waited; that termination finished in 17.0\,s, inside its grace. The new coordinator's first decision
-came 19.1\,s after the kill. Having no rate history, it granted $g_{\max}=120$\,s to the second pod
-and then 83\,s to the third, computed from the throughput it had just measured. Each outdated pod was
+coordinator pod 0.3\,s after it had evicted the first pod of a rollout with a 38\,s grace. A new
+coordinator started 3.0\,s later. It saw a terminating pod, so not every replica was Ready, and it
+waited; that termination finished in 16.8\,s, inside its grace. The new coordinator's first decision
+came 18.9\,s after the kill. Having no rate history, it granted $g_{\max}=120$\,s to the second pod
+and then 85\,s to the third, computed from the throughput it had just measured. Each outdated pod was
 evicted exactly once, and all 450 workers were live afterwards. In the second check we removed the
 coordinator's permission to create evictions and started a rollout. The API server refused all
-23 eviction attempts of the next 31\,s (HTTP 403), the coordinator logged each one, no pod was
+24 eviction attempts of the next 30\,s (HTTP 403), the coordinator logged each one, no pod was
 terminated, and the coordinator did not restart. When we restored the rule, the next pass evicted the
 first pod and the rollout completed with no worker lost. An unreadable probe cannot be injected on the
 cluster without breaking the pod as well, so a unit test covers it: the decision function returns
@@ -1316,8 +1316,8 @@ each, handed off at 10 per second).}\label{tab:faults}
 \textbf{Injected fault} & \textbf{Coordinator's response} & \textbf{Outcome} \\
 \midrule
 Coordinator pod deleted mid-rollout & new coordinator waits for the & each pod evicted once; \\
-\quad (0.4\,s after an eviction) & \quad terminating pod; first grace $g_{\max}$ & \quad 450 of 450 workers live \\
-Eviction permission revoked (31\,s) & 23 refused evictions, each logged; & 0 restarts; rollout completes \\
+\quad (0.3\,s after an eviction) & \quad terminating pod; first grace $g_{\max}$ & \quad 450 of 450 workers live \\
+Eviction permission revoked (30\,s) & 24 refused evictions, each logged; & 0 restarts; rollout completes \\
  & \quad no pod terminated & \quad after restore; 450 of 450 live \\
 Probe unreadable (unit test) & decision returns $g_{\max}$ & grace $=120$\,s \\
 \bottomrule
@@ -1441,10 +1441,10 @@ every pod's spec and the template kept 120\,s. The fresh coordinator had no rate
 first pod $g_{\max}$; each later pod got a grace computed from the previous termination's throughput,
 halved. Backlogs grow during a rollout, because the handoffs move workers onto the pods that are
 replaced later. The coordinator reads each pod's backlog at its own decision, so the last pod of the
-second rollout, holding 401 workers, got 101\,s. The hooks returned after 25 to 42\% of their grace, and
+second rollout, holding 420 workers, got 105\,s. The hooks returned after 25 to 43\% of their grace, and
 all 1{,}000 workers survived both rollouts. A single workload-wide grace would have had to be the largest
-need at each decision, which the coordinator logs: 71, 100, and 101\,s in the second rollout against the
-17, 55, and 101\,s it applied, 99\,s more reserved over three terminations. That is the over-allocation
+need at each decision, which the coordinator logs: 70, 100, and 105\,s in the second rollout against the
+17, 55, and 105\,s it applied, 98\,s more reserved over three terminations. That is the over-allocation
 of the submitted design's policy, had its value reached the pods.
 
 \begin{table}[t]
@@ -1453,57 +1453,59 @@ of the submitted design's policy, had its value reached the pods.
 \emph{Basis} is where the rate came from; \emph{applied} is the grace recorded on the eviction;
 \emph{largest need} is what one workload-wide value would have had to be at that decision. Times in
 seconds from the eviction: the hook's return (handoff done) and the pod object's disappearance as seen
-by the coordinator.}\label{tab:trace-v2}
+by the coordinator (``--'': \texttt{kubectl drain} evicted the coordinator before it saw the last pod
+go).}\label{tab:trace-v2}
 \begin{tabular}{@{}llrlrrrrr@{}}
 \toprule
 \textbf{Run} & \textbf{Pod} & \textbf{Backlog} & \textbf{Basis} & \textbf{Applied} & \textbf{Largest need} & \textbf{Hook done} & \textbf{Gone} & \textbf{Lost} \\
 \midrule
-Rollout, cold & grace-2 & 300 & no history          & 120 & 120 & 30.4 & 32.6 & 0 \\
-              & grace-1 & 293 & $0.5\times9.21$/s   & 70  & 70  & 29.7 & 32.5 & 0 \\
-              & grace-0 & 356 & $0.5\times9.00$/s   & 85  & 85  & 36.0 & 38.4 & 0 \\
-Rollout, warm & grace-2 & 50  & $0.5\times9.28$/s   & 17  & 71  & 5.1  & 7.2  & 0 \\
-              & grace-1 & 172 & $0.5\times6.98$/s   & 55  & 100 & 17.4 & 20.4 & 0 \\
-              & grace-0 & 401 & $0.5\times8.45$/s   & 101 & 101 & 40.6 & 43.6 & 0 \\
-Drain, coordinated & grace-2 & 0 & empty backlog & 6 & 49 & 0.0 & 2.4 & 0 \\
-              & grace-1 & 200 & $0.5\times9.41$/s   & 49  & 49  & 20.2 & 22.8 & 0 \\
-              & grace-0 & 99  & $0.5\times8.78$/s   & 29  & 29  & 10.0 & 12.0 & 0 \\
-Beyond cap   & grace-2 & 1{,}500 & no history        & 120 & 120 & cut at 120 & 123.8 & 301 \\
-              & grace-1 & 604 & no history          & 120 & 120 & 61.3 & 63.8 & 0 \\
-              & grace-0 & 911 & $0.5\times9.47$/s   & 120 & 120 & 92.5 & 95.3 & 0 \\
+Rollout, cold & grace-2 & 300 & no history          & 120 & 120 & 30.3 & 33.3 & 0 \\
+              & grace-1 & 304 & $0.5\times9.00$/s   & 74  & 74  & 30.8 & 33.5 & 0 \\
+              & grace-0 & 351 & $0.5\times9.09$/s   & 83  & 83  & 35.5 & 37.1 & 0 \\
+Rollout, warm & grace-2 & 50  & $0.5\times9.45$/s   & 17  & 70  & 5.1  & 7.2  & 0 \\
+              & grace-1 & 172 & $0.5\times6.99$/s   & 55  & 100 & 17.4 & 20.2 & 0 \\
+              & grace-0 & 420 & $0.5\times8.50$/s   & 105 & 105 & 42.5 & 44.2 & 0 \\
+Drain, coordinated & grace-2 & 0 & empty backlog & 6 & 120 & 0.0 & 2.4 & 0 \\
+              & grace-1 & 200 & no history          & 120 & 120 & 20.2 & 22.7 & 0 \\
+              & grace-0 & 107 & $0.5\times8.79$/s   & 30  & 30  & 10.8 & --   & 0 \\
+Beyond cap   & grace-2 & 1{,}500 & $0.5\times9.51$/s & 120 & 120 & cut at 120 & 123.6 & 300 \\
+              & grace-1 & 597 & no history          & 120 & 120 & 60.5 & 62.2 & 0 \\
+              & grace-0 & 890 & $0.5\times9.60$/s   & 120 & 120 & 90.3 & 93.3 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \paragraph{Order of events.} Table~\ref{tab:trace-order} lists the steps of a coordinated termination
 with their measured times over the six rollout terminations. The kubelet started the \texttt{preStop}
-hook within 30\,ms of the eviction, before any \texttt{SIGTERM}. New requests stop arriving in two steps:
+hook within 25\,ms of the eviction, before any \texttt{SIGTERM}. New requests stop arriving in two steps:
 the endpoint is marked terminating at once, so Services stop routing to the pod, and 4 to 6\,s later the
 failing readiness probe (2\,s period, three failures) marks the pod unready. The handoff runs inside the
 hook. Each worker is registered on its survivor before the next handoff starts, and the other nodes
 learn of the registration within about 0.6\,s (\rqref{14}). \texttt{SIGTERM} followed the hook's return
 within 10\,ms; the shutdown path found nothing left to hand off, and the container exited within a
-second. The pod object disappeared 0.7 to 2.2\,s later. The coordinator noticed within its 1\,s tick and
-evicted the next pod once the replacement was Ready, 1 to 2.5\,s after that.
+second. The pod object disappeared 1.2 to 2.2\,s later. The coordinator noticed within its 1\,s tick and
+evicted the next pod once the replacement was Ready, 1.2 to 2.6\,s after that.
 
 \begin{table}[t]
 \centering
 \caption{Order of events in a coordinated termination (\rqref{11}), seconds after the eviction was
-accepted; ranges over the six rollout terminations of Table~\ref{tab:trace-v2}. API-side times come from
-0.5\,s snapshots, and container exit times have 1\,s resolution.}\label{tab:trace-order}
+accepted; ranges over the six rollout terminations of Table~\ref{tab:trace-v2} (the recorder missed one
+container exit). API-side times come from 0.5\,s snapshots, and container exit times have 1\,s
+resolution.}\label{tab:trace-order}
 \begin{tabular}{@{}rlr@{}}
 \toprule
 \textbf{\#} & \textbf{Event (source)} & \textbf{Time (s)} \\
 \midrule
 1 & Coordinator evicts the pod with its grace $g$ (coordinator) & 0 \\
-2 & \texttt{preStop} hook starts: draining flag set, handoff begins (pod) & 0.02--0.03 \\
-3 & Deletion recorded; endpoint marked terminating (API) & $\le$0.4 \\
-4 & Pod Ready condition false; endpoint not serving (API) & 4.3--5.9 \\
-5 & Hook returns: every worker handed off (pod) & 5.1--40.6 \\
+2 & \texttt{preStop} hook starts: draining flag set, handoff begins (pod) & 0.02 \\
+3 & Deletion recorded; endpoint marked terminating (API) & $\le$0.2 \\
+4 & Pod Ready condition false; endpoint not serving (API) & 4.1--5.5 \\
+5 & Hook returns: every worker handed off (pod) & 5.1--42.5 \\
 6 & \texttt{SIGTERM}; shutdown path finds an empty backlog (pod) & +0.00--0.01 after 5 \\
-7 & Container exits with code 0 (API) & +0.2--1.0 after 6 \\
-8 & Pod object gone (API) & +0.7--2.2 after 7 \\
-9 & Coordinator sees the object gone, records the throughput (coordinator) & $\le$+1.3 after 8 \\
-10 & Replacement Ready; next eviction may start (coordinator) & +1.2--2.5 after 9 \\
+7 & Container exits with code 0 (API) & +0.1--0.8 after 6 \\
+8 & Pod object gone (API) & +1.2--2.2 after 7 \\
+9 & Coordinator sees the object gone, records the throughput (coordinator) & $\le$+0.8 after 8 \\
+10 & Replacement Ready; next eviction may start (coordinator) & +1.2--2.6 after 9 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1511,16 +1513,18 @@ accepted; ranges over the six rollout terminations of Table~\ref{tab:trace-v2}. 
 \paragraph{Node drains.} In a node drain, \texttt{kubectl drain} asks for the evictions
 (\texttt{k8s/trace\_drain.sh}). A plain drain does not involve the coordinator. Its evictions carry no
 grace, so each pod gets the 120\,s of its spec, and the hook still returns as soon as its handoff is
-done. We drained the worker node that hosted two of the pods, one of them holding 200 workers. The drain
-evicted the loaded pod first, and the disruption budget refused the eviction of the other pod five
-times, every 5\,s, until the first pod's replacement was Ready. The loaded pod handed off its 200
-workers in 20.2\,s; the second pod, which by then held 117 of them, needed 11.8\,s; no worker was lost.
+done. We drained the worker node that hosted all three pods, one of them holding 200 workers. The drain
+asked to evict all three at once. The disruption budget let an empty pod go first and refused the other
+two. When the drain retried 5\,s later, the empty pod's replacement was Ready and the loaded pod went;
+the budget refused the third pod five more times, every 5\,s, while the loaded pod handed off its 200
+workers in 20.2\,s. The
+third pod, which by then held 111 of them, needed 11.2\,s, and no worker was lost.
 For a coordinated drain, \texttt{grace-drain.sh} cordons the node and marks its pods, the coordinator
 evicts the marked pods one at a time with their own grace, and \texttt{kubectl drain} then removes
 whatever else runs there. We drained the other worker node, which by then hosted all three application
-pods and the coordinator. The coordinator gave the empty pod 6\,s, the pod holding 200 workers 49\,s,
-and the pod holding 99 workers 29\,s, each rate taken from its previous termination
-(Table~\ref{tab:trace-v2}). The events followed the order of Table~\ref{tab:trace-order}, no worker was
+pods and the coordinator. The coordinator had restarted shortly before and had no rate history. It gave
+the empty pod 6\,s, the pod holding 200 workers $g_{\max}=120$\,s, and the pod holding 107 workers 30\,s,
+computed from the termination before it (Table~\ref{tab:trace-v2}). The events followed the order of Table~\ref{tab:trace-order}, no worker was
 lost, and \texttt{kubectl drain} finally evicted the coordinator, which restarted on the other node. In
 both kinds of drain the grace is fixed when the pod is deleted: a plain drain uses the spec's value and a
 coordinated one the coordinator's. The coordinated drain adds a deadline sized for each pod. The plain
@@ -1589,12 +1593,12 @@ Proposition~\ref{prop:safety} needs the required grace to fit under $g_{\max}$, 
 can push the computed grace to the cap (Figure~\ref{fig:netem}). We measured what happens past it. On
 Kubernetes, the coordinator evicted a pod holding 1{,}500 workers at 10 handoffs per second, a need of
 about 150\,s against $g_{\max}=120$\,s (\texttt{k8s/trace\_v2.sh} with backlogs 0, 0, and 1{,}500;
-Table~\ref{tab:trace-v2}). With no rate history it gave the pod $g_{\max}$; with a history it would have
-computed more and clamped it to the same value. The hook was still handing off when the kubelet stopped
-waiting for it at 120.0\,s and sent \texttt{SIGTERM}, and the container was killed about 2\,s later
-(exit code 137). Of the 1{,}500 workers, 301 (20\%) had not been handed off and were lost. The
-coordinator recorded the termination as censored and cleared its history. The workers that did move
-went to the other two pods, so the rest of this rollout handed off 604 and 911 workers; their graces
+Table~\ref{tab:trace-v2}). From the rate it had measured in the previous rollout, halved to 4.76 per
+second, it computed about 320\,s and clamped the grace to $g_{\max}$. The hook was still handing off when
+the kubelet stopped waiting for it at 120.0\,s and sent \texttt{SIGTERM}, and the container was killed
+about 2\,s later (exit code 137). Of the 1{,}500 workers, 300 (20\%) had not been handed off and were
+lost. The coordinator recorded the termination as censored and cleared its history. The workers that did
+move went to the other two pods, so the rest of this rollout handed off 597 and 890 workers; their graces
 were $g_{\max}$ again (no history, then a computed value clamped to the cap), both large enough, and
 nothing more was lost. In the BEAM harness, a node holding 600 workers handed off at 4 per second (need
 150\,s) gave the same picture: the controller, clamped to 120\,s, lost 122 workers (20\%) with either
@@ -1814,7 +1818,61 @@ checks cover a restart (Table~\ref{tab:faults}). We ran the rollout with no adde
 delay, with the drain, and with all three together (300\,ms, the rate change, and the drain). The API
 snapshots were taken inside the control-plane node, so the delay did not distort the observation.
 
-\pending{RQ17 table and results}
+Table~\ref{tab:cond} gives the results. In all five runs the API server recorded, for every pod the
+coordinator evicted, the grace the coordinator had computed for it. Every hook returned before its grace
+ran out, at most one application pod was unavailable at a time, and all 450 workers were live afterwards.
+
+\begin{table}[t]
+\centering
+\caption{Coordinated rollouts under cluster conditions (\rqref{17}): three pods holding 150 workers each,
+handed off at 10 per second (5 per second after the first eviction in the last run). \emph{kubectl}
+and \emph{pass}: one \texttt{kubectl} call from the host and one coordinator pass, with the condition in
+place. \emph{Graces}: the graces recorded for the deletions, in order, each with the time its hook took
+to hand off; all were the coordinator's values except the one marked d, a pod the drain evicted after
+the rollout, which got the template's $g_{\max}$. \emph{Rollout}: from the template change until all
+three pods ran the new revision and were Ready. In every run at most one application pod was
+unavailable at a time, and no worker was lost.}\label{tab:cond}
+\small
+\begin{tabular}{@{}lrrlr@{}}
+\toprule
+\textbf{Condition} & \textbf{kubectl (ms)} & \textbf{Pass (s)} & \textbf{Graces in s (handoff in s)} & \textbf{Rollout (s)} \\
+\midrule
+None                       & 38  & 0.28 & 120 (15.2), 55 (22.1), 85 (35.1) & 87.0 \\
+100\,ms delay              & 342 & 0.96 & 120 (15.2), 63 (23.0), 82 (33.2) & 95.5 \\
+300\,ms delay              & 939 & 2.24 & 120 (15.2), 69 (23.9), 90 (33.5) & 113.6 \\
+Drain                      & 43  & 0.29 & 120 (15.2), 59 (22.8), 80 (34.4) & 86.4 \\
+300\,ms, rate drop, drain  & 939 & 2.27 & 120 (15.2), 67 (45.9), 120 (67.8), 120$^{\mathrm{d}}$ (58.3) & 168.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The delay slowed the coordinator without changing what it did. At 300\,ms one \texttt{kubectl} call took
+939\,ms instead of 48\,ms, and a coordinator pass 2.2\,s instead of 0.27\,s. The first eviction came
+4.6\,s after the template change instead of 0.5\,s, and the rollout took 114\,s instead of 87\,s. The
+coordinator also saw each pod disappear later, so the throughput it measured fell (7.5 instead of 9.0
+workers per second at 300\,ms), which lengthens the grace computed for a given backlog: the delay erred
+on the safe side.
+
+In the run with all three conditions, the pods not yet evicted handed off at 5 per second from 5.7\,s
+on. The second pod's grace still came from the first termination, made at 10 per second: half its
+measured 7.5 per second gave 67\,s for 228 workers, whose handoff took 45.9\,s at the new rate. Halving
+covered the twofold drop, as in \rqref{12} and \rqref{16}. The third pod's grace came from the slower
+second termination and was clamped to $g_{\max}$; its 337 workers took 67.8\,s.
+
+The drain met the coordinator at the disruption budget. In the run with the drain alone, the drain
+started 1.6\,s after the coordinator had evicted grace-1, one of the two pods on the drained node. The
+drain's eviction of grace-1 went through at once, because the pod was already terminating, and the
+budget refused its eviction of grace-0 six times until the coordinator evicted that pod itself. A later
+eviction does not lengthen the grace of a pod that is already terminating, so both pods kept the
+coordinator's 59 and 80\,s, and the rollout took 86\,s, as without the drain. In the run with all three
+conditions, the replacement of grace-2 had been scheduled on the drained node. The budget refused the
+drain's evictions 35 times while the coordinator's terminations were in flight; after the rollout the
+drain evicted that pod with the template's 120\,s, and its hook handed off 290 workers in 58.3\,s. A pod
+that a plain drain reaches first gets $g_{\max}$, as in \rqref{11}, and is safe only while its handoff
+fits under that value. A first attempt at the drain run kept the coordinator off the drained node with
+pod anti-affinity to grace-0. That rule also kept grace-0's replacement off the coordinator's node, and
+with the drained node cordoned the replacement could not be scheduled until we uncordoned the node by
+hand. We did not use that run (the artifact keeps it) and used node affinity instead.
 
 \paragraph{Findings at a glance.} Table~\ref{tab:glance} condenses the answer to each research
 question; the paragraphs above give the full evidence.
@@ -1835,7 +1893,7 @@ question; the paragraphs above give the full evidence.
 \rqref{3}~(adaptivity) & The granted grace tracks the need ($16\to46$\,s for need $10\to40$\,s),
   always within $g_{\max}$. & Figure~\ref{fig:sweep} \\
 \rqref{4}~(overhead) & Probe read ${\approx}4\,\mu$s; 4--6\,KB per process; revised
-  coordinator 206\,ms per 1\,s pass (10\% of one core) and 100\,MiB. & in text \\
+  coordinator 206\,ms per 1\,s pass (10\% of one core) and 110\,MiB. & in text \\
 \rqref{5}~(robustness) & Grace is linear in $\sigma$ and capped by $g_{\max}$; the rate estimate
   dominates, so bias it low ($0.5\times$). & Figure~\ref{fig:sens} \\
 \rqref{6}~(scalability) & Registry throughput collapses super-linearly; ceiling
@@ -1858,7 +1916,7 @@ question; the paragraphs above give the full evidence.
 \rqref{12}~(prospective estimate) & Under steady CPU contention both halved estimators lost nothing,
   while the submitted EWMA lost state in 4 of 7 terminations. No estimator covered the termination
   after a three- to fourfold slowdown (the default lost 31\%). & Table~\ref{tab:prosp} \\
-\rqref{13}~(beyond the cap) & No guarantee: a need of ${\approx}150$\,s against 120\,s lost 301 of
+\rqref{13}~(beyond the cap) & No guarantee: a need of ${\approx}150$\,s against 120\,s lost 300 of
   1{,}500 workers (20\%); a drain-until-done hook capped at 300\,s loses none there. &
   Table~\ref{tab:trace-v2}, Table~\ref{tab:baselines} \\
 \rqref{14}~(concurrent clients) & No acknowledged update was lost in 10 runs per handoff
@@ -1872,6 +1930,10 @@ question; the paragraphs above give the full evidence.
   history kept 10 of 10 terminations loss-free, including a 1.7-fold slowdown; the submitted EWMA lost
   26--42\% in all five under traffic. No acknowledged update was lost; a worker was unreachable for up
   to 2.7\,s. & Table~\ref{tab:twohost} \\
+\rqref{17}~(cluster conditions) & With the API server's answers delayed by up to 300\,ms, a twofold drop
+  in the handoff rate, and a node drain competing with the coordinator, every coordinated eviction
+  applied its computed grace and no worker was lost. The delay lengthened the rollout from 87 to 114\,s;
+  a pod the drain reached first got $g_{\max}$. & Table~\ref{tab:cond} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1884,13 +1946,13 @@ sets in the contention runs. The pinning keeps one node from taking the other's 
 last-level cache, memory bandwidth, and thermal budget cannot be separated on one machine. The
 Kubernetes traces ran on a three-node \texttt{kind} cluster, also on one host, and the latency
 experiments emulate the network with \texttt{tc netem}. \rqref{16} moves the survivor to a second
-machine on a Wi-Fi network. There the link set the handoff rate, the registry's view lagged enough that
-the drain loop needed its fallback, and a worker was unreachable for up to 2.7\,s instead of 0.6\,s,
-while the estimator and the quiesced handoff behaved as on one host. Several conditions of a production cluster
-remain untested: an API server and control plane under load, which delay evictions and the
-coordinator's view of the cluster; more simultaneous disruptions than the disruption budget serialises,
-such as an autoscaler removing several nodes; cloud networks with variable bandwidth; and real
-application state. Our claims are limited to the tested conditions. The mechanism behaves as described
+machine on a Wi-Fi network. There the link set the handoff rate, the registry's view lagged more often (the drain loop
+needed its fallback in 3 of 37 drains), and a worker was unreachable for up to 2.7\,s instead of 0.6\,s,
+while the estimator and the quiesced handoff behaved as on one host. \rqref{17} delayed the API server's
+answers by a fixed 100 or 300\,ms and ran a node drain against the coordinator, still on one host.
+Several conditions of a production cluster remain untested: an API server under real load, whose delays
+vary; more simultaneous disruptions than the disruption budget serialises, such as an autoscaler
+removing several nodes; cloud networks with variable bandwidth; and real application state. Our claims are limited to the tested conditions. The mechanism behaves as described
 on these clusters, and the numbers indicate magnitudes there, not in production.
 
 \paragraph{Rate estimation.} The coordinator estimates the rate from the end-to-end throughput of the
@@ -2110,7 +2172,9 @@ sizes each grace from the current backlog, where a fixed grace tuned on earlier 
 of a spike. On a three-node \texttt{kind} cluster, traces showed that the submitted version's
 template patch never reached the pod it was computed for. Per-pod evictions applied the computed grace
 in every coordinated termination, in rollouts and node drains alike, and a killed coordinator or a
-revoked permission made the coordinator wait or grant $g_{\max}$. Halving the measured rate
+revoked permission made the coordinator wait or grant $g_{\max}$. With the API server's answers
+delayed by up to 300\,ms, a twofold drop in the handoff rate, and a competing node drain, every
+coordinated eviction still applied its computed grace and no worker was lost. Halving the measured rate
 kept terminations loss-free under steady CPU contention, but the termination that met a three- to
 fourfold slowdown lost 31\% of its workers. The quiesced handoff lost no acknowledged update under concurrent clients,
 at the price of a worker being unreachable for up to 0.6\,s. Across two machines on a Wi-Fi network,
@@ -2135,12 +2199,12 @@ and copy-editing. For this revision it was also used as follows.
   and unit tests (Sections~\ref{sec:design-apply}, \ref{sec:design-coord}, and~\ref{sec:impl};
   Appendix~\ref{app:repro}).
   \item Experiments and analysis. It ran the experiments added in the revision on our machines and
-  computed the results reported for \rqref{4} and \rqref{11} to \rqref{16}
-  (Tables~\ref{tab:faults}--\ref{tab:baselines}) from the raw data, which the artifact contains.
+  computed the results reported for \rqref{4}, \rqref{11} to \rqref{17}, and the noisy-machine run
+  (Tables~\ref{tab:faults}--\ref{tab:cond}) from the raw data, which the artifact contains.
   \item Writing. It drafted the revised text: the title and abstract, the changed parts of
   Sections~\ref{sec:intro} to~\ref{sec:conc} (most of all Sections~\ref{sec:bg-k8s},
   \ref{sec:design-apply} to~\ref{sec:design-safety}, \ref{sec:impl-operator},
-  \ref{sec:eval-trace} to~\ref{sec:eval-base}, \ref{sec:discuss}, and~\ref{sec:guidance}),
+  \ref{sec:eval-trace} to~\ref{sec:eval-cond}, \ref{sec:discuss}, and~\ref{sec:guidance}),
   Appendix~\ref{app:repro}, the sequence and activity diagrams (Figures~\ref{fig:seq}
   and~\ref{fig:act}), and the response to the editor.
 \end{itemize}
@@ -2213,28 +2277,41 @@ Figure~\ref{fig:netem}, Table~\ref{tab:jitter}) run on a one-node cluster with t
 
 \section{Additional listings}\label{app:manifests}
 Listing~\ref{lst:drain} is the handoff drain loop referenced in Section~\ref{sec:impl-handoff}. It
-transfers local workers one at a time until the backlog clears or the deadline elapses. In Kubernetes
+transfers local workers one at a time until the backlog clears or the deadline elapses. When this
+node's view of the registry lists no local worker while the supervisor still hosts one, it takes that
+worker by process identifier. In Kubernetes
 the hook runs it with a deadline longer than any grace, so the kubelet's kill at the pod's grace is what
 cuts it short; the BEAM-only experiments pass the grace as the deadline. Either way, a cut-off drain is
 the truncated handoff a too-short grace produces. Listing~\ref{lst:rbac} gives the Kubernetes objects
 omitted from Section~\ref{sec:impl-pack}: the headless Service for BEAM discovery, the
 PodDisruptionBudget, and the coordinator's RBAC.
 
-\begin{lstlisting}[language=Elixir, caption={The handoff drain loop (\texttt{Handoff.drain/2}, abridged): hand off until the backlog clears or the deadline elapses.}, label=lst:drain]
+\begin{lstlisting}[language=Elixir, caption={The handoff drain loop (\texttt{Handoff.drain/2}, abridged): hand off until the node's supervisor holds no worker or the deadline elapses.}, label=lst:drain]
 defp loop(deadline, rate_limit) do
   cond do
-    Workers.local_count() == 0 -> :ok
+    Workers.local_count() == 0 -> :ok         # the local supervisor holds no worker
     now_ms() >= deadline -> {:timeout, Workers.local_count()}   # grace expired: state lost
     true ->
-      case Workers.local() do
-        [{id, pid} | _] ->
+      case next_worker() do
+        {id, pid} ->
           case handoff_one(id, pid) do       # quiesce, read state, stop local, place on survivor
             r when r in [:ok, :lost] ->      # :lost = state unreadable or no survivor took it (counted)
               if rate_limit, do: Process.sleep(max(1, trunc(1000 / rate_limit)))
             :no_survivor -> Process.sleep(100)
           end
           loop(deadline, rate_limit)
-        [] -> :ok
+        :none -> :ok
+      end
+  end
+end
+
+defp next_worker do
+  case Workers.local() do                    # this node's view of the registry
+    [{id, pid} | _] -> {id, pid}
+    [] ->                                    # the view lists none: take a live child by pid
+      case Enum.find(DynamicSupervisor.which_children(@sup), fn {_, p, _, _} -> is_pid(p) end) do
+        {_, pid, _, _} -> {:unlisted, pid}   # its id is read from its state
+        nil -> :none
       end
   end
 end

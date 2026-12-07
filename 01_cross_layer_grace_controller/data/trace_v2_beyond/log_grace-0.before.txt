@@ -1,29 +1,29 @@
-2026-12-07T05:23:02.534490737Z 
-2026-12-07T05:23:02.534535436Z 05:23:02.534 [info] [libcluster:k8s] connected to :"grace@10.244.2.15"
-2026-12-07T05:23:02.536101680Z 
-2026-12-07T05:23:02.536113570Z 05:23:02.535 [info] [libcluster:k8s] connected to :"grace@10.244.2.14"
-2026-12-07T05:23:02.536355506Z 
-2026-12-07T05:23:02.536362402Z 05:23:02.536 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
-2026-12-07T05:23:02.545980562Z 
-2026-12-07T05:23:02.545987764Z 05:23:02.545 [info] Running GraceConvergence.ProbeHTTP with Bandit 1.12.0 at 0.0.0.0:4000 (http)
-2026-12-07T05:25:41.722158743Z 
-2026-12-07T05:25:41.722192270Z 05:25:41.721 [warning] [libcluster:k8s] unable to connect to :"grace@10.244.1.13"
-2026-12-07T05:26:50.808180785Z 
-2026-12-07T05:26:50.808215056Z 05:26:50.807 [info] [libcluster:k8s] connected to :"grace@10.244.1.14"
-2026-12-07T05:26:52.018740875Z 
-2026-12-07T05:26:52.018773142Z 05:26:52.018 [info] HOOK event=drain_begin t_ms=1796621212018 node=grace@10.244.2.16 policy=until_done limit_s=600 backlog=911 rate=10.0/s
-2026-12-07T05:26:55.672331840Z 
-2026-12-07T05:26:55.672358138Z 05:26:55.672 [debug] {:"grace@10.244.2.16", 1796620982538972}: falling back to sending entire crdt
-2026-12-07T05:28:24.514076652Z 
-2026-12-07T05:28:24.514128435Z 05:28:24.513 [info] HOOK event=drain_end t_ms=1796621304513 node=grace@10.244.2.16 result=:ok handed_off=911 unplaced=0
-2026-12-07T05:28:24.518771065Z 
-2026-12-07T05:28:24.518781763Z 05:28:24.518 [notice] SIGTERM received - shutting down
-2026-12-07T05:28:24.518784480Z 
-2026-12-07T05:28:24.520337547Z 
-2026-12-07T05:28:24.520358675Z 05:28:24.520 [info] TERM event=begin t_ms=1796621304520 node=grace@10.244.2.16 backlog=0
-2026-12-07T05:28:24.520433855Z 
-2026-12-07T05:28:24.520439881Z 05:28:24.520 [info] TERM event=drain_begin t_ms=1796621304520 node=grace@10.244.2.16 policy=until_done limit_s=600 backlog=0 rate=9.832/s
-2026-12-07T05:28:24.520563073Z 
-2026-12-07T05:28:24.520568697Z 05:28:24.520 [info] TERM event=drain_end t_ms=1796621304520 node=grace@10.244.2.16 result=:ok handed_off=911 unplaced=0
-2026-12-07T05:28:24.520696765Z 
-2026-12-07T05:28:24.520706929Z 05:28:24.520 [info] TERM event=end t_ms=1796621304520 node=grace@10.244.2.16 lost=0
+2026-12-07T10:25:21.312457620Z 
+2026-12-07T10:25:21.312483449Z 10:25:21.312 [info] [libcluster:k8s] connected to :"grace@10.244.2.7"
+2026-12-07T10:25:21.313845808Z 
+2026-12-07T10:25:21.313855350Z 10:25:21.313 [info] [libcluster:k8s] connected to :"grace@10.244.2.6"
+2026-12-07T10:25:21.314041730Z 
+2026-12-07T10:25:21.314043715Z 10:25:21.313 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+2026-12-07T10:25:21.324305771Z 
+2026-12-07T10:25:21.324320544Z 10:25:21.323 [info] Running GraceConvergence.ProbeHTTP with Bandit 1.12.0 at 0.0.0.0:4000 (http)
+2026-12-07T10:28:09.297199817Z 
+2026-12-07T10:28:09.297220590Z 10:28:09.297 [debug] {:"grace@10.244.1.6", 1796639121315079}: falling back to sending entire crdt
+2026-12-07T10:29:04.466438745Z 
+2026-12-07T10:29:04.466462954Z 10:29:04.466 [info] HOOK event=drain_begin t_ms=1796639344466 node=grace@10.244.1.6 policy=until_done limit_s=600 backlog=890 rate=10.0/s
+2026-12-07T10:29:14.326123238Z 
+2026-12-07T10:29:14.326152193Z 10:29:14.325 [debug] {:"grace@10.244.1.6", 1796639121315079}: falling back to sending entire crdt
+2026-12-07T10:29:29.335981950Z 
+2026-12-07T10:29:29.336045145Z 10:29:29.335 [debug] {:"grace@10.244.1.6", 1796639121315079}: falling back to sending entire crdt
+2026-12-07T10:30:34.739586500Z 
+2026-12-07T10:30:34.739618207Z 10:30:34.739 [info] HOOK event=drain_end t_ms=1796639434739 node=grace@10.244.1.6 result=:ok handed_off=890 unplaced=0
+2026-12-07T10:30:34.744999861Z 
+2026-12-07T10:30:34.745015256Z 10:30:34.744 [notice] SIGTERM received - shutting down
+2026-12-07T10:30:34.745018005Z 
+2026-12-07T10:30:34.746979009Z 
+2026-12-07T10:30:34.746990639Z 10:30:34.746 [info] TERM event=begin t_ms=1796639434746 node=grace@10.244.1.6 backlog=0
+2026-12-07T10:30:34.747098526Z 
+2026-12-07T10:30:34.747122551Z 10:30:34.746 [info] TERM event=drain_begin t_ms=1796639434746 node=grace@10.244.1.6 policy=until_done limit_s=600 backlog=0 rate=9.86/s
+2026-12-07T10:30:34.747166266Z 
+2026-12-07T10:30:34.747182849Z 10:30:34.746 [info] TERM event=drain_end t_ms=1796639434746 node=grace@10.244.1.6 result=:ok handed_off=890 unplaced=0
+2026-12-07T10:30:34.747338597Z 
+2026-12-07T10:30:34.747348554Z 10:30:34.746 [info] TERM event=end t_ms=1796639434746 node=grace@10.244.1.6 lost=0

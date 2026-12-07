@@ -1,8 +1,8 @@
 F1 before: LIVE total=450 nodes=3 per=[150, 150, 150]
-F1 after: LIVE total=450 nodes=3 per=[0, 159, 291]
+F1 after: LIVE total=450 nodes=3 per=[0, 156, 294]
 F2 before: LIVE total=450 nodes=3 per=[150, 150, 150]
-F2 restarts before: grace-operator-6dd5f6dc8c-v4n9n=0 
+F2 restarts before: grace-operator-65655c9c74-r2hqg=0 
 F2 deleting during revoke: 0
-F2 restarts during: grace-operator-6dd5f6dc8c-v4n9n=0 
-F2 after: LIVE total=450 nodes=3 per=[0, 160, 290]
-F2 restarts after: grace-operator-6dd5f6dc8c-v4n9n=0 
+F2 restarts during: grace-operator-65655c9c74-r2hqg=0 
+F2 after: LIVE total=450 nodes=3 per=[0, 201, 249]
+F2 restarts after: grace-operator-65655c9c74-r2hqg=0 

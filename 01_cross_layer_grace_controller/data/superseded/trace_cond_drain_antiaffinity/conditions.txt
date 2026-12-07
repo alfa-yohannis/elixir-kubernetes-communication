@@ -1,0 +1,1 @@
+conditions: delay_ms=0 rate=10 rate_after=none drain_during=1 backlogs=150 150 150 observer=docker

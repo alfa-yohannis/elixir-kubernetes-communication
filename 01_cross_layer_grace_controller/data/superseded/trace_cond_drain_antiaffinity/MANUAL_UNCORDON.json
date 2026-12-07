@@ -1,0 +1,1 @@
+{"uncordoned_by_hand": "2026-12-07T18:01:59+07:00", "why": "pod anti-affinity of the coordinator kept the replacement of grace-0 Pending"}

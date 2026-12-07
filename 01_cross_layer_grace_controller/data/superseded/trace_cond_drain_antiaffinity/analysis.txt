@@ -1,0 +1,13 @@
+t0 = 1796640376.353 (unix s); 1939 snapshots over 957.6 s
+
+workload template grace changes:
+  t=  -11.68  StatefulSet/grace  generation=9  template_grace=120
+  t=    0.32  StatefulSet/grace  generation=10  template_grace=120
+
+pods that received a DELETE:
+  pod                          rev         spec   DELETE delGr tmpl  epTerm  exited exit    gone
+  grace-2                      grace-584fff4558  120    -0.35   120  120    0.82   16.65    0   17.82
+  grace-1                      grace-584fff4558  120    19.65    56  120   20.32   42.65    0   43.83
+  grace-0                      grace-584fff4558  120    45.65    83  120   46.83   82.65    0   83.84
+
+3 deletions; 2 enforced a grace different from the template value at that moment

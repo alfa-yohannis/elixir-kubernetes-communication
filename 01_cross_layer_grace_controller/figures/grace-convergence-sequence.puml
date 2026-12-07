@@ -1,23 +1,37 @@
 @startuml grace-convergence-sequence
 ' Standard UML theme (default colours/shapes).
 skinparam dpi 300
-title Feedback control: grace <-> convergence <-> probe
+skinparam sequenceMessageAlign center
+title One coordinated termination
 
-participant "Deployment\ncontroller" as DC
-participant "Grace-convergence\ncontroller" as CC
-participant "Membership layer\n(libcluster)" as LC
-participant "Registry & handoff\n(Horde)" as H
-participant "pod / kubelet" as P
+participant "Coordinator" as CC
+participant "API server" as API
+participant "kubelet" as K
+participant "Departing pod\n(probe, preStop hook)" as P
+participant "Surviving pods\n(registry replicas)" as S
 
-DC -> CC: rolling update starting
-CC -> LC: current convergence time?
-LC --> CC: ~X s
-CC -> H: pending handoff backlog / throughput?
-H --> CC: N processes, R/s
-CC -> CC: grace = f(backlog, convergence)
-CC -> DC: set terminationGracePeriodSeconds\n+ pace maxUnavailable
-DC -> P: SIGTERM (adequate grace)
-P -> H: drain + hand off
-H --> P: handoff complete (within grace)
-note over P: no SIGKILL mid-handoff\n=> no state loss
+CC -> API: read StatefulSet and pods\n(outdated or drain-requested pod p?)
+CC -> P: GET /probe
+P --> CC: backlog B, convergence T_c
+CC -> CC: g = clamp(T_d + B / (beta * rho_hist) + T_c + sigma)
+CC -> API: evict p with\ndeleteOptions.gracePeriodSeconds = g
+note over API: deletionTimestamp = now + g\ndeletionGracePeriodSeconds = g\nendpoint marked terminating
+API -> K: p is terminating
+K -> P: run preStop (before SIGTERM):\nPOST /drain
+activate P
+P -> P: readiness -> 503
+loop each worker
+  P -> P: suspend, read state, stop
+  P -> S: start worker with that state
+  S -> S: registry update propagates (T_c)
+end
+P --> K: hook returns (backlog empty)
+deactivate P
+K -> P: SIGTERM
+P -> P: VM stops, exit 0
+note over K: hook still running at g:\n+2 s, then SIGTERM, then SIGKILL
+K -> API: container stopped, pod object removed
+API --> CC: p gone: history rho = B / elapsed
+API -> S: replacement pod created (same identity)
+CC -> API: replacement Ready -> next pod
 @enduml

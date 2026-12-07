@@ -25,11 +25,14 @@ alias GraceConvergence.{Harness, Workers, Handoff, Probe, Grace}
 # --- Careful-emulation hardening (P5): pin the leaver and survivor VMs (ALL threads, -a) to
 #     DISJOINT physical core sets, so neither node can steal the other's CPU. Still one host
 #     (shared L3 / memory bandwidth / thermal budget), so the paper keeps calling it an emulation.
+#     LEAVER_CPUS and SURV_CPUS override the core sets (the defaults suit a 16-thread machine).
+leaver_cpus = System.get_env("LEAVER_CPUS", "0-7")
+surv_cpus = System.get_env("SURV_CPUS", "8-15")
 leaver_os = System.pid()
 surv_os = :rpc.call(peer, System, :pid, [])
-{_, 0} = System.cmd("taskset", ["-apc", "0-7", leaver_os])
-{_, 0} = System.cmd("taskset", ["-apc", "8-15", surv_os])
-IO.puts("pinned (all threads): leaver(#{leaver_os})->cores 0-7, survivor(#{surv_os})->cores 8-15")
+{_, 0} = System.cmd("taskset", ["-apc", leaver_cpus, leaver_os])
+{_, 0} = System.cmd("taskset", ["-apc", surv_cpus, surv_os])
+IO.puts("pinned (all threads): leaver(#{leaver_os})->cores #{leaver_cpus}, survivor(#{surv_os})->cores #{surv_cpus}")
 
 # --- CPU-contention burners: busy loops on ~half the logical cores (a portable stand-in for
 #     `stress-ng --cpu`). Tracked by OS pid and killed explicitly at the end. ---

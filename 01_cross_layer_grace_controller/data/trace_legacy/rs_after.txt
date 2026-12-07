@@ -1,0 +1,12 @@
+RS                 REVISION   TEMPLATE_GRACE   REPLICAS   CREATED
+grace-5f979f9b68   20         8                0          2026-06-20T18:24:04Z
+grace-5f9f4b86f9   15         10               0          2026-06-20T18:21:56Z
+grace-6745f46b69   19         56               0          2026-06-20T18:25:42Z
+grace-67d644fc46   23         26               0          2026-06-20T16:18:59Z
+grace-6c9df6f4cb   9          33               0          2026-06-20T17:14:32Z
+grace-7b479ddc78   25         6                3          2026-06-20T16:15:36Z
+grace-7f86dd5f76   24         24               0          2026-12-07T03:59:49Z
+grace-8545dfdb4b   8          31               0          2026-06-20T17:14:27Z
+grace-8555f66bdc   13         9                0          2026-06-20T18:22:01Z
+grace-966cf59c8    10         39               0          2026-06-20T17:14:58Z
+grace-9f87d4569    21         7                0          2026-06-20T18:24:11Z

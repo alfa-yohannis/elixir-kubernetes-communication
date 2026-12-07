@@ -1,0 +1,23 @@
+2026-11-12T02:37:20.259292772Z 
+2026-11-12T02:37:20.259305994Z 02:37:20.259 [error] [libcluster:k8s] request to kubernetes failed!: {:failed_connect, [{:to_address, {~c"kubernetes.default.svc.cluster.local", 443}}, {:inet, [:inet], :nxdomain}]}
+2026-11-12T02:37:20.259406967Z 
+2026-11-12T02:37:20.259414551Z 02:37:20.259 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+2026-11-12T02:37:20.263904740Z 
+2026-11-12T02:37:20.263932222Z 02:37:20.263 [info] Running GraceConvergence.ProbeHTTP with Bandit 1.12.0 at 0.0.0.0:4000 (http)
+2026-11-12T02:37:28.266429372Z 
+2026-11-12T02:37:28.266439117Z 02:37:28.266 [error] [libcluster:k8s] request to kubernetes failed!: {:failed_connect, [{:to_address, {~c"kubernetes.default.svc.cluster.local", 443}}, {:inet, [:inet], :nxdomain}]}
+2026-11-12T02:37:36.272332891Z 
+2026-11-12T02:37:36.272349811Z 02:37:36.272 [error] [libcluster:k8s] request to kubernetes failed!: {:failed_connect, [{:to_address, {~c"kubernetes.default.svc.cluster.local", 443}}, {:inet, [:inet], :nxdomain}]}
+2026-11-12T02:37:44.278275514Z 
+2026-11-12T02:37:44.278284993Z 02:37:44.277 [error] [libcluster:k8s] request to kubernetes failed!: {:failed_connect, [{:to_address, {~c"kubernetes.default.svc.cluster.local", 443}}, {:inet, [:inet], :nxdomain}]}
+2026-11-12T02:37:49.836692185Z 
+2026-11-12T02:37:49.836706957Z 02:37:49.836 [info] [libcluster:k8s] connected to :"grace@10.244.0.7"
+2026-11-12T02:37:49.844577080Z 
+2026-11-12T02:37:49.844587029Z 02:37:49.844 [info] [libcluster:k8s] connected to :"grace@10.244.0.10"
+2026-12-07T03:59:45.470096692Z 
+2026-12-07T03:59:45.470131275Z 03:59:45.469 [warning] 'global' at node :"grace@10.244.0.4" requested disconnect from node :"grace@10.244.0.9" in order to prevent overlapping partitions
+2026-12-07T03:59:46.114092492Z 
+2026-12-07T03:59:46.114112490Z 03:59:46.113 [info] drain policy=m3 grace=26s backlog=200 rate=10.0/s
+2026-12-07T03:59:52.097934021Z 
+2026-12-07T03:59:52.097963830Z 03:59:52.097 [notice] SIGTERM received - shutting down
+2026-12-07T03:59:52.097967359Z 

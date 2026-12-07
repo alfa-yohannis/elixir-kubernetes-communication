@@ -29,9 +29,10 @@ runtime; the control that enforces it lives in the orchestrator; nothing connect
 - **RQ7 (network realism):** under real inter-pod latency, does ρ (and the grace) track the
   degraded handoff throughput? Backed by `Proposition 1`: the policy provably satisfies the
   grace-safety invariant under a conservative rate estimate.
-- **RQ8 (realistic workload):** does the mechanism hold on an unmodified distributed Phoenix
-  feature (Phoenix.Presence / Phoenix.Tracker), and what real convergence time `T_c` must the
-  grace cover?
+- **RQ8 (realistic workload):** how long does an unmodified distributed Phoenix feature
+  (Phoenix.Presence / Phoenix.Tracker) take to re-converge after a node leaves, and does the grace
+  cover that time `T_c`? (The case study does not move Presence state through our handoff.)
+- **RQ11 to RQ16** were added in the revision; see §6.
 
 **Measured quantities we must produce (real data → `../data/`):** stateful processes lost,
 total rolling-update duration, p50/p99 handoff completion time, premature `SIGKILL` count,
@@ -57,9 +58,10 @@ host via EPMD) before Kubernetes is involved — this de-risks the hardest logic
   the bounds).
 - **FR4 — Adaptive termination.** On `SIGTERM`, drain, then **block until the handoff backlog is
   empty** (not a fixed sleep), bounded by `g_max`; report completion.
-- **FR5 — Coordinator/operator.** Set `terminationGracePeriodSeconds = g` per pod and pace the
-  rollout (admit the next pod only when the current one reports the handoff complete or `g` has
-  elapsed).
+- **FR5 — Coordinator/operator.** Terminate each pod with its own grace `g` (an eviction with
+  `deleteOptions.gracePeriodSeconds = g`) and pace the rollout: one pod at a time, the next only when
+  the current pod object is gone and every replica is Ready. (Version 1.0.0 patched the template's
+  `terminationGracePeriodSeconds` instead; §6 explains why that was replaced.)
 - **FR6 — Baselines.** A selectable termination policy: `static30`, `static300`, `prestop_sleep`,
   `m3` (adaptive) — so the harness can compare all four.
 - **FR7 — Harness.** Run repeated rolling updates / drains, inject faults (kill a node, throttle
@@ -86,7 +88,7 @@ host via EPMD) before Kubernetes is involved — this de-risks the hardest logic
 | Registry & handoff layer | `Horde.Registry` + `Horde.DynamicSupervisor` hosting `StatefulWorker` |
 | Convergence probe | `GraceConvergence.Probe` (+ the Plug/Bandit endpoint `GraceConvergence.ProbeHTTP`) |
 | Adaptive termination hook | `GraceConvergence.Shutdown` (traps the shutdown, blocks until the backlog drains) |
-| Coordinator (operator) | `GraceConvergence.Operator` — a GenServer reconcile loop that shells out to `kubectl` (System.cmd) to read pods and patch TGPS (**not** Bonny) |
+| Coordinator (operator) | `GraceConvergence.Operator`: a GenServer loop that calls `kubectl` (System.cmd) to read the StatefulSet and its pods and to evict each pod with its own grace (no operator framework such as Bonny) |
 | Grace-convergence controller | `GraceConvergence.Grace` (the policy `g = clamp(...)`) |
 
 ### Key data structures / interfaces
@@ -100,8 +102,8 @@ host via EPMD) before Kubernetes is involved — this de-risks the hardest logic
 - Locally: the libcluster Epmd/Gossip strategy forms a cluster of `n` named nodes on one host;
   Horde spreads the `StatefulWorker`s; killing a node triggers the handoff — letting us measure
   `ρ`, `B`, `T_c` **without Kubernetes**.
-- On Kubernetes: swap libcluster to the Kubernetes strategy; the operator patches TGPS and paces
-  the rollout.
+- On Kubernetes: swap libcluster to the Kubernetes strategy; the coordinator evicts each pod with its
+  own grace and paces the rollout.
 
 ### The grace formula (single source of truth)
 ```
@@ -153,7 +155,7 @@ g  = min(g_max, max(g_min, g*))
 3. **Milestone 3 — DONE:** `harness/run.exs` → real `data/results_runs.csv`; `analysis/plot.py`
    → figures. V2 confirmed: a fixed 30 s loses 40/160 once need>grace; the adaptive policy loses
    0, grace 16→46 s vs a fixed 300 s.
-4. **Milestone 4 — DONE (incl. V3):** `GraceConvergence.Operator` (patches
+4. **Milestone 4 — DONE (incl. V3; superseded in version 1.1.0, §6):** `GraceConvergence.Operator` (patches
    `terminationGracePeriodSeconds` from `/probe`), the `k8s/` manifests (preStop→`/drain`, PDB,
    headless service, RBAC), the `Dockerfile`. V3 ran on a `kind` cluster: a 3-replica BEAM
    cluster via libcluster; the operator patched the grace 6→26 s from the runtime backlog. (The
@@ -174,3 +176,43 @@ g  = min(g_max, max(g_min, g*))
 > running shell's own command line (exit 144, no output). Kill orphan beams by PID. For
 > `netem.sh`, pause the operator first (its rollout would kill the leaving node
 > mid-measurement).
+
+---
+
+## 6. Revision (version 1.1.0)
+
+**What the review exposed.** Kubernetes fixes a pod's grace when the pod is created, unless the
+deletion request carries its own value. The 1.0.0 operator wrote `g` into the Deployment's pod
+template, so the value reached only pods created afterwards, and every template change started a
+rollout of its own. The API trace in `../data/trace_legacy/` (RQ11) shows both effects.
+
+**Redesign.**
+- The application runs as a StatefulSet with `updateStrategy: OnDelete`, so a template change deletes
+  no pod by itself. The template's grace stays at g_max (120 s) and governs only terminations the
+  coordinator does not start, where the preStop hook still drains until done.
+- The coordinator evicts one pod at a time (Eviction API, `deleteOptions.gracePeriodSeconds = g`),
+  highest ordinal first, and only when every replica is Ready. It treats the termination as complete
+  when the pod object with that UID is gone from the API server, so an unresponsive pod or probe cannot
+  stall the rollout beyond its own grace.
+- Rate estimate: half the end-to-end throughput of the previous coordinated termination with a backlog
+  of at least 20 workers. A termination that ran into its grace is censored and clears the history.
+  With no history, or when the probe cannot be read, the pod gets g_max.
+- Each `decide` log line carries `g_max_all`, the largest grace any pod would need at that moment, i.e.
+  what one workload-wide value would have to be.
+- The handoff can quiesce each worker (`:sys.suspend/2`, then `:sys.get_state/2`, then stop) so that
+  an update acknowledged during the handoff is never lost; the manifests use this mode.
+
+**Validation added in the revision.**
+- **V8, API traces (RQ11):** rollouts with and without rate history, and node drains, on a
+  three-node kind cluster (`k8s/run_traces_v2.sh`): the grace each pod actually got, and the order of
+  the termination events.
+- **V9, prospective estimator test (RQ12):** every termination gets the grace computed beforehand and
+  is cut off at it (`harness/prospective.exs`).
+- **V10, beyond the cap (RQ13):** a backlog whose handoff needs more than g_max (`k8s/trace_v2.sh`).
+- **V11, concurrent clients (RQ14):** acknowledged updates during the handoff, basic vs quiesced
+  (`harness/concurrency.exs`).
+- **V12, stronger baselines (RQ15):** a fixed grace tuned on past terminations and a hook that drains
+  until done under a 300 s cap (`harness/baselines.exs`).
+- **V13, fail-safe on Kubernetes:** coordinator deleted mid-rollout; eviction permission revoked
+  (`k8s/trace_faults_v2.sh`).
+- **V14, two machines (RQ16):** the survivor on a second machine (`harness/twohost.exs`).

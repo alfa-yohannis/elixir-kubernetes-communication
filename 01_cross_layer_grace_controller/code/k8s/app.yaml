@@ -1,8 +1,15 @@
-# Stateful Elixir/OTP application on Kubernetes. Contains four objects:
-#   1) Secret    : BEAM distribution cookie (shared secret so nodes can trust each other).
-#   2) Service   : "headless" Service for inter-node discovery (libcluster).
-#   3) Deployment: the application pods, with an adaptive preStop hook + readiness/liveness probes.
-#   4) PodDisruptionBudget: limit on how many pods may be disrupted at once.
+# Stateful Elixir/OTP application on Kubernetes (revised design). Four objects:
+#   1) Secret      : BEAM distribution cookie (shared secret so nodes can trust each other).
+#   2) Service     : headless Service for inter-node discovery (libcluster).
+#   3) StatefulSet : the application pods. updateStrategy OnDelete: changing the template (a new image,
+#                    say) deletes nothing by itself; the coordinator (operator.yaml) replaces the pods one
+#                    at a time and gives each termination its own grace period through the API
+#                    (deleteOptions.gracePeriodSeconds). The template's terminationGracePeriodSeconds is
+#                    only the fallback for terminations the coordinator does not start (plain kubectl
+#                    drain, manual delete, and a soft node-pressure eviction, capped by the kubelet's
+#                    evictionMaxPodGracePeriod); it equals g_max. A hard node-pressure eviction gives
+#                    the pod no grace at all.
+#   4) PodDisruptionBudget: at most one pod disrupted at a time (evictions respect it).
 apiVersion: v1
 kind: Secret
 metadata:
@@ -17,7 +24,7 @@ metadata:
   name: grace-headless
   namespace: default
 spec:
-  clusterIP: None # headless: gives per-pod DNS for BEAM distribution (not a single virtual IP)
+  clusterIP: None # headless: per-pod DNS for BEAM distribution (not a single virtual IP)
   selector:
     app: grace
   ports:
@@ -27,32 +34,36 @@ spec:
       port: 4369
 ---
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: grace
   namespace: default
   labels: { app: grace }
 spec:
+  serviceName: grace-headless
   replicas: 3
+  podManagementPolicy: Parallel
+  updateStrategy:
+    type: OnDelete # the coordinator decides when each pod goes, and with which grace
   selector:
     matchLabels: { app: grace }
-  strategy:
-    type: RollingUpdate
-    rollingUpdate:
-      maxUnavailable: 1 # pacing: together with the blocking preStop, the next pod is held until this pod's handoff completes
-      maxSurge: 1
   template:
     metadata:
       labels: { app: grace }
     spec:
       serviceAccountName: grace
-      # initial grace; the operator patches it to match the handoff need at runtime
-      terminationGracePeriodSeconds: 30
+      # fallback only (= g_max): the coordinator sets each termination's grace on the DELETE/eviction
+      terminationGracePeriodSeconds: 120
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: { app: grace }
       containers:
         - name: grace
-          image: grace:dev
+          image: grace:v2
           imagePullPolicy: IfNotPresent
-          # requests = minimum guarantee for the scheduler; limits = upper bound (prevents noisy-neighbor/OOM).
           resources:
             requests: { cpu: "100m", memory: "256Mi" }
             limits:   { cpu: "1",    memory: "512Mi" }
@@ -62,7 +73,10 @@ spec:
           env:
             - name: GRACE_ROLE
               value: "app"
-            # POD_IP is taken from the Downward API; used as the BEAM node name (grace@<POD_IP>).
+            # suspend each worker before reading its state (no acknowledged update can be missed)
+            - name: GRACE_HANDOFF_MODE
+              value: "quiesced"
+            # POD_IP from the Downward API; the BEAM node name is grace@<POD_IP>.
             - name: POD_IP
               valueFrom: { fieldRef: { fieldPath: status.podIP } }
             - name: RELEASE_DISTRIBUTION
@@ -71,19 +85,19 @@ spec:
               value: "grace@$(POD_IP)"
             - name: RELEASE_COOKIE
               valueFrom: { secretKeyRef: { name: grace-cookie, key: RELEASE_COOKIE } }
-          # readiness: when the pod may receive traffic.
+          # readiness turns false as soon as the drain starts (/readyz -> 503)
           readinessProbe:
-            httpGet: { path: /healthz, port: 4000 }
-            periodSeconds: 5
-          # liveness: if it fails, the kubelet restarts the container.
+            httpGet: { path: /readyz, port: 4000 }
+            periodSeconds: 2
           livenessProbe:
             httpGet: { path: /healthz, port: 4000 }
             periodSeconds: 10
           lifecycle:
             preStop:
               exec:
-                # hold termination until the adaptive drain completes the handoff (POST /drain)
-                command: ["/bin/sh", "-c", "wget -q -O- --post-data='' http://127.0.0.1:4000/drain || true"]
+                # the kubelet runs this BEFORE SIGTERM: drain until the handoff is done (POST /drain);
+                # the kubelet stops waiting at the pod's grace and then sends SIGTERM
+                command: ["/bin/sh", "-c", "wget -q -T 900 -O- --post-data='' http://127.0.0.1:4000/drain || true"]
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget

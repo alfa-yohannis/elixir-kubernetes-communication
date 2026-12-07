@@ -101,7 +101,16 @@ defmodule GraceConvergence.Workers do
   """
   @spec survivor() :: node() | nil
   def survivor do
-    case Node.list() do
+    # Optional `:handoff_targets` restricts the choice to the listed nodes that are connected (the
+    # experiments use it to keep a client-only node out of the handoff, and to emulate a survivor
+    # that becomes unreachable). Unset: any connected peer.
+    candidates =
+      case Application.get_env(:grace_convergence, :handoff_targets) do
+        targets when is_list(targets) -> Enum.filter(targets, &(&1 in Node.list()))
+        _ -> Node.list()
+      end
+
+    case candidates do
       [] -> nil
       nodes -> Enum.random(nodes)
     end

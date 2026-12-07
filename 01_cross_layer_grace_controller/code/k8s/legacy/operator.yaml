@@ -1,0 +1,38 @@
+# Cross-layer coordinator. A single replica reads each application pod's /probe, computes an
+# adequate grace, then patches the "grace" Deployment's terminationGracePeriodSeconds (permissions in rbac.yaml).
+# Uses the SAME IMAGE as the application; the GRACE_ROLE=operator env var turns it into the operator.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grace-operator
+  namespace: default
+  labels: { app: grace-operator }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: grace-operator }
+  template:
+    metadata:
+      labels: { app: grace-operator }
+    spec:
+      serviceAccountName: grace-operator
+      containers:
+        - name: operator
+          image: grace:dev # the same image; GRACE_ROLE makes it the operator
+          imagePullPolicy: IfNotPresent
+          resources:
+            requests: { cpu: "50m", memory: "128Mi" }
+            limits:   { cpu: "500m", memory: "256Mi" }
+          # The operator has no HTTP endpoint, so liveness is via exec: `bin/grace_convergence pid`
+          # exits non-zero if the BEAM VM is dead -> the kubelet restarts the pod.
+          livenessProbe:
+            exec: { command: ["/app/bin/grace_convergence", "pid"] }
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          env:
+            - { name: GRACE_ROLE, value: "operator" }
+            - { name: GRACE_DEPLOYMENT, value: "grace" }      # the Deployment being patched
+            - { name: GRACE_SELECTOR, value: "app=grace" }    # the application pod selector
+            - { name: GRACE_NAMESPACE, value: "default" }
+            - name: RELEASE_COOKIE
+              valueFrom: { secretKeyRef: { name: grace-cookie, key: RELEASE_COOKIE } }

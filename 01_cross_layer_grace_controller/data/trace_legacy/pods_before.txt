@@ -1,0 +1,4 @@
+POD                      SPEC_GRACE   IP
+grace-7b479ddc78-8vg6s   6            10.244.0.4
+grace-7b479ddc78-jrwtj   6            10.244.0.9
+grace-7b479ddc78-q69jh   6            10.244.0.3

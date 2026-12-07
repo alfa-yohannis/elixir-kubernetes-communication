@@ -1,0 +1,1 @@
+after: LIVE total=500 nodes=3 per=[0, 324, 176]

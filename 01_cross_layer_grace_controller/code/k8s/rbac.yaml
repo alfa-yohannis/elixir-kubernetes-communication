@@ -1,7 +1,9 @@
 # RBAC = Role-Based Access Control: permissions for "who may do what" against the Kubernetes API.
-# Two identities (ServiceAccounts) with the most minimal permissions (least privilege):
-#   * "grace"          (application): may only read pods/endpoints for libcluster discovery.
-#   * "grace-operator" (operator): reads pods AND patches the application Deployment.
+# Two identities (ServiceAccounts) with the smallest permissions that work (least privilege):
+#   * "grace"          (application): reads pods/endpoints for libcluster discovery.
+#   * "grace-operator" (coordinator): reads the StatefulSet and its pods, and terminates pods, through the
+#                      Eviction API (pods/eviction) or a DELETE (pods), each with its own grace period.
+#                      It cannot edit any workload or template.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -18,7 +20,6 @@ rules:
     resources: ["pods", "endpoints"]
     verbs: ["get", "list", "watch"] # for libcluster's Kubernetes strategy
 ---
-# A RoleBinding binds a Role to a ServiceAccount (granting its permissions).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
@@ -46,10 +47,13 @@ metadata:
 rules:
   - apiGroups: [""]
     resources: ["pods"]
-    verbs: ["get", "list"]
+    verbs: ["get", "list", "watch", "delete"] # read pod state; DELETE with gracePeriodSeconds
+  - apiGroups: [""]
+    resources: ["pods/eviction"]
+    verbs: ["create"]                          # Eviction with deleteOptions.gracePeriodSeconds
   - apiGroups: ["apps"]
-    resources: ["deployments"]
-    verbs: ["get", "list", "patch"] # the core of cross-layer control: patching terminationGracePeriodSeconds
+    resources: ["statefulsets"]
+    verbs: ["get", "list", "watch"]           # updateRevision tells which pods are outdated
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

@@ -1,143 +1,156 @@
-# Artifact: Closing the Grace Gap — Loss-Free Pod Shutdown for Stateful Clustered Applications on Kubernetes
+# Artifact for "Closing the Grace Gap: Sizing Shutdown Deadlines for Stateful Clustered Applications on Kubernetes"
 
-Reference implementation, experiment harnesses, raw measurement data, figure pipeline, and
-manuscript sources for the paper *"Closing the Grace Gap: Loss-Free Pod Shutdown for Stateful
-Clustered Applications on Kubernetes"* (submitted to *Software: Practice and Experience*).
+Version 1.1.0. This snapshot accompanies the revised manuscript submitted to *Software: Practice and
+Experience*. It holds the reference implementation, the experiment harnesses, every measurement and
+Kubernetes trace behind the paper, the figure pipeline, and the manuscript sources. Version 1.0.0, the
+snapshot of the version first submitted, stays in the same Zenodo record as
+`grace-controller-artifact-v1.0.0.tar.gz`; the paper's trace of the submitted design and its latency
+experiments use an image built from it.
 
 **Authors:** Alfa Yohannis (Universitas Pradita) and Alexander Waworuntu (Universitas Multimedia
 Nusantara). **License:** Apache-2.0 (`code/LICENSE`).
 
 ## What this is
 
-Kubernetes bounds pod shutdown with a fixed, operator-chosen
-`terminationGracePeriodSeconds` and then force-kills the pod. For stateful Erlang/BEAM
-clusters (Elixir + libcluster + Horde), the time actually needed to migrate in-memory state
-to surviving pods is not a constant — it grows with the backlog and shrinks with the
-achievable handoff rate. A fixed grace therefore either truncates the migration (state loss)
-or slows every rollout (over-provisioning).
+Kubernetes gives a terminating pod a fixed grace period and then kills it. A stateful Erlang/BEAM
+cluster (Elixir with libcluster and Horde) spends that time moving the departing pod's in-memory state
+to the pods that stay. The time needed grows with the backlog and shrinks with the handoff rate, so a
+fixed grace either cuts the handoff short and loses state, or lets a stalled termination hold up a
+rollout.
 
-This artifact implements a **cross-layer grace-convergence controller** that derives the
-grace period at run time from the runtime's own progress signals:
+The coordinator in this artifact sizes the grace period of each termination:
 
 ```
-g = clamp(T_d + |H|/ρ + T_c + σ, g_min, g_max)
+g = clamp(T_d + B/ρ̂ + T_c + σ, g_min, g_max)
 ```
 
-where `|H|` is the handoff backlog, `ρ` the observed handoff rate (EWMA), `T_c` the cluster
-re-convergence time, `T_d` the connection-drain time, and `σ` a safety margin. A small
-Kubernetes operator reads each pod's probe and patches the Deployment's grace; a blocking
-`preStop` hook drains the pod within that window.
+`B` is the departing pod's handoff backlog, read from its probe; `ρ̂` is half the throughput of the
+previous coordinated termination; `T_c` is the cluster's re-convergence time, `T_d` the
+connection-drain time, and `σ` a safety margin. The coordinator sends `g` with the eviction request
+(`deleteOptions.gracePeriodSeconds`), so the kubelet enforces it for that pod alone. A blocking
+`preStop` hook hands the pod's workers off and returns when the backlog is empty.
+
+## Changes since version 1.0.0
+
+- Where the grace is applied. In 1.0.0 the operator wrote the computed grace into the Deployment's pod
+  template. Kubernetes fixes a pod's grace when the pod is created, unless the deletion request carries
+  its own value, so the patched value reached only pods created afterwards, and each patch started a
+  rollout. `data/trace_legacy/` records this. In 1.1.0 the application runs as a StatefulSet with
+  `updateStrategy: OnDelete`, and the coordinator evicts each pod itself, one at a time and only when
+  every replica is Ready, with that pod's own grace. A pod counts as gone when the pod object with its
+  UID disappears from the API server. With no usable rate history, or when the probe cannot be read,
+  the pod gets `g_max`.
+- The handoff can suspend each worker (`:sys.suspend/2`) before reading its state, so an update that
+  reaches the worker during the handoff is never acknowledged and then lost. The Kubernetes manifests
+  use this mode (`GRACE_HANDOFF_MODE=quiesced`).
+- New harnesses: `prospective.exs` (RQ12), `concurrency.exs` (RQ14), `baselines.exs` (RQ15),
+  `twohost.exs` (RQ16), and `overhead_clean.exs` (RQ4).
+- New Kubernetes scripts and traces for the revised design (RQ4, RQ11, RQ13, and the fail-safe checks).
+  The 1.0.0 manifests are in `code/k8s/legacy/`.
+- `code_guide/`, a guide to the code written for students, is left out of this version because it
+  describes the 1.0.0 design. Version 1.0.0 still contains it.
 
 ## Layout
 
 ```
-code/          Elixir/OTP reference implementation + experiment harnesses
-  app/         the `grace_convergence` application (probe, policy, handoff, shutdown, operator)
-  k8s/         Kubernetes manifests (RBAC, app, operator) + netem/fault-injection scripts
-  analysis/    plot.py — regenerates every figure from data/*.csv
-  Dockerfile   one image; GRACE_ROLE selects the app or operator role
-code_guide/    a step-by-step guide to the code (PDF + LaTeX source), written for students
-data/          every results_*.csv used in the paper — all real measurements, no fabricated data
-figures/       diagram sources (PlantUML) and the rendered evaluation plots
-paper/         the manuscript LaTeX sources (Wiley NJD v5 class; build with XeLaTeX)
-Makefile       one-command reproduction targets (see `make help`)
+code/           Elixir/OTP reference implementation and experiment harnesses
+  app/          the grace_convergence application: probe, policy, handoff, shutdown hook, coordinator
+  app/harness/  one script per experiment; each writes CSV files under data/
+  k8s/          manifests and scripts of the revised design; legacy/ holds those of version 1.0.0
+  analysis/     plot.py renders every figure from data/*.csv
+  Dockerfile    one image; GRACE_ROLE selects the application or the coordinator
+data/           every CSV file and Kubernetes trace behind the paper (real measurements only)
+figures/        diagram sources and the rendered plots
+paper/          manuscript sources (Wiley NJD v5 class; build with XeLaTeX)
+Makefile        reproduction targets (make help)
 ```
 
-Per-directory READMEs document the details: `code/README.md`, `code/app/README.md`
-(how to run every experiment), `code/k8s/README.md` (the Kubernetes deployment),
-`data/README.md` (which harness produced which CSV), `figures/README.md`,
-`paper/README.md` (LaTeX build notes). `code/DESIGN.md` records the
-analysis → requirements → design → validation trail. The code comments,
-`code/` READMEs, and `code/DESIGN.md` are in Indonesian; the paper, this README, and
-`code_guide/` are in English.
+Each directory has a README: `code/README.md`, `code/app/README.md`, `code/k8s/README.md`,
+`data/README.md` (which script produced which file), `figures/README.md`, and `paper/README.md`.
+`code/DESIGN.md` records the analysis, requirements, design, and validation of the prototype.
 
 ## Requirements
 
-- Elixir ≥ 1.16 / Erlang OTP ≥ 26 (`mix`)
-- Python 3 + matplotlib (`pip install -r code/analysis/requirements.txt`) for the figures
-- Docker + `kind` + `kubectl` for the Kubernetes experiments only
-- LaTeX: XeLaTeX for `paper/` (Wiley class requirement); pdfLaTeX for `code_guide/`
+- Elixir 1.16 or later on Erlang/OTP 26 or later. The experiments outside Kubernetes ran on
+  Erlang/OTP 29 with Elixir 1.20; the container image uses `elixir:1.16-alpine`.
+- Python 3 with matplotlib (`code/analysis/requirements.txt`) for the figures.
+- Docker, kind, and kubectl for the Kubernetes experiments (we used kind 0.23 with Kubernetes 1.30).
+- XeLaTeX for the manuscript.
+- `noisy.exs` and `prospective.exs` pin the two nodes to disjoint cores with Linux `taskset` and
+  expect 16 logical cores; set `LEAVER_CPUS` and `SURV_CPUS` (for example `0-3` and `4-7`) on other
+  machines.
 
 ## Quick start
 
 ```sh
-# Unit tests (grace policy, no cluster needed)
-cd code/app && mix deps.get && mix test
-
-# Real 2-node BEAM cluster integration test
-MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix test --only cluster
-
-# Full experiment suite -> data/*.csv (from code/app; each script spawns its own peer node)
-MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run harness/run.exs
-MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run harness/sweep.exs
-MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run harness/repeats.exs
-MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run harness/scale.exs
-MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run harness/presence.exs
-
-# Regenerate every figure from the CSVs
-python3 code/analysis/plot.py
+cd code/app && mix deps.get && mix test      # 24 unit tests, no cluster needed
+MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix test --only cluster   # two-node handoff tests
 ```
-
-Or use the Makefile from this directory: `make deps`, `make test`, `make experiments`,
-`make figures`, `make reproduce`.
 
 ## Reproducing each result
 
-Every number and figure in the paper comes from a CSV in `data/`, and every CSV is
-regenerated by one harness. Run the command, then `python3 code/analysis/plot.py` to
-re-render the figures:
-
-| Command (from `code/app`) | Writes | Paper figure / table |
-|---|---|---|
-| `... mix run harness/run.exs` | `results_runs.csv` | two-load loss & grace-budget figures |
-| `... mix run harness/sweep.exs` | `results_sweep.csv`, `results_rollout.csv`, `results_overhead.csv`, `results_sensitivity.csv` | load-sweep, invariant, rollout, sensitivity figures + overhead table |
-| `... mix run harness/repeats.exs` | `results_runs_ci.csv`, `results_rollout_ci.csv` | confidence intervals (N=10 table, N=5 rollout) |
-| `... mix run harness/scale.exs` | `results_scale.csv` | per-node scalability figure |
-| `... mix run harness/presence.exs` | `results_presence.csv` | Phoenix.Presence convergence figure |
-| `... mix run harness/noisy.exs` | `results_noisy.csv` | CPU-contention robustness (appendix) |
-| `... mix run harness/multinode.exs` | `results_multinode*.csv` | multi-node distribution runs |
-| `bash code/k8s/netem.sh` (kind) | `results_netem.csv` | real-latency figure |
-| `bash code/k8s/netem_jitter.sh` (kind) | `results_netem_jitter.csv` | fluctuating-latency table |
-| `bash code/k8s/faults.sh` (kind) | (log output) | fail-safe validation table |
-
-where `...` is the launcher `MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S`.
-The shipped CSVs are the exact runs behind the paper; re-running overwrites them with your
-machine's measurements — the qualitative pattern (fixed short grace loses state, the
-adaptive controller loses none while granting far less than the defensive cap) is what
-should reproduce, while absolute timings vary with hardware.
-
-### Kubernetes experiments (real cluster on kind)
+Every harness runs from `code/app` with a named node and starts its own survivor node:
 
 ```sh
-kind create cluster --name grace
-docker build -t grace:dev code/
-kind load docker-image grace:dev --name grace
-kubectl apply -f code/k8s/rbac.yaml -f code/k8s/app.yaml -f code/k8s/operator.yaml
-kubectl rollout status deploy/grace
-kubectl logs deploy/grace-operator      # "operator: pods=N grace=Ms"
-bash code/k8s/netem.sh                  # real inter-pod latency -> rate/grace tracking
-bash code/k8s/faults.sh                 # fail-safe validation
-kind delete cluster --name grace
+MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run harness/<script>.exs
 ```
 
-> **Warning:** never clean up experiment nodes with `pkill -f '...@127.0.0.1'` — the pattern
-> matches your own shell's command line and kills it. Kill orphan `beam.smp` processes by PID.
+| Script | Writes (under `data/`) | Paper |
+|---|---|---|
+| `run.exs` | `results_runs.csv` | RQ1, RQ2: the two table loads |
+| `sweep.exs` | `results_sweep.csv`, `results_rollout.csv`, `results_overhead.csv`, `results_sensitivity.csv` | RQ1 to RQ5: load sweep, rolling update, overhead, sensitivity |
+| `repeats.exs` | `results_runs_ci.csv`, `results_rollout_ci.csv` | confidence intervals (10 and 5 repeats) |
+| `overhead_clean.exs` | standard output | RQ4: overhead medians |
+| `scale.exs` | `results_scale.csv` | RQ6 |
+| `noisy.exs` | `results_noisy.csv` | unthrottled drains, idle and under CPU contention |
+| `presence.exs` | `results_presence.csv` | RQ8 |
+| `multinode.exs` | `results_multinode.csv`, `results_multinode_dist.csv`, `results_reactive.csv` | RQ9, RQ10 |
+| `prospective.exs` | `results_prospective.csv` | RQ12 |
+| `concurrency.exs` | `results_concurrency.csv`, `results_concurrency_hot.csv` | RQ14 |
+| `baselines.exs` | `results_baselines.csv` | RQ15 |
+| `twohost.exs` | `results_twohost_*.csv` | RQ16; needs a second machine (commands in the script's header) |
 
-## Headline results (all measured; see `data/` and the paper's Evaluation)
+`python3 code/analysis/plot.py` then renders the figures into `figures/`.
 
-- A fixed 30 s grace loses ~25% of in-flight state once migration outlasts it; the adaptive
-  controller loses 0% while reserving up to ~19× less time than a defensive 300 s grace.
-- The granted grace tracks the actual need across load sweeps; loss/grace are exactly
-  reproducible across repeats (CI = 0).
-- Controller overhead: probe ~4 µs, ~6 KB/process, ~8k handoffs/s; the operator patches the
-  Deployment's grace from live backlog on a real kind cluster.
-- Per-node drain ceiling ≈30–35k stateful processes (the delta-CRDT registry, not the
-  controller, is the limit); under real injected latency the rate estimate collapses with
-  RTT and the grace saturates at its cap, as designed.
+Re-running a harness overwrites its CSV file with your machine's measurements. Absolute times depend on
+the hardware. The pattern should reproduce: a fixed short grace loses state once the handoff outlasts
+it, and the adaptive grace loses none while granting far less time than a defensive cap.
 
-## Building the documents
+### Kubernetes (kind)
 
 ```sh
-cd paper && latexmk -xelatex main.tex        # the manuscript (XeLaTeX required)
-cd code_guide && latexmk -pdf main.tex       # the code guide (pdfLaTeX)
+bash code/k8s/setup_v2.sh        # builds grace:v2, creates the three-node kind cluster grace2, applies the manifests
+bash code/k8s/run_traces_v2.sh   # rollout traces, the run beyond g_max, fail-safe checks, node drains, overhead
+kind delete cluster --name grace2
+```
+
+They write `data/trace_v2_cold/`, `trace_v2_warm/`, `trace_v2_beyond/`, `trace_drain/`,
+`trace_faults_v2/`, and `k8s_coord_overhead.txt` (RQ4, RQ11, RQ13, and the fail-safe table).
+
+The trace of the submitted design (RQ11) and the latency experiments (RQ7) run on a one-node cluster
+with the manifests in `code/k8s/legacy/` and an image built from version 1.0.0. `code/k8s/README.md`
+gives the commands.
+
+> Never clean up experiment nodes with `pkill -f '...@127.0.0.1'`: the pattern matches your own
+> shell's command line and kills it. Kill stray `beam.smp` processes by PID.
+
+## Headline results
+
+All measured; the paper's Evaluation section gives the details.
+
+- A fixed 30 s grace loses 25% of the state in transit once the handoff outlasts it, and a grace tuned
+  to past handoffs loses 41% when the backlog doubles. The coordinator loses none.
+- A drain hook capped at 300 s is equally safe and fast, but the coordinator ends a stalled termination
+  after 86 s instead of 300 s.
+- On a three-node kind cluster every pod the coordinator evicted got the grace computed for it. A grace
+  written into the pod template, as in version 1.0.0, reached only pods created afterwards.
+- Halving the measured rate prevented loss under steady contention, but not after a sudden threefold
+  slowdown.
+- Beyond the 120 s cap the coordinator loses state like any bounded policy.
+- Suspending each worker before copying its state preserved every acknowledged client update.
+
+## Building the manuscript
+
+```sh
+cd paper && latexmk -xelatex main.tex
 ```

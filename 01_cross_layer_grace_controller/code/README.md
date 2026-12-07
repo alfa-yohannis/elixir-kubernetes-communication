@@ -1,43 +1,47 @@
-# code/ — artifact & experiment harnesses
+# code/: artifact and experiment harnesses
 
-Reference implementation of the grace-convergence controller together with the harnesses that
-produce `../data/` and `../figures/`. See `DESIGN.md` for the analysis → requirements → design →
-validation trail, and `app/README.md` / `k8s/README.md` for how to run everything.
+Reference implementation of the grace-convergence controller and the harnesses that produce `../data/`
+and `../figures/`. `DESIGN.md` records the analysis, requirements, design, and validation;
+`app/README.md` and `k8s/README.md` explain how to run everything.
 
-## Layout (as built)
+## Layout
 ```
 code/
 ├── app/                        # Elixir/OTP mix project `grace_convergence`
-│   ├── lib/grace_convergence/  #   grace (policy), probe, workers, stateful_worker, handoff,
-│   │                           #   shutdown (preStop), probe_http, operator (kubectl-based), harness
-│   ├── harness/                #   run.exs, sweep.exs, repeats.exs (CIs), scale.exs (scalability) + scripts/
-│   ├── test/                   #   grace_test (6 unit), cluster_handoff_test (2, :peer 2-node)
-│   └── config/                 #   config/test/prod (prod = libcluster Kubernetes strategy)
-├── k8s/                        # rbac.yaml, app.yaml, operator.yaml + netem.sh (real latency), faults.sh
+│   ├── lib/grace_convergence/  #   grace (policy), probe, workers, stateful_worker, handoff, shutdown
+│   │                           #   (preStop drain), probe_http, operator (the coordinator), load_client,
+│   │                           #   presence, harness
+│   ├── harness/                #   one script per experiment (run, sweep, repeats, overhead_clean, scale,
+│   │                           #   noisy, presence, multinode, prospective, concurrency, baselines, twohost)
+│   ├── test/                   #   24 unit tests; 2 two-node cluster tests (:peer)
+│   └── config/                 #   config/test/prod (prod = libcluster Kubernetes strategy) + runtime.exs
+├── k8s/                        # manifests and scripts of the revised design; legacy/ = version 1.0.0
 ├── analysis/plot.py            # data/*.csv -> figures/*.pdf (matplotlib)
-└── Dockerfile                  # one multi-stage image; GRACE_ROLE switches app vs operator
+└── Dockerfile                  # one multi-stage image; GRACE_ROLE selects the application or the coordinator
 ```
 
-## Experiment scenarios (baselines)
-- (a) static 30 s, (b) over-provisioned 300 s, (c) preStop fixed sleep, (d) the **adaptive
-  controller** — swept over the handoff backlog `|H|` and the rate `ρ`.
+## The coordinator
+`lib/grace_convergence/operator.ex` is a GenServer that calls `kubectl`; it does not use an operator
+framework. The application runs as a StatefulSet with `updateStrategy: OnDelete`. The coordinator evicts
+out-of-date pods, and pods a coordinated drain marked, one at a time and only when every replica is
+Ready, each with its own grace in `deleteOptions.gracePeriodSeconds`. The grace comes from the pod's
+backlog (its `/probe`) and half the throughput of the previous coordinated termination; with no usable
+history, or when the probe cannot be read, the pod gets g_max. Version 1.0.0 patched the Deployment
+template's `terminationGracePeriodSeconds` instead, which reached only pods created afterwards; its
+manifests are in `k8s/legacy/`.
 
-## Status
-- **Local BEAM:** 6/6 unit + 2/2 two-node cluster integration tests pass; the full experiment
-  suite produces the real `../data/*.csv`.
-- **Kubernetes (kind):** app + operator deployed; the operator patches
-  `terminationGracePeriodSeconds` from the runtime backlog; the real-latency (`tc netem`) and
-  fail-safe injection experiments ran on the cluster.
-- The coordinator is a **`kubectl`-based GenServer operator**
-  (`lib/grace_convergence/operator.ex`), **not** Bonny.
+## Policies compared
+A fixed 30 s grace, an over-provisioned 300 s grace, a fixed `preStop` sleep, a fixed grace tuned on
+past terminations, a hook that drains until done under a 300 s cap, and the adaptive controller, over
+the handoff backlog `|H|`, the handoff rate `ρ`, load spikes, slowdowns, and stalled handoffs.
 
 ## Reproduction
 ```bash
-# BEAM experiments (from code/app), then figures:
-MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run harness/run.exs   # + sweep/repeats/scale
+# BEAM experiments (from code/app), then the figures:
+MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run harness/run.exs   # and the other harnesses
 python3 analysis/plot.py
-# Kubernetes: see k8s/README.md, then bash k8s/netem.sh and bash k8s/faults.sh
+# Kubernetes: bash k8s/setup_v2.sh && bash k8s/run_traces_v2.sh (see k8s/README.md)
 ```
-Toolchain: Elixir/Erlang/mix + Docker; `kind` + `kubectl` on the PATH.
-**Never run `pkill -f '…@127.0.0.1'`** around the harnesses (the pattern matches your own running
-shell's command line → exit 144).
+Toolchain: Elixir, Erlang, and mix; Docker, `kind`, and `kubectl` on the PATH for Kubernetes.
+**Never run `pkill -f '…@127.0.0.1'`** around the harnesses: the pattern matches your own shell's
+command line and kills it (exit 144).

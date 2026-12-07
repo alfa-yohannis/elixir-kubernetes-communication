@@ -1,6 +1,8 @@
-# Cross-layer coordinator. A single replica reads each application pod's /probe, computes an
-# adequate grace, then patches the "grace" Deployment's terminationGracePeriodSeconds (permissions in rbac.yaml).
-# Uses the SAME IMAGE as the application; the GRACE_ROLE=operator env var turns it into the operator.
+# Cross-layer coordinator (revised design). One replica. It replaces the StatefulSet's outdated pods,
+# and the pods a coordinated drain asked for (annotation grace.io/evict=requested, see grace-drain.sh),
+# one at a time: it reads the pod's /probe, computes that pod's grace, and evicts it with
+# deleteOptions.gracePeriodSeconds = grace. It never edits a template (permissions in rbac.yaml).
+# Uses the SAME IMAGE as the application; GRACE_ROLE=operator turns it into the coordinator.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -18,21 +20,24 @@ spec:
       serviceAccountName: grace-operator
       containers:
         - name: operator
-          image: grace:dev # the same image; GRACE_ROLE makes it the operator
+          image: grace:v2 # the same image; GRACE_ROLE makes it the coordinator
           imagePullPolicy: IfNotPresent
           resources:
             requests: { cpu: "50m", memory: "128Mi" }
             limits:   { cpu: "500m", memory: "256Mi" }
-          # The operator has no HTTP endpoint, so liveness is via exec: `bin/grace_convergence pid`
-          # exits non-zero if the BEAM VM is dead -> the kubelet restarts the pod.
+          # No HTTP endpoint, so liveness is via exec: `bin/grace_convergence pid` exits non-zero if the
+          # BEAM VM is dead -> the kubelet restarts the pod.
           livenessProbe:
             exec: { command: ["/app/bin/grace_convergence", "pid"] }
             initialDelaySeconds: 20
             periodSeconds: 30
           env:
             - { name: GRACE_ROLE, value: "operator" }
-            - { name: GRACE_DEPLOYMENT, value: "grace" }      # the Deployment being patched
-            - { name: GRACE_SELECTOR, value: "app=grace" }    # the application pod selector
+            - { name: GRACE_STATEFULSET, value: "grace" }    # the workload whose pods it terminates
+            - { name: GRACE_SELECTOR, value: "app=grace" }   # the application pod selector
             - { name: GRACE_NAMESPACE, value: "default" }
+            - { name: GRACE_RATE_SOURCE, value: "history" }  # previous termination's measured throughput
+            - { name: GRACE_RATE_BIAS, value: "0.5" }        # ... halved (conservative estimate)
+            - { name: GRACE_ACTUATION, value: "evict" }      # Eviction API (respects the PDB); or "delete"
             - name: RELEASE_COOKIE
               valueFrom: { secretKeyRef: { name: grace-cookie, key: RELEASE_COOKIE } }

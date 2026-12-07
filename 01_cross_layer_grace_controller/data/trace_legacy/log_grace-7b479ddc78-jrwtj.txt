@@ -1,0 +1,29 @@
+2026-11-12T02:37:20.248869119Z 
+2026-11-12T02:37:20.248908491Z 02:37:20.248 [error] [libcluster:k8s] request to kubernetes failed!: {:failed_connect, [{:to_address, {~c"kubernetes.default.svc.cluster.local", 443}}, {:inet, [:inet], :nxdomain}]}
+2026-11-12T02:37:20.249052319Z 
+2026-11-12T02:37:20.249061005Z 02:37:20.248 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+2026-11-12T02:37:20.252365701Z 
+2026-11-12T02:37:20.252373553Z 02:37:20.252 [info] Running GraceConvergence.ProbeHTTP with Bandit 1.12.0 at 0.0.0.0:4000 (http)
+2026-11-12T02:37:28.256586918Z 
+2026-11-12T02:37:28.256601603Z 02:37:28.256 [error] [libcluster:k8s] request to kubernetes failed!: {:failed_connect, [{:to_address, {~c"kubernetes.default.svc.cluster.local", 443}}, {:inet, [:inet], :nxdomain}]}
+2026-11-12T02:37:36.262197721Z 
+2026-11-12T02:37:36.262209949Z 02:37:36.262 [error] [libcluster:k8s] request to kubernetes failed!: {:failed_connect, [{:to_address, {~c"kubernetes.default.svc.cluster.local", 443}}, {:inet, [:inet], :nxdomain}]}
+2026-11-12T02:37:44.269390550Z 
+2026-11-12T02:37:44.269400756Z 02:37:44.269 [error] [libcluster:k8s] request to kubernetes failed!: {:failed_connect, [{:to_address, {~c"kubernetes.default.svc.cluster.local", 443}}, {:inet, [:inet], :nxdomain}]}
+2026-11-12T02:37:49.824140944Z 
+2026-11-12T02:37:49.824156048Z 02:37:49.823 [info] [libcluster:k8s] connected to :"grace@10.244.0.4"
+2026-11-12T02:37:49.828824909Z 
+2026-11-12T02:37:49.828830823Z 02:37:49.828 [info] [libcluster:k8s] connected to :"grace@10.244.0.3"
+2026-11-12T02:37:49.833392830Z 
+2026-11-12T02:37:49.833402080Z 02:37:49.833 [info] [libcluster:k8s] connected to :"grace@10.244.0.7"
+2026-11-12T02:37:49.833768508Z 
+2026-11-12T02:37:49.833778215Z 02:37:49.833 [info] [libcluster:k8s] connected to :"grace@10.244.0.8"
+2026-11-12T02:37:49.842724869Z 
+2026-11-12T02:37:49.842735059Z 02:37:49.842 [info] [libcluster:k8s] connected to :"grace@10.244.0.10"
+2026-12-07T03:59:44.457498342Z 
+2026-12-07T03:59:44.457513028Z 03:59:44.457 [info] drain policy=m3 grace=6s backlog=0 rate=10.0/s
+2026-12-07T03:59:44.461490434Z 
+2026-12-07T03:59:44.461500814Z 03:59:44.461 [notice] SIGTERM received - shutting down
+2026-12-07T03:59:44.461502802Z 
+2026-12-07T03:59:44.463865287Z 
+2026-12-07T03:59:44.463892371Z 03:59:44.463 [info] drain policy=m3 grace=6s backlog=0 rate=10.0/s

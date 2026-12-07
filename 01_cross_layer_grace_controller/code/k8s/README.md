@@ -1,60 +1,68 @@
-# k8s/ — the Kubernetes deployment
+# k8s/: the Kubernetes deployment
 
-The controller's actual Kubernetes integration. (The core grace/handoff/probe logic was first
-validated on a pure BEAM cluster **without** Kubernetes — that is the cheap way to test it. These
-manifests put the controller on a real cluster; running them requires a local cluster.)
+The manifests in this directory deploy the revised design. The design submitted first, whose operator
+patched the Deployment template's `terminationGracePeriodSeconds`, is kept in `legacy/` because the
+paper traces it (RQ11) and because the latency experiments ran on it.
 
-## Contents of this directory
-- `rbac.yaml` — ServiceAccount + Role: the app lists pods/endpoints (libcluster discovery);
-  the operator reads pods and **patches the app Deployment's `terminationGracePeriodSeconds`**.
-- `app.yaml` — a headless `Service` (BEAM distribution discovery), the stateful `Deployment`
-  (readiness/liveness on `/healthz`; an adaptive `preStop` hook that `POST`s to `/drain` so
-  termination is **blocked until the handoff completes**), a distribution-cookie `Secret`, and a
-  `PodDisruptionBudget`.
-- `operator.yaml` — the cross-layer coordinator `Deployment` (same image, `GRACE_ROLE=operator`;
-  `GraceConvergence.Operator` reads each pod's `/probe`, computes the grace via
-  `Grace.compute/2`, and patches the Deployment). The operator is just a plain GenServer that
-  shells out to `kubectl` (System.cmd) — **not** Bonny.
-- `netem.sh` — **the real-network-latency experiment.** Injects `tc netem` delay on the survivor
-  pod's egress (nsenter into the pod netns from the kind node) and measures, via the release's
-  `rpc`, the inter-pod RTT, the achievable handoff rate ρ≈1/RTT, and the resulting grace →
-  `../../data/results_netem.csv`.
-  **Pause the operator first** (otherwise the backlog the experiment creates triggers a rolling
-  update that kills the leaving node).
-- `faults.sh` — **fail-safe validation.** Injects three faults (operator crash, unusable probe,
-  revoked RBAC patch permission) and shows the conservative response (recovery / g_max fallback /
-  no crash).
-- `../Dockerfile` — one image for both roles (`GRACE_ROLE` switches between app and operator; the
-  runtime is `elixir:1.16-alpine` to match the builder's OpenSSL — a mismatch once caused a
-  CrashLoopBackOff in the crypto NIF).
+## The revised design (this directory)
+- `rbac.yaml`: ServiceAccounts and Roles. The application lists pods and endpoints for libcluster
+  discovery. The coordinator may read pods and the StatefulSet and create `pods/eviction`; it may not
+  edit any workload or template. It also holds `delete` on pods, used only by the alternative
+  actuation mode (`GRACE_ACTUATION=delete`), which bypasses the disruption budget.
+- `app.yaml`: the headless `Service` for BEAM discovery, the distribution-cookie `Secret`, the
+  `PodDisruptionBudget` (`maxUnavailable: 1`), and the `StatefulSet` with `updateStrategy: OnDelete`
+  and a template grace of 120 s (g_max, used for terminations the coordinator does not start). The
+  `preStop` hook POSTs to `/drain`, which returns when the handoff is complete; its `wget` timeout of
+  900 s exceeds any grace, so the kubelet's deadline is the one that binds. Readiness reads `/readyz`,
+  which fails as soon as a drain starts.
+- `operator.yaml`: the coordinator, a one-replica Deployment of the same image with
+  `GRACE_ROLE=operator`. `GraceConvergence.Operator` replaces the StatefulSet's out-of-date pods, and
+  pods marked `grace.io/evict=requested`, one at a time and only when every replica is Ready. For each
+  pod it reads `/probe`, computes the grace with `Grace.compute/2` from the backlog and half the
+  throughput of its previous coordinated termination (g_max with no usable history), and evicts the
+  pod with that grace in `deleteOptions.gracePeriodSeconds`. It records the throughput once the pod
+  object with that UID is gone; a termination that reached its grace is censored and clears the
+  history. It calls `kubectl` (System.cmd); it does not use an operator framework.
+- `grace-drain.sh NODE`: coordinated node drain. Cordons the node and marks its application pods; the
+  coordinator evicts them with their own grace, then `kubectl drain` removes the rest.
+- `kind-3node.yaml`: one control-plane node and two workers.
 
-## How the cross-layer loop maps to the paper
-- **Convergence probe** → `/probe` on each app pod (`GraceConvergence.Probe`).
-- **Adaptive termination hook** → `preStop` → `POST /drain` → `GraceConvergence.Shutdown` (blocked
-  until `GraceConvergence.Handoff` empties the backlog, bounded by `g_max`).
-- **Coordinator** → `GraceConvergence.Operator` patches `terminationGracePeriodSeconds`.
-- **Membership layer** → the libcluster Kubernetes strategy (`config/prod.exs`) via the headless
-  service.
+## Scripts for the revised design
+- `setup_v2.sh`: builds `grace:v2`, creates the kind cluster `grace2`, loads the image, applies the
+  manifests.
+- `run_traces_v2.sh`: runs the following in the order of the paper's runs.
+- `trace_v2.sh`: a coordinator-driven rollout over three pods with given backlogs (`BACKLOGS`), traced
+  (cold and warm rollouts, and the run beyond g_max).
+- `trace_drain.sh`: a plain `kubectl drain` and a coordinated drain, traced.
+- `trace_faults_v2.sh`: fail-safe checks (coordinator deleted mid-rollout; eviction permission
+  revoked).
+- `coord_overhead.sh`: the coordinator's pass time, memory, and CPU at steady state.
+- `k8s_recorder.py` records API snapshots every 0.5 s; `trace_analyze.py` lists every pod that
+  received a DELETE with its applied and spec grace; `trace_events.py` merges the coordinator's log,
+  the hook's log, and the snapshots into the order of events of each coordinated termination
+  (`events.csv`).
 
-## Running it — needs `kind` + `kubectl` on the PATH and `docker`
+## The submitted design (`legacy/`) and the latency experiments
+`legacy/{rbac,app,operator}.yaml` deploy the submitted design (a Deployment whose template grace the
+operator patches) on a one-node cluster `grace`. Its image `grace:dev` is built from version 1.0.0 of
+the artifact (`grace-controller-artifact-v1.0.0.tar.gz`, in the same Zenodo record as this version),
+not from this tree, whose coordinator expects a StatefulSet. `legacy/trace_legacy.sh`
+traces it. `netem.sh` and `netem_jitter.sh` (RQ7, real inter-pod latency) and `faults.sh` (the
+submitted version's fault checks) run on that cluster; `netem.sh` pauses the operator while it runs,
+since the backlog it creates would otherwise start a rollout.
+
 ```bash
 kind create cluster --name grace
-docker build -t grace:dev code/             # build the image
+mkdir -p /tmp/grace-v1 && tar -xzf grace-controller-artifact-v1.0.0.tar.gz -C /tmp/grace-v1
+docker build -t grace:dev /tmp/grace-v1/code/
 kind load docker-image grace:dev --name grace
-kubectl apply -f code/k8s/rbac.yaml -f code/k8s/app.yaml -f code/k8s/operator.yaml
-kubectl rollout status deploy/grace
-kubectl logs deploy/grace-operator          # "operator: pods=N grace=Ms"
-bash code/k8s/netem.sh                       # real latency -> rate/grace
-bash code/k8s/faults.sh                       # fail-safe validation (table in the paper)
-kind delete cluster --name grace             # tear down
+kubectl apply -f code/k8s/legacy/rbac.yaml -f code/k8s/legacy/app.yaml -f code/k8s/legacy/operator.yaml
+bash code/k8s/legacy/trace_legacy.sh
+bash code/k8s/netem.sh
+bash code/k8s/netem_jitter.sh
+kind delete cluster --name grace
 ```
 
-> Status: **this deployment ran on a `kind` cluster.** A 3-replica Deployment formed a BEAM
-> cluster via the libcluster Kubernetes strategy, and the operator patched the Deployment's
-> `terminationGracePeriodSeconds` from 6 s (idle) to 26 s once ~190 stateful processes/pod had
-> accumulated at a handoff rate of 10/s — the cross-layer loop confirmed on a real orchestrator.
-> The quantitative loss/efficiency numbers in the paper come from the controlled BEAM-cluster
-> experiments; this deployment validates the manifests and the operator's control loop. The
-> cluster was also scaled to **6 replicas** (the operator handled all six probes), and both the
-> **real-latency** experiment (`netem.sh`) and the **fail-safe** injection (`faults.sh`) ran on
-> it. Tear down with `kind delete cluster --name grace`.
+`../Dockerfile` builds one image for both roles (`GRACE_ROLE` selects the application or the
+coordinator). The runtime stage uses `elixir:1.16-alpine` to match the builder's OpenSSL; a mismatch
+once caused a CrashLoopBackOff in the crypto NIF.

@@ -12,13 +12,13 @@ digraph control_loop {
 
   // Row 1 (left -> right): columns 260 pt apart; rows only 150 pt apart
   start  [shape=circle, label="", width=0.34, height=0.34, fixedsize=true, style=filled, fillcolor="#000000", color="#000000", pos="90,0!"];
-  measure[label="Measure runtime state\n(backlog, handoff rate,\nconvergence time)", pos="230,0!"];
-  size   [label="Compute grace period\nand rollout pace",                            pos="490,0!"];
-  drain  [label="SIGTERM:\ndrain and hand off state",                                pos="750,0!"];
+  measure[label="Read next pod's probe\n(backlog, convergence)\nand rate history", pos="230,0!"];
+  size   [label="Compute its grace g;\nevict it with g",                            pos="490,0!"];
+  drain  [label="preStop (before\nSIGTERM): drain and\nhand off state",                                pos="750,0!"];
 
   // Row 2 (right -> left)
   decide [shape=diamond, width=2.5, height=1.4, label="handoff\ncomplete?",          pos="750,-150!"];
-  done   [label="Clean shutdown\n(before SIGKILL)",                                  pos="490,-150!"];
+  done   [label="Hook returns; SIGTERM;\nexit before SIGKILL",                                  pos="490,-150!"];
   stop   [shape=doublecircle, label="", width=0.34, height=0.34, fixedsize=true, style=filled, fillcolor="#000000", color="#000000", pos="330,-150!"];
 
   start -> measure;

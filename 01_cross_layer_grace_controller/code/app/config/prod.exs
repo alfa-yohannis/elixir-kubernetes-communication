@@ -1,5 +1,10 @@
 import Config
 
+# In Kubernetes the termination hook drains until the backlog is empty. The deadline that matters is
+# the grace the coordinator gave this pod's DELETE/eviction (metadata.deletionGracePeriodSeconds),
+# which the kubelet enforces; :hook_cap only bounds a drain nothing else would stop.
+config :grace_convergence, grace_policy: :until_done, hook_cap: 600
+
 # In Kubernetes, form the cluster from the headless service via the Kubernetes strategy.
 # (Requires RBAC for the pod to list endpoints; see ../k8s/.)
 config :grace_convergence, :topologies,

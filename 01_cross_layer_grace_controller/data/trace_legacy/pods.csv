@@ -1,0 +1,10 @@
+pod,uid,rev,created,spec_grace,delete_call,deleted,del_grace,tmpl_grace,ep_term,exited,exit,reason,gone
+grace-7b479ddc78-jrwtj,5af4e909,7b479ddc78,-14636017.7,6,3.3,4.04,6,26,4.04,4.3,0,Completed,5.55
+grace-7b479ddc78-8vg6s,97541884,7b479ddc78,-14636022.7,6,5.3,5.55,6,26,5.55,13.3,137,Error,14.55
+grace-7b479ddc78-q69jh,e208adab,7b479ddc78,-14636022.7,6,5.3,5.55,6,26,5.55,13.3,137,Error,14.55
+grace-67d644fc46-rbmpw,27a9e37c,67d644fc46,5.3,26,8.3,9.05,26,24,9.05,10.3,0,Completed,11.55
+grace-67d644fc46-2pbpn,a67ef6b4,67d644fc46,3.3,26,10.3,10.55,26,24,10.55,38.3,137,Error,39.55
+grace-67d644fc46-ddt7v,3d8867b7,67d644fc46,3.3,26,10.3,10.55,26,24,10.55,11.3,0,Completed,12.55
+grace-7f86dd5f76-j9xdx,e7b8c68b,7f86dd5f76,10.3,24,13.3,14.05,24,6,14.05,,,,15.55
+grace-7f86dd5f76-lbmdd,97bfe92d,7f86dd5f76,8.3,24,16.3,16.55,24,6,16.55,42.3,137,Error,43.56
+grace-7f86dd5f76-znxpw,c9502809,7f86dd5f76,8.3,24,16.3,16.55,24,6,16.55,17.3,0,Completed,18.55

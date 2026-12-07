@@ -58,6 +58,14 @@ defmodule GraceConvergence.StatefulWorker do
   @doc "Increments the worker's update counter asynchronously (to test/mutate its state)."
   def touch(id), do: GenServer.cast(via(id), :touch)
 
+  @doc """
+  Increments the worker's update counter **synchronously** and returns the new value. The reply is
+  the acknowledgement a client relies on: an update acknowledged here must survive a handoff. Used
+  by the concurrent-update experiment (`harness/concurrency.exs`), which counts acknowledged
+  updates per worker and compares them with the counter found after the handoff.
+  """
+  def incr(id, timeout \\ 1_000), do: GenServer.call(via(id), :incr, timeout)
+
   # --- GenServer callbacks (run inside the worker process) ---------------------------------------
 
   @impl true
@@ -72,6 +80,12 @@ defmodule GraceConvergence.StatefulWorker do
   @impl true
   # Answer a :state request with the entire state map (this is what handoff reads before moving it).
   def handle_call(:state, _from, data), do: {:reply, data, data}
+
+  # Acknowledged update: increment the counter and reply with the new value.
+  def handle_call(:incr, _from, data) do
+    data = Map.update(data, :updates, 1, &(&1 + 1))
+    {:reply, data.updates, data}
+  end
 
   @impl true
   # Handle :touch by incrementing the `:updates` counter (starting from 1 if not yet present).

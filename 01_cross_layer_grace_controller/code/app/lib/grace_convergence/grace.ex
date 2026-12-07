@@ -54,6 +54,9 @@ defmodule GraceConvergence.Grace do
     * `:sigma`    – safety margin added to the estimate (default 5).
     * `:t_d`      – assumed drain time for in-flight work (default 1).
     * `:fallback` – grace used when the handoff duration cannot be estimated (default `g_max`).
+    * `:rate_bias` – factor in (0, 1] applied to the measured rate before it is used (default 1.0).
+                    A value below 1 makes the rate estimate conservative (Proposition 1 needs
+                    rho_hat <= rho); the coordinator uses 0.5.
 
   Returns a non-negative integer number of seconds.
   """
@@ -65,6 +68,10 @@ defmodule GraceConvergence.Grace do
     sigma = Keyword.get(opts, :sigma, 5)
     t_d = Keyword.get(opts, :t_d, 1)
     fallback = Keyword.get(opts, :fallback, g_max)
+    bias = Keyword.get(opts, :rate_bias, 1.0)
+
+    # The conservative correction scales the rate (not the result), so a backlog of 0 still needs 0 s.
+    reading = bias_rate(reading, bias)
 
     # The core decision. `handoff_seconds/1` returns the estimated handoff duration (B / rho) OR the
     # atom `:unknown` when it cannot be estimated from this reading.
@@ -80,6 +87,13 @@ defmodule GraceConvergence.Grace do
     # `max(_, g_min)` raises values that are too small; `min(_, g_max)` caps ones that are too large.
     g |> max(g_min) |> min(g_max) |> round()
   end
+
+  # Multiply a usable rate by the bias; leave unusable readings alone (they take the fallback path).
+  defp bias_rate(%{rate_eps: r} = reading, bias)
+       when is_number(r) and r > 0 and is_number(bias) and bias > 0,
+       do: %{reading | rate_eps: r * bias}
+
+  defp bias_rate(reading, _bias), do: reading
 
   # --- handoff_seconds/1 : estimate of B / rho, the time to move the entire backlog --------------
   # Elixir tries function clauses top to bottom and uses the FIRST one that matches (pattern + guard),

@@ -5,28 +5,37 @@
 ELIXIR := MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run
 PY     ?= python3
 
-.PHONY: help deps test cluster-test experiments figures paper reproduce clean
+.PHONY: help deps test cluster-test experiments k8s figures paper reproduce clean
 
 help:            ## Show the list of targets
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-14s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-14s %s\n", $$1, $$2}'
 
 deps:            ## Install dependencies (Elixir + Python)
 	cd code/app && mix deps.get
 	$(PY) -m pip install -r code/analysis/requirements.txt
 
-test:            ## Unit tests (grace policy + Probe/EWMA + property)
+test:            ## Unit tests (grace policy, probe, coordinator decisions)
 	cd code/app && mix test
 
 cluster-test:    ## 2-node BEAM cluster integration tests (:peer)
 	cd code/app && MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix test --only cluster
 
-experiments:     ## Run all BEAM experiments -> data/*.csv
+experiments:     ## Run the one-host BEAM experiments -> data/*.csv (takes hours; twohost.exs needs a second machine)
 	cd code/app && $(ELIXIR) harness/run.exs
 	cd code/app && $(ELIXIR) harness/sweep.exs
 	cd code/app && $(ELIXIR) harness/repeats.exs
+	cd code/app && $(ELIXIR) harness/overhead_clean.exs
 	cd code/app && $(ELIXIR) harness/scale.exs
+	cd code/app && $(ELIXIR) harness/noisy.exs
 	cd code/app && $(ELIXIR) harness/presence.exs
 	cd code/app && $(ELIXIR) harness/multinode.exs
+	cd code/app && $(ELIXIR) harness/prospective.exs
+	cd code/app && $(ELIXIR) harness/concurrency.exs
+	cd code/app && $(ELIXIR) harness/baselines.exs
+
+k8s:             ## Kubernetes experiments of the revised design (kind; see code/k8s/README.md)
+	bash code/k8s/setup_v2.sh
+	bash code/k8s/run_traces_v2.sh
 
 figures:         ## Render the figures from data/*.csv -> figures/*.pdf
 	$(PY) code/analysis/plot.py

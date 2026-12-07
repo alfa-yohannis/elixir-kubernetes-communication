@@ -54,6 +54,13 @@ defmodule GraceConvergence.Probe do
   @doc "Resets the entire rate history to a clean state (used between experiment scenarios)."
   def reset, do: GenServer.call(__MODULE__, :reset)
 
+  @doc """
+  Records `n` workers whose state did not survive a handoff even though the handoff loop reached
+  them: the state could not be read, or no survivor accepted the placement. These are losses that
+  the "workers left behind at the deadline" count does not see, so the experiments add them.
+  """
+  def record_lost(n \\ 1), do: GenServer.cast(__MODULE__, {:lost, n})
+
   # --- GenServer callbacks (run inside the probe process) ----------------------------------------
 
   @impl true
@@ -92,10 +99,13 @@ defmodule GraceConvergence.Probe do
   # Drain started: forget the last handoff timestamp (see `mark_drain_start/0`).
   def handle_cast(:drain_start, s), do: {:noreply, %{s | last_ts: nil}}
 
+  # A handoff reached a worker but its state did not survive (see `record_lost/1`).
+  def handle_cast({:lost, n}, s), do: {:noreply, %{s | lost: s.lost + n}}
+
   # --- private helpers ---------------------------------------------------------------------------
 
-  # An empty state record: no rate yet, no timestamp yet, nothing handed off yet.
-  defp fresh, do: %{rate_eps: 0.0, last_ts: nil, handed: 0}
+  # An empty state record: no rate yet, no timestamp yet, nothing handed off or lost yet.
+  defp fresh, do: %{rate_eps: 0.0, last_ts: nil, handed: 0, lost: 0}
 
   # Assemble the public reading map from internal state plus a few direct cluster queries.
   defp build_reading(s) do
@@ -112,7 +122,11 @@ defmodule GraceConvergence.Probe do
       in_flight: backlog,
       # "Converged" = either we are connected to another node, or there is nothing left to move.
       converged?: Node.list() != [] or backlog == 0,
-      handed_off: s.handed
+      handed_off: s.handed,
+      # workers the handoff reached but whose state did not survive (unreadable / unplaceable)
+      lost: s.lost,
+      # true once the termination hook has started draining this node
+      draining: GraceConvergence.Shutdown.draining?()
     }
   end
 

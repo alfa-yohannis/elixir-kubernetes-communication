@@ -1,0 +1,10 @@
+# Smaller kind cluster for the revised design's traces: one control-plane node and two workers. Use it
+# where the host's inotify limits (fs.inotify.max_user_instances, default 128) cannot start the 4-node
+# cluster. The three application pods share the two workers, so a drain moves one or two of them.
+#   kind create cluster --name grace2 --config code/k8s/kind-3node.yaml
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+  - role: worker
+  - role: worker

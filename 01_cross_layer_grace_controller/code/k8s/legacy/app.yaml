@@ -1,0 +1,96 @@
+# Stateful Elixir/OTP application on Kubernetes. Contains four objects:
+#   1) Secret    : BEAM distribution cookie (shared secret so nodes can trust each other).
+#   2) Service   : "headless" Service for inter-node discovery (libcluster).
+#   3) Deployment: the application pods, with an adaptive preStop hook + readiness/liveness probes.
+#   4) PodDisruptionBudget: limit on how many pods may be disrupted at once.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: grace-cookie
+  namespace: default
+stringData:
+  RELEASE_COOKIE: "grace-cluster-cookie"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grace-headless
+  namespace: default
+spec:
+  clusterIP: None # headless: gives per-pod DNS for BEAM distribution (not a single virtual IP)
+  selector:
+    app: grace
+  ports:
+    - name: http
+      port: 4000
+    - name: epmd
+      port: 4369
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grace
+  namespace: default
+  labels: { app: grace }
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: grace }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1 # pacing: together with the blocking preStop, the next pod is held until this pod's handoff completes
+      maxSurge: 1
+  template:
+    metadata:
+      labels: { app: grace }
+    spec:
+      serviceAccountName: grace
+      # initial grace; the operator patches it to match the handoff need at runtime
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: grace
+          image: grace:dev
+          imagePullPolicy: IfNotPresent
+          # requests = minimum guarantee for the scheduler; limits = upper bound (prevents noisy-neighbor/OOM).
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits:   { cpu: "1",    memory: "512Mi" }
+          ports:
+            - { name: http, containerPort: 4000 }
+            - { name: epmd, containerPort: 4369 }
+          env:
+            - name: GRACE_ROLE
+              value: "app"
+            # POD_IP is taken from the Downward API; used as the BEAM node name (grace@<POD_IP>).
+            - name: POD_IP
+              valueFrom: { fieldRef: { fieldPath: status.podIP } }
+            - name: RELEASE_DISTRIBUTION
+              value: "name"
+            - name: RELEASE_NODE
+              value: "grace@$(POD_IP)"
+            - name: RELEASE_COOKIE
+              valueFrom: { secretKeyRef: { name: grace-cookie, key: RELEASE_COOKIE } }
+          # readiness: when the pod may receive traffic.
+          readinessProbe:
+            httpGet: { path: /healthz, port: 4000 }
+            periodSeconds: 5
+          # liveness: if it fails, the kubelet restarts the container.
+          livenessProbe:
+            httpGet: { path: /healthz, port: 4000 }
+            periodSeconds: 10
+          lifecycle:
+            preStop:
+              exec:
+                # hold termination until the adaptive drain completes the handoff (POST /drain)
+                command: ["/bin/sh", "-c", "wget -q -O- --post-data='' http://127.0.0.1:4000/drain || true"]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: grace
+  namespace: default
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: { app: grace }

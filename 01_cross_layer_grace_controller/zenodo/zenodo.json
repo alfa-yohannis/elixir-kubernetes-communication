@@ -1,15 +1,16 @@
 {
-  "_comment": "Zenodo metadata. Record: https://zenodo.org/records/21503147 (DOI 10.5281/zenodo.21503147, reserved; draft as of 2026-07-23). Before publishing on Zenodo: set the real creators below (draft currently says Anonymous), switch license CC-BY-4.0 -> Apache-2.0, use this title, and add the description/keywords. The DOI is already wired into paper/main.tex, declarations/README.md, and submission/form-fields.md.",
+  "_comment": "Zenodo metadata. Record: https://zenodo.org/records/21503147 (DOI 10.5281/zenodo.21503147, reserved; unpublished draft). Version 1.1.0 goes into the same draft next to the 1.0.0 tarball, which stays because the legacy image of the submitted design is built from it. The draft is published on acceptance; at that point set related_identifiers to the paper's DOI. The DOI is wired into paper/main.tex, declarations/README.md, and submission/form-fields.md.",
   "doi": "10.5281/zenodo.21503147",
-  "title": "Artifact: Closing the Grace Gap — Loss-Free Pod Shutdown for Stateful Clustered Applications on Kubernetes",
+  "version": "1.1.0",
+  "title": "Artifact: Closing the Grace Gap: Sizing Shutdown Deadlines for Stateful Clustered Applications on Kubernetes",
   "upload_type": "software",
-  "description": "Reference implementation, experiment harnesses, raw measurement data, and figure pipeline for the paper 'Closing the Grace Gap: Loss-Free Pod Shutdown for Stateful Clustered Applications on Kubernetes' (submitted to Software: Practice and Experience). Contains the Elixir/OTP grace-convergence controller (libcluster + Horde + a kubectl-based Kubernetes operator + adaptive preStop hook), all harnesses (run/sweep/repeats/scale/noisy/presence, netem and netem_jitter, fault injection), every results_*.csv used in the paper, and the matplotlib pipeline that regenerates every figure.",
+  "description": "Reference implementation, experiment harnesses, raw measurements, Kubernetes traces, and figure pipeline for the paper 'Closing the Grace Gap: Sizing Shutdown Deadlines for Stateful Clustered Applications on Kubernetes' (revised manuscript, Software: Practice and Experience). Version 1.1.0 (grace-controller-artifact-v1.1.0.tar.gz) holds the revised design: an Elixir/OTP coordinator that evicts each pod of a StatefulSet with that pod's own grace period, sized from the pod's handoff backlog and half the throughput of the previous termination, a preStop hook that hands the pod's state off and returns when done, the harnesses for every experiment in the paper, every results CSV and Kubernetes trace, and the matplotlib pipeline that renders the figures. Version 1.0.0 (grace-controller-artifact-v1.0.0.tar.gz) is the snapshot of the version first submitted, whose operator patched the Deployment template; the paper traces that design with an image built from it.",
   "creators": [
     {"name": "Yohannis, Alfa", "affiliation": "Universitas Pradita", "orcid": "0000-0003-4425-3731"},
     {"name": "Waworuntu, Alexander", "affiliation": "Universitas Multimedia Nusantara"}
   ],
   "license": "Apache-2.0",
-  "keywords": ["Kubernetes", "Erlang", "BEAM", "Elixir", "OTP", "graceful shutdown", "rolling update", "fault tolerance", "cross-layer coordination", "Horde", "libcluster", "terminationGracePeriodSeconds"],
+  "keywords": ["Kubernetes", "Erlang", "BEAM", "Elixir", "OTP", "graceful shutdown", "rolling update", "eviction", "grace period", "fault tolerance", "cross-layer coordination", "Horde", "libcluster", "terminationGracePeriodSeconds"],
   "related_identifiers": [
     {"relation": "isSupplementTo", "identifier": "[paper DOI once assigned]", "resource_type": "publication-article"}
   ]

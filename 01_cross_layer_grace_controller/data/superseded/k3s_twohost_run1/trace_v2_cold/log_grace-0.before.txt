@@ -1,0 +1,39 @@
+2026-12-07T22:15:18.861128227+07:00 
+2026-12-07T22:15:18.861149123+07:00 15:15:18.860 [info] [libcluster:local] connected to :"grace@10.42.0.4"
+2026-12-07T22:15:23.761990988+07:00 
+2026-12-07T22:15:23.762030110+07:00 15:15:23.761 [error] [libcluster:k8s] request to kubernetes failed!: {:failed_connect, [{:to_address, {~c"kubernetes.default.svc.cluster.local", 443}}, {:inet, [:inet], :nxdomain}]}
+2026-12-07T22:15:23.762147982+07:00 
+2026-12-07T22:15:23.762152910+07:00 15:15:23.761 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+2026-12-07T22:15:23.764898762+07:00 
+2026-12-07T22:15:23.764906788+07:00 15:15:23.764 [info] Running GraceConvergence.ProbeHTTP with Bandit 1.12.0 at 0.0.0.0:4000 (http)
+2026-12-07T22:15:31.768021000+07:00 
+2026-12-07T22:15:31.768042031+07:00 15:15:31.767 [error] [libcluster:k8s] request to kubernetes failed!: {:failed_connect, [{:to_address, {~c"kubernetes.default.svc.cluster.local", 443}}, {:inet, [:inet], :nxdomain}]}
+2026-12-07T22:15:39.774633104+07:00 
+2026-12-07T22:15:39.774653786+07:00 15:15:39.774 [error] [libcluster:k8s] request to kubernetes failed!: {:failed_connect, [{:to_address, {~c"kubernetes.default.svc.cluster.local", 443}}, {:inet, [:inet], :nxdomain}]}
+2026-12-07T22:18:40.887168384+07:00 
+2026-12-07T22:18:40.887188731+07:00 15:18:40.886 [info] [libcluster:local] connected to :"grace@10.42.0.6"
+2026-12-07T22:18:42.569334778+07:00 
+2026-12-07T22:18:42.569358635+07:00 15:18:42.569 [debug] {:"grace@10.42.0.3", 1796656523762820}: falling back to sending entire crdt
+2026-12-07T22:19:22.100005703+07:00 
+2026-12-07T22:19:22.100029305+07:00 15:19:22.099 [warning] [libcluster:k8s] unable to connect to :"grace@10.42.1.6"
+2026-12-07T22:19:25.141309434+07:00 
+2026-12-07T22:19:25.141322653+07:00 15:19:25.141 [info] HOOK event=drain_begin t_ms=1796656765140 node=grace@10.42.0.3 policy=until_done limit_s=600 backlog=352 rate=10.0/s
+2026-12-07T22:19:33.297753035+07:00 
+2026-12-07T22:19:33.297793632+07:00 15:19:33.297 [debug] {:"grace@10.42.0.3", 1796656523762820}: falling back to sending entire crdt
+2026-12-07T22:19:48.306329417+07:00 
+2026-12-07T22:19:48.306356838+07:00 15:19:48.305 [debug] {:"grace@10.42.0.3", 1796656523762820}: falling back to sending entire crdt
+2026-12-07T22:19:48.613256497+07:00 
+2026-12-07T22:19:48.613270475+07:00 15:19:48.612 [debug] {:"grace@10.42.0.3", 1796656523762820}: falling back to sending entire crdt
+2026-12-07T22:20:04.185332266+07:00 
+2026-12-07T22:20:04.185368022+07:00 15:20:04.184 [info] HOOK event=drain_end t_ms=1796656804184 node=grace@10.42.0.3 result=:ok handed_off=352 unplaced=0
+2026-12-07T22:20:04.190155598+07:00 
+2026-12-07T22:20:04.190165184+07:00 15:20:04.190 [notice] SIGTERM received - shutting down
+2026-12-07T22:20:04.190167840+07:00 
+2026-12-07T22:20:04.192065892+07:00 
+2026-12-07T22:20:04.192076231+07:00 15:20:04.191 [info] TERM event=begin t_ms=1796656804191 node=grace@10.42.0.3 backlog=0
+2026-12-07T22:20:04.192083987+07:00 
+2026-12-07T22:20:04.192085670+07:00 15:20:04.191 [info] TERM event=drain_begin t_ms=1796656804191 node=grace@10.42.0.3 policy=until_done limit_s=600 backlog=0 rate=8.963/s
+2026-12-07T22:20:04.192136294+07:00 
+2026-12-07T22:20:04.192144524+07:00 15:20:04.192 [info] TERM event=drain_end t_ms=1796656804192 node=grace@10.42.0.3 result=:ok handed_off=352 unplaced=0
+2026-12-07T22:20:04.192233066+07:00 
+2026-12-07T22:20:04.192244962+07:00 15:20:04.192 [info] TERM event=end t_ms=1796656804192 node=grace@10.42.0.3 lost=0

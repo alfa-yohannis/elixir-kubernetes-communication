@@ -220,7 +220,7 @@ FUNCTION {format.names}
   numnames 'namesleft :=
   { namesleft #0 > }
 
-  {s nameptr "{ll }{v}{f{}}" format.name$ 't :=
+  {s nameptr "{ll}{ v}{ f{}}" format.name$ 't :=
     namesleft #1 >
     {t * ", " * }
     {t}
@@ -232,10 +232,9 @@ FUNCTION {format.names}
   while$
 
   etal
-    {", et al. "}
-    {". "}
+    {", et al. " *}
+    {add.period$ " " *}
   if$
-  *
 }
 
 FUNCTION {format.authors}
@@ -452,9 +451,9 @@ FUNCTION {format.chapter.pages}
 FUNCTION {format.in.ed.booktitle}
 { booktitle empty$
     { "In: " }
-    { "In: " 
+    { "In: "
       editor empty$
-    'skip$
+    { booktitle emphasize * }
     { " " * format.editors * " " * booktitle emphasize * "" * }
       if$
     }
@@ -637,7 +636,7 @@ FUNCTION {add.space}
 
 FUNCTION {doi.base}
 {
-  "http://dx.doi.org/"
+  "https://doi.org/"
 }
 
 FUNCTION {init.bib.doi}
@@ -694,7 +693,7 @@ FUNCTION {add.doi}
 FUNCTION {format.doi}
 { doi empty$
     { "" }
-    { default.name.doi.prefix doi *
+    { default.name.doi.prefix "\detokenize{" * doi * "}" *
       link.tag.open swap$ * link.tag.shut *
     }
   if$
@@ -750,6 +749,7 @@ FUNCTION {book}
   bookformat.date "year" output.check
   new.block
   note output
+  format.doi output
   fin.entry
 }
 
@@ -846,8 +846,18 @@ FUNCTION {inproceedings}
     { format.in.ed.booktitle "booktitle" output.check
       format.bvolume add.period$ add.space output
       format.number.series add.period$ add.space output
-            organization add.period$ add.space output
-      publisher output
+      organization empty$
+        'skip$
+        { organization add.period$ add.space output }
+      if$
+      publisher empty$
+        'skip$
+        { duplicate$ #-1 #2 substring$ ". " =
+            { publisher output }
+            { ". " publisher * output }
+          if$
+        }
+      if$
       inproformat.date "year" output.check
       format.ppaddress output
       format.pages output
@@ -858,6 +868,7 @@ FUNCTION {inproceedings}
   if$
   new.block
   note output
+  format.doi output
   fin.entry
 }
 
@@ -924,8 +935,11 @@ FUNCTION {misc}
       blank.sep
     }
   if$
-  howpublished add.semicolon add.space output
-  format.date output
+  year empty$
+    { howpublished output }
+    { howpublished add.semicolon add.space output
+      format.date output }
+  if$
   new.block
   note output
   fin.entry

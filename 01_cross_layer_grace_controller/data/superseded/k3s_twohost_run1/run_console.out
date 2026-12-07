@@ -1,0 +1,270 @@
+2026-12-07 22:17:42  trace_v2_cold
+== 0. baseline: 2026-12-07T22:17:42+07:00
+Waiting for deployment "grace-operator" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "grace-operator" rollout to finish: 1 old replicas are pending termination...
+deployment "grace-operator" successfully rolled out
+NAME      READY   STATUS    RESTARTS   AGE     IP          NODE       NOMINATED NODE   READINESS GATES
+grace-0   1/1     Running   0          2m39s   10.42.0.3   envy       <none>           <none>
+grace-1   1/1     Running   0          2m39s   10.42.1.4   thinkpad   <none>           <none>
+grace-2   1/1     Running   0          2m39s   10.42.0.4   envy       <none>           <none>
+grace-64f54f6c7b grace-64f54f6c7b
+== 1. backlogs 50 150 300 at 10/s (2026-12-07T22:17:56+07:00)
+  grace-0 BACKLOG 50
+  grace-1 BACKLOG 150
+  grace-2 BACKLOG 300
+before: LIVE total=500 nodes=3 per=[50, 300, 150]
+== 2. template change -> coordinator-driven rollout (2026-12-07T22:18:03+07:00)
+  revision grace-64f54f6c7b -> grace-669d5c5767
+  grace-2 replaced and Ready (2026-12-07T22:18:41+07:00)
+  grace-1 replaced and Ready (2026-12-07T22:19:25+07:00)
+  grace-0 replaced and Ready (2026-12-07T22:20:09+07:00)
+== 3. final state (2026-12-07T22:20:19+07:00)
+after: LIVE total=500 nodes=3 per=[0, 324, 176]
+NAME      READY   STATUS    RESTARTS   AGE    IP          NODE       NOMINATED NODE   READINESS GATES
+grace-0   1/1     Running   0          15s    10.42.0.7   envy       <none>           <none>
+grace-1   1/1     Running   0          61s    10.42.1.6   thinkpad   <none>           <none>
+grace-2   1/1     Running   0          101s   10.42.0.6   envy       <none>           <none>
+t0 = 1796656683.269 (unix s); 288 snapshots over 136.3 s
+
+workload template grace changes:
+  t=   -8.25  StatefulSet/grace  generation=1  template_grace=120
+  t=    0.26  StatefulSet/grace  generation=2  template_grace=120
+
+pods that received a DELETE:
+  pod                          rev         spec   DELETE delGr tmpl  epTerm  exited exit    gone
+  grace-2                      grace-64f54f6c7b  120    -0.27   120  120    0.76   34.73    0   36.01
+  grace-1                      grace-64f54f6c7b  120    37.73    78  120   38.58       -    -   76.33
+  grace-0                      grace-64f54f6c7b  120    81.73    99  120   81.75  121.73    0  122.78
+
+3 deletions; 2 enforced a grace different from the template value at that moment
+== done: /data2/projects/elixir-kubernetes-communication/01_cross_layer_grace_controller/revision/multihost_k8s/traces/k3s_20261207_2217/trace_v2_cold
+2026-12-07 22:20:26  trace_v2_warm
+== 0. baseline: 2026-12-07T22:20:26+07:00
+NAME      READY   STATUS    RESTARTS   AGE    IP          NODE       NOMINATED NODE   READINESS GATES
+grace-0   1/1     Running   0          32s    10.42.0.7   envy       <none>           <none>
+grace-1   1/1     Running   0          78s    10.42.1.6   thinkpad   <none>           <none>
+grace-2   1/1     Running   0          118s   10.42.0.6   envy       <none>           <none>
+grace-64f54f6c7b grace-669d5c5767
+== 1. backlogs 300 150 50 at 10/s (2026-12-07T22:20:39+07:00)
+  grace-0 BACKLOG 300
+  grace-1 BACKLOG 150
+  grace-2 BACKLOG 50
+before: LIVE total=500 nodes=3 per=[300, 50, 150]
+== 2. template change -> coordinator-driven rollout (2026-12-07T22:20:46+07:00)
+  revision grace-669d5c5767 -> grace-55864c48bb
+  grace-2 replaced and Ready (2026-12-07T22:20:57+07:00)
+  grace-1 replaced and Ready (2026-12-07T22:21:26+07:00)
+  grace-0 replaced and Ready (2026-12-07T22:22:17+07:00)
+== 3. final state (2026-12-07T22:22:27+07:00)
+after: LIVE total=500 nodes=3 per=[0, 324, 176]
+NAME      READY   STATUS    RESTARTS   AGE   IP          NODE       NOMINATED NODE   READINESS GATES
+grace-0   1/1     Running   0          15s   10.42.0.9   envy       <none>           <none>
+grace-1   1/1     Running   0          68s   10.42.1.7   thinkpad   <none>           <none>
+grace-2   1/1     Running   0          94s   10.42.0.8   envy       <none>           <none>
+t0 = 1796656846.156 (unix s); 217 snapshots over 101.9 s
+
+workload template grace changes:
+  t=   -8.53  StatefulSet/grace  generation=2  template_grace=120
+  t=   -0.02  StatefulSet/grace  generation=3  template_grace=120
+
+pods that received a DELETE:
+  pod                          rev         spec   DELETE delGr tmpl  epTerm  exited exit    gone
+  grace-2                      grace-669d5c5767  120    -0.16    18  120    0.48    6.84    0    8.49
+  grace-1                      grace-669d5c5767  120    10.84    69  120   11.14   32.84    0   34.67
+  grace-0                      grace-669d5c5767  120    39.84   115  120   40.18   85.84    0   87.82
+
+3 deletions; 3 enforced a grace different from the template value at that moment
+== done: /data2/projects/elixir-kubernetes-communication/01_cross_layer_grace_controller/revision/multihost_k8s/traces/k3s_20261207_2217/trace_v2_warm
+2026-12-07 22:22:35  trace_v2_beyond
+== 0. baseline: 2026-12-07T22:22:35+07:00
+NAME      READY   STATUS    RESTARTS   AGE    IP          NODE       NOMINATED NODE   READINESS GATES
+grace-0   1/1     Running   0          33s    10.42.0.9   envy       <none>           <none>
+grace-1   1/1     Running   0          86s    10.42.1.7   thinkpad   <none>           <none>
+grace-2   1/1     Running   0          112s   10.42.0.8   envy       <none>           <none>
+grace-64f54f6c7b grace-55864c48bb
+== 1. backlogs 0 0 1500 at 10/s (2026-12-07T22:22:48+07:00)
+  grace-2 BACKLOG 1500
+before: LIVE total=1500 nodes=3 per=[0, 1500, 0]
+== 2. template change -> coordinator-driven rollout (2026-12-07T22:22:53+07:00)
+  revision grace-55864c48bb -> grace-7bcb87c6c7
+  grace-2 replaced and Ready (2026-12-07T22:25:01+07:00)
+  grace-1 replaced and Ready (2026-12-07T22:26:22+07:00)
+  grace-0 replaced and Ready (2026-12-07T22:27:53+07:00)
+== 3. final state (2026-12-07T22:28:04+07:00)
+after: LIVE total=1064 nodes=3 per=[0, 659, 405]
+NAME      READY   STATUS    RESTARTS   AGE    IP           NODE       NOMINATED NODE   READINESS GATES
+grace-0   1/1     Running   0          15s    10.42.0.11   envy       <none>           <none>
+grace-1   1/1     Running   0          110s   10.42.1.8    thinkpad   <none>           <none>
+grace-2   1/1     Running   0          3m7s   10.42.0.10   envy       <none>           <none>
+t0 = 1796656973.525 (unix s); 601 snapshots over 311.3 s
+
+workload template grace changes:
+  t=   -7.21  StatefulSet/grace  generation=3  template_grace=120
+  t=   -0.01  StatefulSet/grace  generation=4  template_grace=120
+
+pods that received a DELETE:
+  pod                          rev         spec   DELETE delGr tmpl  epTerm  exited exit    gone
+  grace-2                      grace-55864c48bb  120     1.48   120  120    1.49  123.48  137  124.28
+  grace-1                      grace-55864c48bb  120   126.48   120  120  126.97  199.48    0  200.76
+  grace-0                      grace-55864c48bb  120   207.48   120  120  208.15  295.48    0  296.65
+
+3 deletions; 0 enforced a grace different from the template value at that moment
+== done: /data2/projects/elixir-kubernetes-communication/01_cross_layer_grace_controller/revision/multihost_k8s/traces/k3s_20261207_2217/trace_v2_beyond
+2026-12-07 22:28:12  trace_faults_v2
+== F1 coordinator killed mid-rollout (2026-12-07T22:28:17+07:00)
+F1 before: LIVE total=450 nodes=3 per=[150, 150, 150]
+F1 first eviction in flight; deleting coordinator pod grace-operator-575c5b5bc8-f9rlg (2026-12-07T22:28:26+07:00)
+pod "grace-operator-575c5b5bc8-f9rlg" deleted
+F1 new coordinator: grace-operator-575c5b5bc8-2fv6c
+F1 after: LIVE total=450 nodes=3 per=[0, 257, 193]
+== F2 eviction permission revoked (2026-12-07T22:30:26+07:00)
+F2 before: LIVE total=450 nodes=3 per=[150, 150, 150]
+F2 restarts before: grace-operator-575c5b5bc8-2fv6c=0 
+role.rbac.authorization.k8s.io/grace-operator patched
+NAME      READY   STATUS    RESTARTS   AGE     IP           NODE       NOMINATED NODE   READINESS GATES
+grace-0   1/1     Running   0          53s     10.42.0.13   envy       <none>           <none>
+grace-1   1/1     Running   0          104s    10.42.1.10   thinkpad   <none>           <none>
+grace-2   1/1     Running   0          2m18s   10.42.0.12   envy       <none>           <none>
+F2 deleting during revoke: 0
+F2 restarts during: grace-operator-575c5b5bc8-2fv6c=1 
+F2 eviction permission restored (2026-12-07T22:31:04+07:00)
+F2 after: LIVE total=450 nodes=3 per=[0, 286, 164]
+F2 restarts after: grace-operator-575c5b5bc8-2fv6c=1 
+t0 = 1796657297.834 (unix s); 539 snapshots over 284.1 s
+
+workload template grace changes:
+  t=    0.03  StatefulSet/grace  generation=4  template_grace=120
+  t=    6.54  StatefulSet/grace  generation=5  template_grace=120
+  t=  135.46  StatefulSet/grace  generation=6  template_grace=120
+
+pods that received a DELETE:
+  pod                          rev         spec   DELETE delGr tmpl  epTerm  exited exit    gone
+  grace-2                      grace-7bcb87c6c7  120     7.17   120  120    8.04   25.17    0   27.06
+  grace-1                      grace-7bcb87c6c7  120    30.17   120  120   30.97       -    -   61.68
+  grace-0                      grace-7bcb87c6c7  120    67.17   100  120   67.88  110.17    0  112.23
+  grace-2                      grace-78588d4b68  120   168.17   120  120   168.5  186.17    0  187.72
+  grace-1                      grace-78588d4b68  120   192.17    65  120  193.23  222.17    0  223.91
+  grace-0                      grace-78588d4b68  120   228.17    93  120  228.66       -    -  272.57
+
+6 deletions; 3 enforced a grace different from the template value at that moment
+== done: /data2/projects/elixir-kubernetes-communication/01_cross_layer_grace_controller/revision/multihost_k8s/traces/k3s_20261207_2217/trace_faults_v2
+2026-12-07 22:33:09  trace_drain
+NAME      READY   STATUS    RESTARTS   AGE    IP           NODE       NOMINATED NODE   READINESS GATES
+grace-0   1/1     Running   0          24s    10.42.0.15   envy       <none>           <none>
+grace-1   1/1     Running   0          73s    10.42.1.11   thinkpad   <none>           <none>
+grace-2   1/1     Running   0          109s   10.42.0.14   envy       <none>           <none>
+== plain: grace-2 on envy (2026-12-07T22:33:14+07:00)
+  grace-2 BACKLOG 200
+plain before: LIVE total=200 nodes=3 per=[0, 200, 0]
+node/envy cordoned
+evicting pod kube-system/coredns-645bdb8675-8kkxv
+evicting pod default/grace-0
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/coredns-645bdb8675-8kkxv evicted
+pod/grace-0 evicted
+evicting pod default/grace-2
+pod/grace-2 evicted
+node/envy drained
+plain after: LIVE total=200 nodes=3 per=[104, 96, 0]
+== coordinated: grace-1 on thinkpad (2026-12-07T22:34:11+07:00)
+  grace-1 BACKLOG 200
+coordinated before: LIVE total=200 nodes=3 per=[0, 200, 0]
+node/thinkpad cordoned
+pod/grace-0 annotated
+pod/grace-1 annotated
+pod/grace-2 annotated
+marked; the coordinator evicts them one at a time (kubectl logs deploy/grace-operator | grep COORD)
+node/thinkpad already cordoned
+evicting pod kube-system/coredns-645bdb8675-hz25s
+evicting pod default/grace-operator-575c5b5bc8-2fv6c
+pod/coredns-645bdb8675-hz25s evicted
+pod/grace-operator-575c5b5bc8-2fv6c evicted
+node/thinkpad drained
+coordinated after: LIVE total=200 nodes=3 per=[0, 56, 144]
+t0 = 1796657594.764 (unix s); 260 snapshots over 130.0 s
+
+workload template grace changes:
+  t=    0.02  StatefulSet/grace  generation=6  template_grace=120
+
+pods that received a DELETE:
+  pod                          rev         spec   DELETE delGr tmpl  epTerm  exited exit    gone
+  grace-0                      grace-5b7f5dd867  120     5.24   120  120    5.53    6.24    0    8.03
+  grace-2                      grace-5b7f5dd867  120    10.24   120  120   11.03   37.24    0   38.65
+  grace-2                      grace-5b7f5dd867  120    64.24     6  120   65.19   65.24    0   67.19
+  grace-1                      grace-5b7f5dd867  120    69.24    62  120   70.19   93.24    0   95.31
+  grace-0                      grace-5b7f5dd867  120    98.24    32  120    98.9  113.24    0   114.5
+
+5 deletions; 3 enforced a grace different from the template value at that moment
+== /data2/projects/elixir-kubernetes-communication/01_cross_layer_grace_controller/revision/multihost_k8s/traces/k3s_20261207_2217/trace_drain
+  pod=grace-2 uid=8aa20a46 backlog=0 basis=empty rate_used=none g=6 g_max_all=62 applied_grace=6 spec_grace=120 decide=-0.19 evict=0.0 deletion_seen=0.36 hook_begin=0.26 ep_terminating=0.36 pod_not_ready=1.86 ep_not_serving=1.36 hook_end=0.26 sigterm=0.27 exit=0.41 exit_code=0 gone_api=2.37 gone_coord=2.62 replacement_ready=5.26 handed_off=0 unplaced=0 hook_result=:ok censored=false
+  pod=grace-1 uid=5117a037 backlog=200 basis=history rate_used=3.56 g=62 g_max_all=62 applied_grace=62 spec_grace=120 decide=-0.13 evict=0.0 deletion_seen=-0.03 hook_begin=0.02 ep_terminating=-0.03 pod_not_ready=4.97 ep_not_serving=4.97 hook_end=22.72 sigterm=22.73 exit=23.01 exit_code=0 gone_api=25.08 gone_coord=25.4 replacement_ready=27.99 handed_off=200 unplaced=0 hook_result=:ok censored=false
+  pod=grace-0 uid=1e1e8afc backlog=101 basis=history rate_used=3.94 g=32 g_max_all=32 applied_grace=32 spec_grace=120 decide=-0.24 evict=0.0 deletion_seen=0.39 hook_begin=0.02 ep_terminating=0.39 pod_not_ready=5.4 ep_not_serving=5.4 hook_end=13.79 sigterm=13.8 exit=14.73 exit_code=0 gone_api=15.99 gone_coord=None replacement_ready=None handed_off=101 unplaced=0 hook_result=:ok censored=None
+== done: /data2/projects/elixir-kubernetes-communication/01_cross_layer_grace_controller/revision/multihost_k8s/traces/k3s_20261207_2217/trace_drain
+2026-12-07 22:35:33  k8s_coord_overhead
+pod=grace-operator-575c5b5bc8-qmq46 date=2026-12-07T22:35:33+07:00 passes=30
+PASS_MS median=203.7 min=133.7 max=696.7
+BEAM_MEMORY_MIB erlang_memory_total=72.0
+CONTAINER_MEMORY_MIB cgroup=99 beam_vmrss=130
+CPU_60S_USEC 5921802
+tunnel up: /home/alfa/.kube/grace-mh-tunnel.yaml
+2026-12-07 22:36:48  trace_cond_delay0
+conditions: delay_ms=0 rate=10 rate_after=none drain_during=0 backlogs=150 150 150 observer=kubectl,--kubeconfig,/home/alfa/.kube/grace-mh-tunnel.yaml
+== 0. fresh coordinator, pods Ready (2026-12-07T22:36:49+07:00)
+Waiting for deployment "grace-operator" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "grace-operator" rollout to finish: 1 old replicas are pending termination...
+deployment "grace-operator" successfully rolled out
+NAME                              READY   STATUS    RESTARTS   AGE     IP           NODE       NOMINATED NODE   READINESS GATES
+grace-0                           1/1     Running   0          116s    10.42.0.19   envy       <none>           <none>
+grace-1                           1/1     Running   0          2m15s   10.42.0.18   envy       <none>           <none>
+grace-2                           1/1     Running   0          2m43s   10.42.0.17   envy       <none>           <none>
+grace-operator-774b6bb5d8-5cvvx   1/1     Running   0          15s     10.42.1.15   thinkpad   <none>           <none>
+== 1. backlogs 150 150 150 at 10/s (2026-12-07T22:37:07+07:00)
+  grace-0 BACKLOG 150
+  grace-1 BACKLOG 150
+  grace-2 BACKLOG 150
+before: LIVE total=450 nodes=3 per=[150, 150, 150]
+kubectl_ms_without_delay=71
+coordinator_pass_ms_without_delay=372.1
+== 2. template change -> coordinator-driven rollout (2026-12-07T22:37:16+07:00)
+  revision grace-5b7f5dd867 -> grace-5d4c58dfc9
+  grace-2 at the new revision and Ready on thinkpad (2026-12-07T22:37:40+07:00)
+  grace-1 at the new revision and Ready on envy (2026-12-07T22:38:13+07:00)
+  grace-0 at the new revision and Ready on envy (2026-12-07T22:38:58+07:00)
+== 3. final state (2026-12-07T22:39:09+07:00)
+after: LIVE total=450 nodes=3 per=[0, 168, 282]
+NAME                              READY   STATUS    RESTARTS   AGE     IP           NODE       NOMINATED NODE   READINESS GATES
+grace-0                           1/1     Running   0          15s     10.42.0.22   envy       <none>           <none>
+grace-1                           1/1     Running   0          60s     10.42.0.21   envy       <none>           <none>
+grace-2                           1/1     Running   0          94s     10.42.1.16   thinkpad   <none>           <none>
+grace-operator-774b6bb5d8-5cvvx   1/1     Running   0          2m21s   10.42.1.15   thinkpad   <none>           <none>
+t0 = 1796657837.082 (unix s); 225 snapshots over 112.9 s
+
+workload template grace changes:
+  t=  -12.80  StatefulSet/grace  generation=6  template_grace=120
+  t=   -0.11  StatefulSet/grace  generation=7  template_grace=120
+
+pods that received a DELETE:
+  pod                          rev         spec   DELETE delGr tmpl  epTerm  exited exit    gone
+  grace-2                      grace-5b7f5dd867  120     1.92   120  120    2.39   17.92    0   19.83
+  grace-1                      grace-5b7f5dd867  120    21.92    57  120   22.47   51.92    0   54.03
+  grace-0                      grace-5b7f5dd867  120    55.92   102  120   57.04   96.92    0    98.4
+
+3 deletions; 2 enforced a grace different from the template value at that moment
+== trace_cond_delay0: delay_ms=0 rate=10 rate_after=none drain_during=0 backlogs=150 150 150
+  kubectl call from the host: 71 ms without the delay
+  one coordinator pass: 372.1 ms without the delay
+        pod       rev        by  delete_s   backlog     basis rate_used         g     grace   hook_bl    handed      unpl    hook_s    exit_s      exit  censored
+    grace-2       old coordinator      1.92       150 no_history      none       120       120       150       150         0     15.16      16.0 0/Completed     false
+    grace-1       old coordinator     21.92       220   history      4.31        57        57       220       220         0     29.34      30.0 0/Completed     false
+    grace-0       old coordinator     55.92       334   history      3.48       102       102       334       334         0     39.72      41.0 0/Completed     false
+  rollout: 100.72 s until all three pods ran the new revision and were Ready (coordinator's last ready event at 101.35 s); at most 1 application pod(s) unavailable at a time
+  coordinator: 3 decisions, 3 evictions, 0 failed evictions, 0 errors
+  live workers: 450 before, 450 after (lost 0)
+== done: /data2/projects/elixir-kubernetes-communication/01_cross_layer_grace_controller/revision/multihost_k8s/traces/k3s_20261207_2217/trace_cond_delay0
+2026-12-07 22:39:18  trace_cond_delay100
+conditions: delay_ms=100 rate=10 rate_after=none drain_during=0 backlogs=150 150 150 observer=kubectl,--kubeconfig,/home/alfa/.kube/grace-mh-tunnel.yaml
+== 0. fresh coordinator, pods Ready (2026-12-07T22:39:18+07:00)
+Waiting for deployment "grace-operator" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "grace-operator" rollout to finish: 1 old replicas are pending termination...
+deployment "grace-operator" successfully rolled out

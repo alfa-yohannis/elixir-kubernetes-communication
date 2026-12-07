@@ -1,0 +1,16 @@
+2026-12-07T23:03:54.408831890+07:00 
+2026-12-07T23:03:54.408852169+07:00 16:03:54.408 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+2026-12-07T23:03:54.414287804+07:00 
+2026-12-07T23:03:54.414352955+07:00 16:03:54.413 [info] Running GraceConvergence.ProbeHTTP with Bandit 1.12.0 at 0.0.0.0:4000 (http)
+2026-12-07T23:04:32.420194934+07:00 
+2026-12-07T23:04:32.420215813+07:00 16:04:32.419 [info] [libcluster:local] connected to :"grace@10.42.0.43"
+2026-12-07T23:04:37.447735925+07:00 
+2026-12-07T23:04:37.447782907+07:00 16:04:37.447 [warning] [libcluster:k8s] unable to connect to :"grace@10.42.0.41"
+2026-12-07T23:04:46.061978083+07:00 
+2026-12-07T23:04:46.062047562+07:00 16:04:46.061 [debug] {:"grace@10.42.0.42", 1796659434409493}: falling back to sending entire crdt
+2026-12-07T23:05:26.913310118+07:00 
+2026-12-07T23:05:26.913506550+07:00 16:05:26.912 [warning] 'global' at node :"grace@10.42.0.42" requested disconnect from node :"grace@10.42.1.33" in order to prevent overlapping partitions
+2026-12-07T23:05:35.499809475+07:00 
+2026-12-07T23:05:35.499856993+07:00 16:05:35.499 [warning] [libcluster:k8s] unable to connect to :"grace@10.42.1.33"
+2026-12-07T23:05:35.711896723+07:00 
+2026-12-07T23:05:35.711967035+07:00 16:05:35.711 [debug] {:"grace@10.42.0.42", 1796659434409493}: falling back to sending entire crdt

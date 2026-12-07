@@ -1,0 +1,26 @@
+2026-12-07T22:36:52.768653563+07:00 
+2026-12-07T22:36:52.768688728+07:00 15:36:52.768 [info] COORD event=start t_ms=1796657812768 workload=statefulset/grace rate_source=history bias=0.5 actuation=evict
+2026-12-07T22:37:19.396515434+07:00 
+2026-12-07T22:37:19.396594917+07:00 15:37:19.396 [info] COORD event=decide pod=grace-2 uid=c538e0fd t_ms=1796657839396 backlog=150 basis=no_history rate_hist=none rate_used=none g=120 g_max_all=120 reason=outdated_revision
+2026-12-07T22:37:19.503576781+07:00 
+2026-12-07T22:37:19.503604678+07:00 15:37:19.503 [info] COORD event=evict pod=grace-2 t_ms=1796657839503 grace=120
+2026-12-07T22:37:36.893409465+07:00 
+2026-12-07T22:37:36.893460021+07:00 15:37:36.893 [info] COORD event=gone pod=grace-2 uid=c538e0fd t_ms=1796657856893 elapsed_ms=17389 backlog=150 g=120 censored=false measured_rate=8.63
+2026-12-07T22:37:39.409212826+07:00 
+2026-12-07T22:37:39.409245823+07:00 15:37:39.408 [info] COORD event=ready pod=grace-2 t_ms=1796657859408 replace_ms=2516 total_ms=19905
+2026-12-07T22:37:39.451238356+07:00 
+2026-12-07T22:37:39.451301327+07:00 15:37:39.450 [info] COORD event=decide pod=grace-1 uid=dc9844e8 t_ms=1796657859450 backlog=220 basis=history rate_hist=8.63 rate_used=4.31 g=57 g_max_all=59 reason=outdated_revision
+2026-12-07T22:37:39.547814260+07:00 
+2026-12-07T22:37:39.547868238+07:00 15:37:39.547 [info] COORD event=evict pod=grace-1 t_ms=1796657859547 grace=57
+2026-12-07T22:38:11.137734622+07:00 
+2026-12-07T22:38:11.137766818+07:00 15:38:11.137 [info] COORD event=gone pod=grace-1 uid=dc9844e8 t_ms=1796657891137 elapsed_ms=31590 backlog=220 g=57 censored=false measured_rate=6.96
+2026-12-07T22:38:13.604903739+07:00 
+2026-12-07T22:38:13.604953410+07:00 15:38:13.604 [info] COORD event=ready pod=grace-1 t_ms=1796657893604 replace_ms=2467 total_ms=34057
+2026-12-07T22:38:13.629665945+07:00 
+2026-12-07T22:38:13.629705646+07:00 15:38:13.629 [info] COORD event=decide pod=grace-0 uid=26092254 t_ms=1796657893629 backlog=334 basis=history rate_hist=6.96 rate_used=3.48 g=102 g_max_all=102 reason=outdated_revision
+2026-12-07T22:38:13.716148004+07:00 
+2026-12-07T22:38:13.716172342+07:00 15:38:13.715 [info] COORD event=evict pod=grace-0 t_ms=1796657893715 grace=102
+2026-12-07T22:38:55.784300984+07:00 
+2026-12-07T22:38:55.784334299+07:00 15:38:55.784 [info] COORD event=gone pod=grace-0 uid=26092254 t_ms=1796657935784 elapsed_ms=42068 backlog=334 g=102 censored=false measured_rate=7.94
+2026-12-07T22:38:58.434551240+07:00 
+2026-12-07T22:38:58.434578453+07:00 15:38:58.434 [info] COORD event=ready pod=grace-0 t_ms=1796657938434 replace_ms=2651 total_ms=44719

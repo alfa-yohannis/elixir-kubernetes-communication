@@ -1,0 +1,4 @@
+pod,uid,backlog,basis,rate_used,g,g_max_all,applied_grace,spec_grace,decide,evict,deletion_seen,hook_begin,ep_terminating,pod_not_ready,ep_not_serving,hook_end,sigterm,exit,exit_code,gone_api,gone_coord,replacement_ready,handed_off,unplaced,hook_result,censored
+grace-2,3c821efe,150,no_history,none,120,120,120,120,-0.12,0.0,-0.05,0.02,-0.05,6.0,6.0,15.26,15.27,,,17.18,17.4,19.94,150,0,:ok,false
+grace-1,a8d69e8d,214,history,4.31,56,61,56,120,-0.17,0.0,0.31,0.03,0.31,4.88,4.88,25.13,25.14,25.28,0,28.58,29.62,30.84,214,0,:ok,false
+grace-0,c01f6303,352,history,3.61,104,104,104,120,-0.15,0.0,0.05,0.02,0.05,6.06,6.06,43.74,43.75,44.25,0,45.81,47.3,51.4,352,0,:ok,false

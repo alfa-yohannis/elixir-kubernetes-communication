@@ -8,22 +8,21 @@
   author  = {Souza, V. J. S. and Neves, V. O. and Kimura, B. Y. L.},
   journal = {Journal of Internet Services and Applications},
   volume  = {15}, number = {1}, pages = {561--583}, year = {2024},
-  doi     = {10.5753/jisa.2024.4000},
-  note    = {Article: \url{https://journals-sol.sbc.org.br/index.php/jisa/article/view/4000}},
+  note    = {\url{https://journals-sol.sbc.org.br/index.php/jisa/article/view/4000}},
   url     = {https://journals-sol.sbc.org.br/index.php/jisa/article/view/4000}
 }
 
 @article{singh2025istio,
   title   = {Resilient microservices: an investigation into Istio effectiveness in Kubernetes},
   author  = {Singh, Shubham and Muntean, Cristina Hava and Gupta, Shaguna},
-  journal = {Cluster Computing}, volume = {29}, number = {1}, year = {2025},
+  journal = {Cluster Computing}, volume = {29}, number = {1}, pages = {27}, year = {2026},
   doi     = {10.1007/s10586-025-05750-x},
   url     = {https://doi.org/10.1007/s10586-025-05750-x}
 }
 
 @article{gustafsson2025rtilience,
   title   = {{RTilience}: Fault-Tolerant Time-Critical Kubernetes},
-  author  = {Gustafsson, Harald and Svensson, Fredrik and Mini, Raquel and Abeni, Luca and Andreoli, Remo and Cucinotta, Tommaso},
+  author  = {Gustafsson, Harald and Svensson, Fredrik A. and Mini, Raquel and Abeni, Luca and Andreoli, Remo and Cucinotta, Tommaso},
   journal = {IEEE Transactions on Services Computing},
   volume  = {18}, number = {6}, pages = {4139--4152}, year = {2025},
   doi     = {10.1109/TSC.2025.3621319},
@@ -51,10 +50,9 @@
   author       = {Andreoli, Remo and Gustafsson, Harald and Abeni, Luca and Mini, Raquel and Cucinotta, Tommaso},
   title        = {Optimal Deployment of Cloud-native Applications with Fault-Tolerance and Time-Critical End-to-End Constraints},
   booktitle    = {Proc. 16th IEEE/ACM Int'l Conf. on Utility and Cloud Computing (UCC)},
-  organization = {IEEE/ACM},
   publisher    = {ACM},
-  address      = {New York, NY, USA},
-  year         = {2023},
+  address      = {Taormina, Italy},
+  year         = {2023}, pages = {1--10},
   doi          = {10.1145/3603166.3632139},
   url          = {https://doi.org/10.1145/3603166.3632139}
 }
@@ -62,7 +60,7 @@
 @article{kephart2003,
   author  = {Kephart, Jeffrey O. and Chess, David M.},
   title   = {The Vision of Autonomic Computing},
-  journal = {IEEE Computer}, volume = {36}, number = {1}, pages = {41--50}, year = {2003},
+  journal = {Computer}, volume = {36}, number = {1}, pages = {41--50}, year = {2003},
   doi     = {10.1109/MC.2003.1160055},
   url     = {https://doi.org/10.1109/MC.2003.1160055}
 }
@@ -77,107 +75,114 @@
 
 @misc{k8sgraceful,
   author       = {{The Kubernetes Authors}},
-  title        = {Kubernetes Documentation: Pod Lifecycle -- Termination of Pods},
+  title        = {Kubernetes Documentation: Termination of Pods},
+  howpublished = {\url{https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/}},
+  url          = {https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/}, note = {Accessed December 8, 2026}
+}
+
+@misc{k8spodlifecycle,
+  author       = {{The Kubernetes Authors}},
+  title        = {Kubernetes Documentation: Pod Lifecycle -- Container Probes},
   howpublished = {\url{https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/}},
-  url          = {https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/}, note = {Accessed 2026}
+  url          = {https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/}, note = {Accessed December 8, 2026}
 }
 
 @misc{k8sPDB,
   author       = {{The Kubernetes Authors}},
   title        = {Kubernetes Documentation: Disruptions / Pod Disruption Budgets},
   howpublished = {\url{https://kubernetes.io/docs/concepts/workloads/pods/disruptions/}},
-  url          = {https://kubernetes.io/docs/concepts/workloads/pods/disruptions/}, note = {Accessed 2026}
+  url          = {https://kubernetes.io/docs/concepts/workloads/pods/disruptions/}, note = {Accessed December 8, 2026}
 }
 
 @misc{k8seviction,
   author       = {{The Kubernetes Authors}},
   title        = {Kubernetes Documentation: API-initiated Eviction},
   howpublished = {\url{https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/}},
-  url          = {https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/}, note = {Accessed 2026}
+  url          = {https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/}, note = {Accessed December 8, 2026}
 }
 
 @misc{k8sdeleteoptions,
   author       = {{The Kubernetes Authors}},
   title        = {Kubernetes API Reference: DeleteOptions},
-  howpublished = {\url{https://kubernetes.io/docs/reference/kubernetes-api/common-definitions/delete-options/}},
-  url          = {https://kubernetes.io/docs/reference/kubernetes-api/common-definitions/delete-options/}, note = {Accessed 2026}
+  howpublished = {\url{https://kubernetes.io/docs/reference/kubernetes-api/definitions/delete-options-v1-meta/}},
+  url          = {https://kubernetes.io/docs/reference/kubernetes-api/definitions/delete-options-v1-meta/}, note = {Accessed December 8, 2026}
 }
 
 @misc{k8sstatefulset,
   author       = {{The Kubernetes Authors}},
   title        = {Kubernetes Documentation: StatefulSets -- Update Strategies},
   howpublished = {\url{https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/}},
-  url          = {https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/}, note = {Accessed 2026}
+  url          = {https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/}, note = {Accessed December 8, 2026}
 }
 
 @misc{k8sdrain,
   author       = {{The Kubernetes Authors}},
   title        = {Kubernetes Documentation: Safely Drain a Node},
   howpublished = {\url{https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/}},
-  url          = {https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/}, note = {Accessed 2026}
+  url          = {https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/}, note = {Accessed December 8, 2026}
 }
 
 @misc{k8sendpointslices,
   author       = {{The Kubernetes Authors}},
   title        = {Kubernetes Documentation: EndpointSlices -- Conditions},
   howpublished = {\url{https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/}},
-  url          = {https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/}, note = {Accessed 2026}
+  url          = {https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/}, note = {Accessed December 8, 2026}
 }
 
 @misc{akkacoordinated,
   author       = {{Lightbend, Inc.}},
   title        = {Akka Documentation: Coordinated Shutdown},
-  howpublished = {\url{https://doc.akka.io/docs/akka/current/coordinated-shutdown.html}},
-  url          = {https://doc.akka.io/docs/akka/current/coordinated-shutdown.html}, note = {Accessed 2026}
+  howpublished = {\url{https://doc.akka.io/libraries/akka-core/current/coordinated-shutdown.html}},
+  url          = {https://doc.akka.io/libraries/akka-core/current/coordinated-shutdown.html}, note = {Accessed December 8, 2026}
 }
 
 @misc{akkaHealth,
   author       = {{Lightbend, Inc.}},
   title        = {Akka Management: Health Checks},
-  howpublished = {\url{https://doc.akka.io/docs/akka-management/current/healthchecks.html}},
-  url          = {https://doc.akka.io/docs/akka-management/current/healthchecks.html}, note = {Accessed 2026}
+  howpublished = {\url{https://doc.akka.io/libraries/akka-management/current/healthchecks.html}},
+  url          = {https://doc.akka.io/libraries/akka-management/current/healthchecks.html}, note = {Accessed December 8, 2026}
 }
 
 @misc{akkaLease,
   author       = {{Lightbend, Inc.}},
   title        = {Akka Management: Kubernetes Lease},
   howpublished = {\url{https://doc.akka.io/libraries/akka-management/current/kubernetes-lease.html}},
-  url          = {https://doc.akka.io/libraries/akka-management/current/kubernetes-lease.html}, note = {Accessed 2026}
+  url          = {https://doc.akka.io/libraries/akka-management/current/kubernetes-lease.html}, note = {Accessed December 8, 2026}
 }
 
 @misc{akkaSBR,
   author       = {{Lightbend, Inc.}},
   title        = {Akka: Split Brain Resolver},
   howpublished = {\url{https://doc.akka.io/libraries/akka-core/current/split-brain-resolver.html}},
-  url          = {https://doc.akka.io/libraries/akka-core/current/split-brain-resolver.html}, note = {Accessed 2026}
+  url          = {https://doc.akka.io/libraries/akka-core/current/split-brain-resolver.html}, note = {Accessed December 8, 2026}
 }
 
 @misc{orleans,
   author       = {{Microsoft}},
-  title        = {Deploy Microsoft Orleans on Kubernetes},
+  title        = {Orleans Documentation: Kubernetes Hosting},
   howpublished = {\url{https://learn.microsoft.com/en-us/dotnet/orleans/deployment/kubernetes}},
-  url          = {https://learn.microsoft.com/en-us/dotnet/orleans/deployment/kubernetes}, note = {Accessed 2026}
+  url          = {https://learn.microsoft.com/en-us/dotnet/orleans/deployment/kubernetes}, note = {Accessed December 8, 2026}
+}
+
+@misc{orleanslifecycle,
+  author       = {{Microsoft}},
+  title        = {Orleans Documentation: Orleans Silo Lifecycles},
+  howpublished = {\url{https://learn.microsoft.com/en-us/dotnet/orleans/host/silo-lifecycle}},
+  url          = {https://learn.microsoft.com/en-us/dotnet/orleans/host/silo-lifecycle}, note = {Accessed December 8, 2026}
 }
 
 @misc{horde,
   author       = {Kraan, Derek and {Horde Contributors}},
   title        = {Horde: Distributed supervisor and registry built on delta-CRDTs},
-  howpublished = {\url{https://hexdocs.pm/horde/}},
-  url          = {https://hexdocs.pm/horde/}, note = {Accessed 2026}
+  howpublished = {\url{https://horde.hexdocs.pm/}},
+  url          = {https://horde.hexdocs.pm/}, note = {Accessed December 8, 2026}
 }
 
 @misc{libcluster,
   author       = {Schoenfelder, Paul},
   title        = {libcluster: Automatic Erlang cluster formation and management},
   howpublished = {\url{https://github.com/bitwalker/libcluster}},
-  url          = {https://github.com/bitwalker/libcluster}, note = {Accessed 2026}
-}
-
-@misc{bonny,
-  author       = {O'Daniel, Cory},
-  title        = {Bonny: A Kubernetes operator development framework for Elixir},
-  howpublished = {\url{https://github.com/coryodaniel/bonny}},
-  url          = {https://github.com/coryodaniel/bonny}, note = {Accessed 2026}
+  url          = {https://github.com/bitwalker/libcluster}, note = {Accessed December 8, 2026}
 }
 
 % --- Adaptive timeouts / failure detection ---
@@ -185,7 +190,7 @@
   author    = {Hayashibara, Naohiro and D{\'e}fago, Xavier and Yared, Rami and Katayama, Takuya},
   title     = {The $\varphi$ Accrual Failure Detector},
   booktitle = {Proc. 23rd IEEE Int. Symp. on Reliable Distributed Systems (SRDS)},
-  organization = {IEEE}, publisher = {IEEE},
+  publisher = {IEEE},
   year      = {2004}, pages = {66--78},
   doi       = {10.1109/RELDIS.2004.1353004},
   url       = {https://doi.org/10.1109/RELDIS.2004.1353004}
@@ -195,8 +200,8 @@
   title   = {On the Quality of Service of Failure Detectors},
   journal = {IEEE Transactions on Computers},
   volume  = {51}, number = {5}, pages = {561--580}, year = {2002},
-  doi     = {10.1109/12.980014},
-  url     = {https://doi.org/10.1109/12.980014}
+  doi     = {10.1109/TC.2002.1004595},
+  url     = {https://doi.org/10.1109/TC.2002.1004595}
 }
 
 % --- Control theory for computing systems / orchestration ---
@@ -221,8 +226,8 @@
   author    = {Nadgowda, Shripad and Suneja, Sahil and Bila, Nilton and Isci, Canturk},
   title     = {Voyager: Complete Container State Migration},
   booktitle = {Proc. 37th IEEE Int. Conf. on Distributed Computing Systems (ICDCS)},
-  organization = {IEEE}, publisher = {IEEE},
-  year      = {2017},
+  publisher = {IEEE},
+  year      = {2017}, pages = {2137--2142},
   doi       = {10.1109/ICDCS.2017.91},
   url       = {https://doi.org/10.1109/ICDCS.2017.91}
 }
@@ -230,31 +235,35 @@
   author    = {Clark, Christopher and Fraser, Keir and Hand, Steven and Hansen, Jacob Gorm and Jul, Eric and Limpach, Christian and Pratt, Ian and Warfield, Andrew},
   title     = {Live Migration of Virtual Machines},
   booktitle = {Proc. 2nd USENIX Symp. on Networked Systems Design and Implementation (NSDI)},
-  organization = {USENIX Association}, publisher = {USENIX Association},
+  publisher = {USENIX Association},
   year      = {2005}, pages = {273--286},
+  note      = {\url{https://www.usenix.org/conference/nsdi-05/live-migration-virtual-machines}},
   url       = {https://www.usenix.org/conference/nsdi-05/live-migration-virtual-machines}
 }
 
 % --- Stateful stream processing: checkpointing and state migration ---
-@misc{carbone2015snapshots,
-  author = {Carbone, Paris and F{\'o}ra, Gyula and Ewen, Stephan and Haridi, Seif and Tzoumas, Kostas},
-  title  = {Lightweight Asynchronous Snapshots for Distributed Dataflows},
-  howpublished = {arXiv preprint arXiv:1506.08603},
-  year   = {2015}, note = {arXiv:1506.08603},
-  url    = {https://arxiv.org/abs/1506.08603}
+@article{carbone2015snapshots,
+  author  = {Carbone, Paris and F{\'o}ra, Gyula and Ewen, Stephan and Haridi, Seif and Tzoumas, Kostas},
+  title   = {Lightweight Asynchronous Snapshots for Distributed Dataflows},
+  journal = {arXiv preprint arXiv:1506.08603}, year = {2015},
+  eprint  = {1506.08603}, archivePrefix = {arXiv},
+  doi     = {10.48550/arXiv.1506.08603},
+  url     = {https://arxiv.org/abs/1506.08603}
 }
 @article{carbone2015flink,
   author  = {Carbone, Paris and Katsifodimos, Asterios and Ewen, Stephan and Markl, Volker and Haridi, Seif and Tzoumas, Kostas},
   title   = {Apache {Flink}: Stream and Batch Processing in a Single Engine},
   journal = {IEEE Data Engineering Bulletin},
   volume  = {38}, number = {4}, pages = {28--38}, year = {2015},
+  note    = {\url{http://sites.computer.org/debull/A15dec/p28.pdf}},
   url     = {http://sites.computer.org/debull/A15dec/p28.pdf}
 }
 @article{hoffmann2019megaphone,
   author  = {Hoffmann, Moritz and Lattuada, Andrea and McSherry, Frank and Kalavri, Vasiliki and Liagouris, John and Roscoe, Timothy},
   title   = {Megaphone: Latency-conscious State Migration for Distributed Streaming Dataflows},
-  journal = {Proc. VLDB Endowment},
+  journal = {Proceedings of the VLDB Endowment},
   volume  = {12}, number = {9}, pages = {1002--1015}, year = {2019},
+  doi     = {10.14778/3329772.3329777},
   url     = {http://www.vldb.org/pvldb/vol12/p1002-hoffmann.pdf}
 }
 
@@ -271,7 +280,6 @@
   author    = {Shapiro, Marc and Pregui{\c{c}}a, Nuno M. and Baquero, Carlos and Zawirski, Marek},
   title     = {Conflict-Free Replicated Data Types},
   booktitle = {Proc. 13th Int'l Symp. on Stabilization, Safety, and Security of Distributed Systems (SSS)},
-  organization = {Springer},
   publisher = {Springer}, address = {Berlin, Heidelberg}, series = {LNCS}, volume = {6976},
   pages     = {386--400}, year = {2011},
   doi       = {10.1007/978-3-642-24550-3_29},
@@ -299,10 +307,10 @@
   title     = {Orleans: Cloud Computing for Everyone},
   author    = {Bykov, Sergey and Geller, Alan and Kliot, Gabriel and Larus, James R. and Pandya, Ravi and Thelin, Jorgen},
   booktitle = {Proceedings of the 2nd ACM Symposium on Cloud Computing (SoCC '11)},
-  year      = {2011},
+  year      = {2011}, pages = {1--14},
   doi       = {10.1145/2038916.2038932},
   url       = {https://doi.org/10.1145/2038916.2038932},
-  organization = {ACM},
+  publisher = {ACM},
   address   = {Cascais, Portugal}
 }
 
@@ -322,6 +330,6 @@
   year      = {2007},
   doi       = {10.1145/1238844.1238850},
   url       = {https://doi.org/10.1145/1238844.1238850},
-  organization = {ACM},
+  publisher = {ACM},
   address   = {San Diego, CA, USA}
 }

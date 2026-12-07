@@ -1,0 +1,3 @@
+t,kind,name,generation,template_grace
+-8.53,StatefulSet,grace,2,120
+-0.02,StatefulSet,grace,3,120

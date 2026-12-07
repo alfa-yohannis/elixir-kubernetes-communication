@@ -1,9 +1,7 @@
 % !TeX program = xelatex
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Paper -- Target: Software: Practice and Experience (Wiley), Q2
-%% Closing the Grace Gap: an adaptive terminationGracePeriodSeconds controller
-%% coupling Kubernetes pod termination with BEAM cluster convergence
-%% (Horde handoff + libcluster convergence) for zero-loss rolling updates.
+%% Closing the Grace Gap: Sizing Shutdown Deadlines for Stateful Clustered
+%% Applications on Kubernetes. Software: Practice and Experience (Wiley), revision 1.
 %%
 %% Template: Wiley New Journal Design v5 (WileyNJDv5.cls). Style chosen via the
 %% \documentclass option (AMA = numeric). Do NOT add \bibliographystyle manually;
@@ -12,13 +10,11 @@
 %% !! COMPILE WITH XeLaTeX (Wiley NJD v5 requires it for its fonts; TeX Live 2022).
 %%    latexmk -xelatex main.tex
 %%
-%% Data: ../data/   Figures: ../figures/   Artifact: ../code/   Plan: ../OUTLINE.md
+%% Data: ../data/   Figures: ../figures/   Artifact: ../code/
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentclass[AMA,Times1COL]{WileyNJDv5}
-% Style options (pick what SP&E mandates): AMA | APA | APS | AMS | Chicago |
-%   Harvard | MLA | MPS | Vancouver | WCMS.  Layout: Times1COL | LATO2COL | ...
-% AMA = numeric citations (sensible default for a CS systems paper); confirm with SP&E.
+% Reference style AMA (numeric citations); layout Times1COL.
 
 \articletype{Original Article}%
 
@@ -70,9 +66,6 @@
 
 \raggedbottom
 
-% Marks a number that still depends on a running experiment. Must not survive into the submission.
-\newcommand{\pending}[1]{\textcolor{red}{[#1]}}
-
 \begin{document}
 
 \title{Closing the Grace Gap: Sizing Shutdown Deadlines for Stateful Clustered
@@ -103,14 +96,14 @@ Our coordinator sizes each pod's grace period from its handoff backlog and a con
 earlier terminations, and sends it with the eviction; a shutdown hook returns once the state is handed
 off. A trace shows why writing the value into the pod template fails: pods keep the grace
 they were created with, and each template change starts a rollout. We evaluate an Erlang/BEAM
-implementation on one host, across two machines, and on Kubernetes, where every coordinated eviction
+implementation on one and two machines, with and without Kubernetes; every coordinated eviction
 applied its computed grace despite a delayed control plane and a competing drain. A fixed 30\,s grace
-loses 25\% of the state once the handoff outlasts it, a grace tuned to past handoffs 41\% when the
+loses 25\% of the state of a 40\,s handoff, a grace tuned to past handoffs 41\% when the
 backlog doubles; ours loses none. A drain hook capped at 300\,s is as safe and fast, but our coordinator
 ends a stalled termination after 86\,s, not 300\,s. Halving the measured rate covered slowdowns up to
 twofold, not a sudden three- to fourfold one. Beyond the 120\,s cap the
-coordinator loses state like any bounded policy. Clients lost no acknowledged update; the handoff left a
-worker unreachable for up to 0.6\,s on one host and 2.7\,s across machines.}
+coordinator loses state like any bounded policy. Clients lost no acknowledged update; the longest
+measured outage of a worker was 0.6\,s on one host and 2.7\,s across machines.}
 
 \keywords{Kubernetes, Erlang/BEAM, graceful shutdown, rolling update, fault tolerance,
 cross-layer coordination}
@@ -122,18 +115,18 @@ cross-layer coordination}
 
 The Erlang BEAM virtual machine (Bogdan/Bj\"orn's Erlang Abstract Machine, the runtime that executes
 Erlang and Elixir programs) is often used through Elixir and the OTP framework (Open Telecom Platform, a
-standard library of patterns for building reliable systems)~\cite{armstrong2007erlang}.
+standard library of patterns for building reliable systems~\cite{armstrong2007erlang}).
 Services built on it are organised as large numbers of lightweight processes. These processes run under
 supervision trees (hierarchies that watch child processes) that restart failed processes in
 microseconds. A growing number of these services are deployed on Kubernetes (a system that runs and
 manages containers across many machines)~\cite{burns2016borg}. Kubernetes adds a second, coarser tier of fault tolerance: it
 restarts containers, reschedules pods (the smallest deployable units, each holding one or more
 containers), and replaces nodes. The two tiers are complementary. They operate at different
-granularities and timescales, and stateful BEAM applications routinely rely on both at once. Process
-state that must survive a pod's disappearance is held in distributed registries such as
-Horde~\cite{horde} (a library that keeps process identity and state across a cluster). It is made
-discoverable through cluster-formation libraries such as libcluster~\cite{libcluster}, which connects
-the runtime nodes into one cluster.
+granularities and timescales, and stateful BEAM applications routinely rely on both at once. Processes
+that must outlive a pod are registered in distributed registries such as Horde~\cite{horde}, a library
+that spreads process names and supervision across a cluster; it restarts a lost process on another
+node but does not carry its state. The runtime nodes find each other through cluster-formation
+libraries such as libcluster~\cite{libcluster}, which connects them into one cluster.
 
 The two tiers must nonetheless cooperate at one specific moment: when a pod is deliberately removed.
 This happens during a rolling update (replacing pods a few at a time to roll out a new version) or a
@@ -198,7 +191,7 @@ This paper makes the following contributions:
         the rate estimator used prospectively under contention and rate changes, terminations whose
         need exceeds the cap, acknowledged client updates during the handoff, the event order of
         rollouts and node drains on Kubernetes, rollouts under a delayed control plane and a competing
-        drain, runs across two machines, controller overhead,
+        drain, runs across two machines with and without Kubernetes, controller overhead,
         scalability, injected network latency, fail-safe response to faults, and the convergence time of
         Phoenix.Presence.
 \end{enumerate}
@@ -245,8 +238,7 @@ changes without conflicts). So when a
 node leaves, the processes it owned can be \emph{handed off} and restarted on surviving nodes, and
 cluster-wide singletons re-registered. Handoff and re-convergence are not instantaneous. Their
 duration grows with the number of processes a departing node holds and with the time the membership
-and CRDT state take to stabilise. Practitioners report these graceful-shutdown and handoff concerns
-as first-order issues when running such systems on Kubernetes~\cite{souza2024dependable}.
+and CRDT state take to stabilise.
 
 \subsection{The grace gap}\label{sec:bg-gap}
 Combining the two, a terminating stateful pod must complete drain, handoff, and re-convergence
@@ -293,7 +285,7 @@ load rises.
 observes how much handoff remains nor guarantees it finishes. Too long wastes the window; too short
 still lets \texttt{SIGKILL} cut in.
 
-\paragraph{Readiness and liveness probes.} Probes~\cite{k8sgraceful} (periodic health checks
+\paragraph{Readiness and liveness probes.} Probes~\cite{k8spodlifecycle} (periodic health checks
 Kubernetes runs on a pod) gate traffic and trigger restarts from a per-pod health signal. They are
 separate from termination. They cannot lengthen, shorten, or otherwise coordinate the kill deadline, so
 they say nothing about whether a departing pod has finished the handoff of Figure~\ref{fig:problem}.
@@ -310,11 +302,11 @@ way to influence. Sometimes handoff legitimately needs longer than the configure
 Figure~\ref{fig:problem}). Then doing everything right internally does not help: the orchestrator kills
 it regardless.
 
-\paragraph{Runtime-native coordinated shutdown.} Actor runtimes offer phased shutdown. Examples are
-Akka's \emph{CoordinatedShutdown}~\cite{akkacoordinated} and Orleans' graceful
-deactivation~\cite{orleans} (Section~\ref{sec:related}). These run ordered phases with \emph{configured}
-per-phase timeouts. Those timeouts live inside the runtime and are never communicated to the
-orchestrator's grace period. The phases are better-structured guesses, but they are still guesses, and
+\paragraph{Runtime-native coordinated shutdown.} Actor runtimes offer phased shutdown. Akka's
+\emph{CoordinatedShutdown}~\cite{akkacoordinated} runs ordered phases with \emph{configured}
+per-phase timeouts, and an Orleans silo shuts down in ordered stages~\cite{orleanslifecycle} under a
+shutdown timeout set in its deployment~\cite{orleans} (Section~\ref{sec:related}). Those timeouts live
+inside the runtime and are never communicated to the orchestrator's grace period. The phases are better-structured guesses, but they are still guesses, and
 the cross-layer deadline stays uninformed.
 
 \paragraph{Speeding up or sharding the handoff.} Reducing $|H_p|$ (the number of stateful processes a
@@ -352,12 +344,12 @@ single layer, so none derives the deadline from runtime state.}\label{tab:existi
 \midrule
 Large static grace (over-provision)~\cite{k8sgraceful} & orchestrator & fixed guess; holds a stalled termination for the full value; still truncates under heavier-than-assumed load; a template change does not reach running pods \\
 Fixed \texttt{preStop} sleep~\cite{k8sgraceful} & runtime hook & blind constant; ignores actual handoff progress \\
-Readiness / liveness probes~\cite{k8sgraceful} & orchestrator & gate traffic/restart per pod; do not set or extend the kill deadline \\
+Readiness / liveness probes~\cite{k8spodlifecycle} & orchestrator & gate traffic/restart per pod; do not set or extend the kill deadline \\
 PodDisruptionBudget~\cite{k8sPDB} & orchestrator & limits disrupted pod \emph{count}, not handoff completion; never extends grace \\
 App-level graceful shutdown alone & runtime & races a fixed external deadline it cannot influence \\
-Runtime-native coordinated shutdown~\cite{akkacoordinated,orleans} & runtime & configured internal timeouts; not fed to the orchestrator grace \\
+Runtime-native coordinated shutdown~\cite{akkacoordinated,orleanslifecycle,orleans} & runtime & configured internal timeouts; not fed to the orchestrator grace \\
 Signal-based health / lease / autonomic lifecycle~\cite{roberts2025,akkaLease,kephart2003} & both layers & genuinely cross-layer, but coordinate health/quorum/placement, not the grace deadline \\
-Faster / sharded handoff~\cite{elnozahy2002} & runtime & mitigation only; required time still varies, deadline still blind \\
+Faster / sharded handoff & runtime & mitigation only; required time still varies, deadline still blind \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -822,8 +814,10 @@ registration again, up to a bounded number of attempts; if one survivor keeps re
 fail over to another, and only when every survivor is exhausted do we declare the state lost
 (logged explicitly).
 
-The drain loop takes the next worker from this node's view of the registry, and that view can also
-lag behind. In one drain across two machines (\rqref{16}), the leaving node reported the drain complete
+The drain loop (Listing~\ref{lst:drain} in Appendix~\ref{app:manifests}) takes the next worker from
+this node's view of the registry, and that view can also
+lag behind. In one drain across two machines, in a first session of \rqref{16}
+(\texttt{data/superseded/twohost\_aborted/}), the leaving node reported the drain complete
 after moving about 675 of its 800 workers (from its throughput and duration), and none of the others
 was counted as lost. A loop that ends
 when the registry view lists no local worker produces this outcome if the view stops listing live
@@ -870,10 +864,11 @@ defp handoff_seconds(_), do: :unknown         # backlog>0 but no rate => fall ba
 \end{lstlisting}
 
 \subsection{Coordinator (Kubernetes operator)}\label{sec:impl-operator}
-The coordinator realises Algorithm~\ref{alg:grace} as a loop that runs once a second. Each pass reads
-the StatefulSet and its pods through the API server, using \texttt{kubectl} with the pod's
-ServiceAccount. A pass that cannot read them, or that fails for any other reason, is logged and
-skipped, so nothing is terminated on an incomplete view. A pod is out of date when its
+The coordinator realises Algorithm~\ref{alg:grace} as a loop that starts a pass one second after the
+previous pass ends. Each pass reads the StatefulSet and its pods through the API server, using
+\texttt{kubectl} with the pod's ServiceAccount. A pass that cannot read them is skipped, and one that
+fails for any other reason is logged and skipped, so nothing is terminated on an incomplete view. The
+code takes $t_0$ when the eviction call returns, one API round trip after the eviction. A pod is out of date when its
 \texttt{controller-revision-hash} label differs from the StatefulSet's \texttt{updateRevision}, and
 marked for a drain when it carries the annotation \texttt{grace.io/evict=requested}. At most one
 termination is in flight. The coordinator records the pod's unique identifier (UID) when it evicts the
@@ -914,8 +909,8 @@ which patched the Deployment's grace on a 5\,s loop, remains in the artifact wit
 
 \subsection{Kubernetes packaging}\label{sec:impl-pack}
 The application ships as a multi-stage OCI image (a standard container image; an Elixir release on
-Alpine). Its pods form a BEAM cluster through the libcluster Kubernetes strategy, using pod-IP discovery
-against a headless Service, with each node named \texttt{grace@\$(POD\_IP)}. The pods belong to a
+Alpine). Its pods form a BEAM cluster through the libcluster Kubernetes strategy, which lists the pods
+by label through the API server and names each node \texttt{grace@\$(POD\_IP)}. The pods belong to a
 StatefulSet with update strategy \texttt{OnDelete} (Listing~\ref{lst:deploy}, line~\ref{ln:ondelete}),
 whose template grace is $g_{\max}=120$\,s (line~\ref{ln:tgps}). The \texttt{preStop} hook
 (line~\ref{ln:prestop}) calls the pod's \texttt{/drain} endpoint, which blocks until the handoff is
@@ -924,7 +919,7 @@ the one that binds. The readiness probe reads \texttt{/readyz}, which fails as s
 starts; liveness reads \texttt{/healthz}. A PodDisruptionBudget with \texttt{maxUnavailable: 1}
 (Listing~\ref{lst:rbac}) stops a concurrent \texttt{kubectl drain} from evicting a second pod while one
 is terminating. The coordinator is a one-replica Deployment of the same image with
-\texttt{GRACE\_ROLE=operator}. Full manifests are in Appendix~\ref{app:manifests}.
+\texttt{GRACE\_ROLE=operator}. The full manifests are in the artifact (\texttt{code/k8s/}).
 
 \begin{lstlisting}[caption={StatefulSet essentials (abridged): the coordinator replaces the pods, the template grace is only the fallback, and the \texttt{preStop} drain returns when the handoff is done.}, label=lst:deploy]
 kind: StatefulSet
@@ -945,7 +940,7 @@ spec:
 %====================================================================
 \section{Evaluation}\label{sec:eval}
 
-We ask seventeen questions. The first ten come from the submitted version; \rqref{11} to \rqref{17} were
+We ask eighteen questions. The first ten come from the submitted version; \rqref{11} to \rqref{18} were
 added in the revision. \textbf{\rqdef{1} (correctness):} does a fixed grace lose state when the handoff
 outlasts it, and does the controller eliminate that loss? \textbf{\rqdef{2} (efficiency):} how much grace
 does the controller grant relative to an over-provisioned fixed grace, and how does each policy
@@ -978,6 +973,8 @@ the same when the survivor runs on a second machine?
 \textbf{\rqdef{17} (cluster conditions):} on Kubernetes, does each pod still get the grace computed for
 it, and does the rollout keep every worker, when the API server answers late, when the handoff rate
 drops during the rollout, and when a node drain competes with the coordinator?
+\textbf{\rqdef{18} (Kubernetes across two machines):} do the Kubernetes traces give the same results on
+a cluster whose nodes run on two machines?
 
 \paragraph{Setup.} We run the open reference implementation on a two-node BEAM cluster (one node
 drains while the other survives). Workers are registered cluster-wide, and their in-memory state is
@@ -988,9 +985,10 @@ compare four termination policies: a fixed 30\,s grace, an over-provisioned 300\
 the drain time, and the number of stateful processes \emph{lost} (still un-migrated when the grace
 expires and the node is killed). In these BEAM-only experiments the harness enforces the grace: the
 drain stops at the deadline, and the processes not yet handed off count as lost, as a kill would leave
-them. On Kubernetes (\rqref{11}, \rqref{13}, \rqref{17}) the kubelet enforces it. Numbers below are measured, not
-simulated. The cluster is a single-host emulation (a threat to validity, Section~\ref{sec:discuss});
-\rqref{16} repeats the core measurements across two machines. We also go beyond the two
+them. On Kubernetes (\rqref{11}, \rqref{13}, \rqref{17}, \rqref{18}) the kubelet enforces it. Numbers
+below are measured, not simulated. The cluster is a single-host emulation (a threat to validity,
+Section~\ref{sec:discuss}); \rqref{16} repeats the core measurements across two machines, and
+\rqref{18} the Kubernetes traces. We also go beyond the two
 snapshot loads of Table~\ref{tab:eval}. We sweep the handoff need over $\{10,25,40\}$\,s (below, at, and
 above the 30\,s fixed grace) with three repeats each, run a three-pod rolling update, measure the
 controller's overhead, analyse the grace policy's sensitivity, and scale a single node's backlog
@@ -1010,9 +1008,13 @@ experiments use one node. The container image is built on
 Matplotlib~$3.10$. For \rqref{16} the survivor runs on a second machine, a ThinkPad L13 Yoga Gen~2
 laptop with an Intel Core i7-1165G7 ($8$ logical cores), $15$\,GiB RAM, Ubuntu~$24.04$ (Linux~$6.8$),
 and Erlang/OTP~$29$ with Elixir~$1.20$ (\texttt{erts}~$17.1.2$). The two machines share a $2.4$\,GHz
-Wi-Fi network. Apart from the trace of the submitted design (\rqref{11}), the experiments added in this
-revision ran one at a time on the evaluation host, with its other services stopped; the laptop that
-hosted the survivor in \rqref{16} ran its usual desktop session.
+Wi-Fi network. For \rqref{18} they form a k3s cluster (k3s~v1.30.14+k3s2, that is Kubernetes~$1.30.14$
+with \texttt{containerd}~$1.7.27$): the evaluation host runs the k3s server, which holds the control
+plane with an embedded etcd and also runs pods, the laptop runs a k3s agent, and flannel carries the pod
+network between them in VXLAN. Apart from the trace of the submitted design (\rqref{11}), the
+experiments added in this revision ran one at a time on the evaluation host, with its other services
+stopped (during \rqref{18} one idle database container kept running); the laptop, which hosted the
+survivor in \rqref{16} and the k3s agent in \rqref{18}, ran its usual desktop session.
 
 \paragraph{Results.} Table~\ref{tab:eval} reports two loads: a light one whose handoff need
 ($\approx$10\,s) is below the fixed grace, and a heavier one whose need ($\approx$40\,s) exceeds it.
@@ -1023,7 +1025,7 @@ Figure~\ref{fig:eval} plots the two key metrics.
 \caption{Measured termination behaviour on a two-node cluster. Light load: $|H|=80$, $\rho=8/$s
 (need $\approx$10\,s). Heavy load: $|H|=160$, $\rho=4/$s (need $\approx$40\,s). \emph{Lost} = stateful
 processes killed mid-handoff when the grace expired. Each cell is from 10 repeats: grace and
-loss are exactly reproducible and drain time has a 95\% CI of $\le\pm0.005$\,s (max range $24$\,ms
+loss are exactly reproducible and drain time has a 95\% CI of at most $\pm5.1$\,ms (max range $24$\,ms
 over the ten repeats), confirming determinism (\texttt{data/results\_runs\_ci.csv}).}\label{tab:eval}
 \begin{tabular}{@{}llrrr@{}}
 \toprule
@@ -1095,8 +1097,7 @@ constant $\sigma$-margin). So the invariant, and hence Proposition~\ref{prop:saf
 empirically across the sweep. The fixed 30\,s and \texttt{preStop} policies cross \emph{below} the
 floor once the need exceeds 30\,s, landing in the unsafe region where the handoff is truncated (the
 lost points, ringed). The fixed 300\,s policy is safe but sits far above the floor. It reserves
-roughly $6$--$7\times$ the grace the heaviest load needs, and an order of magnitude more under light
-load. The controller is the only one of the four policies in the desirable region: above the floor
+7.5 times the need of the heaviest load and 30 times that of the lightest. The controller is the only one of the four policies in the desirable region: above the floor
 (safe) yet close to it (no over-provisioning).
 
 \begin{figure}[t]
@@ -1132,7 +1133,8 @@ over-provisioned 300\,s grace and the adaptive controller both complete in 121.9
 The two times are equal because both policies use the hook that returns when the handoff is done, so a
 termination lasts its handoff time whatever grace it was given. The controller therefore does not make
 a healthy rollout faster than a large fixed grace with the same hook. Its smaller grace changes the
-worst case: a pod whose handoff stalls holds the rollout for 46\,s instead of 300\,s (\rqref{15}). A
+worst case: a pod whose handoff stalls holds the rollout for 46\,s instead of 300\,s, or 86\,s with the
+halved rate the coordinator uses by default (\rqref{15}). A
 300\,s grace slows a healthy rollout only behind a \texttt{preStop} hook that sleeps for a fixed
 interval.
 
@@ -1146,18 +1148,18 @@ interval.
 \end{figure}
 
 \paragraph{Overhead (\rqref{4}).} The controller is cheap. A probe reading costs $\approx 4\,\mu$s. Each
-stateful process adds 4 to 6\,KB. Handoff sustains 8{,}000 to 9{,}000 state transfers per second
-unthrottled. These are medians of five idle-machine repeats, taken for the submitted version and again
+stateful process adds 4 to 6\,KB. Unthrottled, a handoff of 200 workers sustains 8{,}000 to 9{,}000
+state transfers per second. These are medians of five idle-machine repeats, taken for the submitted version and again
 for this revision; the memory per process varies most between repeats (2.4 to 7.1\,KB in the second
 set). In the submitted version the operator's
 resident footprint on Kubernetes was $\approx 73$\,MiB (dominated by the BEAM VM, i.e.\ virtual machine),
 and one reconcile cycle (list pods, read every probe, compute, and patch the Deployment) took
 $\approx 74$\,ms every 5\,s. The revised coordinator's pass reads the StatefulSet and its pods, and
 reads a probe and evicts only when a pod is due. At steady state a pass takes 206\,ms (median of 30;
-\texttt{k8s/coord\_overhead.sh}), almost all of it in the two \texttt{kubectl} calls, and with one pass
-a second the container uses 10\% of one core. Its BEAM allocates 73\,MiB and the container is charged
-110\,MiB. A client that watches the API server instead of starting \texttt{kubectl} twice a second
-would cut the CPU cost; we have not built one. The per-process memory and the probe are small next to
+\texttt{k8s/coord\_overhead.sh}), and with each pass starting one second after the last one ended the
+container uses 10\% of one core. Its BEAM allocates 73\,MiB and the container is charged 110\,MiB. A
+client that watches the API server instead of starting \texttt{kubectl} twice per pass might cut the
+CPU cost; we have not built one. The per-process memory and the probe are small next to
 the seconds-scale handoff they govern.
 
 \paragraph{Robustness (\rqref{5}).} Figure~\ref{fig:sens} varies the policy's inputs. The granted grace
@@ -1194,7 +1196,9 @@ mid-drain. At $40{,}000$ it migrates $34{,}368$ and abandons $5{,}632$ processes
 collapse is steep, migrating only $\approx$11{,}000 and abandoning $69{,}038$. The ceiling for this
 budget therefore sits near $|H|\approx30$--$35{,}000$. It is a property of the \emph{handoff
 substrate}, Horde's registry, not of the controller. The controller's grace computation is
-constant-time and its granted grace rises monotonically (7 to 86\,s) as throughput drops. The sweep
+constant-time. Its grace here rises with the backlog (7 to 86\,s): these drains start without rate
+history, so the grace uses the probe's default rate of 1{,}000 per second and does not see the
+throughput fall. The sweep
 does, however, expose a limit of any rate-based policy. The linear model $\dfrac{|H|}{\rho}$ assumes a stable
 $\rho$, yet at extreme backlogs the effective throughput collapses. So a single-snapshot rate
 under-predicts the true handoff time. This reinforces \rqref{5}'s guidance to estimate $\rho$ conservatively.
@@ -1256,41 +1260,44 @@ measures a real link between two machines.
 exercised. We therefore repeated the measurement under three kinds of \emph{variable} latency on the
 same cluster (harness \texttt{k8s/netem\_jitter.sh}): Gaussian jitter
 (\texttt{delay 50ms 10ms distribution normal}), correlated/bursty jitter (\texttt{delay 50ms 10ms 25\%}),
-and $1\%$ packet loss, each with five repeats of sixty RTT samples, driving the grace from the
+and $1\%$ packet loss on top of the same jitter (\texttt{delay 50ms 10ms loss 1\%}), each with five
+repeats of sixty RTT samples, driving the grace from the
 \emph{actual} EWMA ($\alpha=0.3$) over the per-sample rates for a representative $|H|=800$ backlog
 (Table~\ref{tab:jitter}). Under correlated jitter and packet loss the estimator stays conservative:
 occasional slow samples pull the EWMA down, so the granted grace exceeds the realised need in $9$ of the
 $10$ runs. Under symmetric Gaussian jitter a subtler effect appears. Because the probe smooths the
 \emph{rate} $1/\mathrm{RTT}$ rather than the latency, Jensen's inequality makes the averaged rate exceed
-$1/\overline{\mathrm{RTT}}$, so the grace can fall a second or two (within $2\%$) below the mean-RTT need
-in $3$ of $5$ runs: the fixed margin $\sigma=5$\,s absorbs most, but not all, of the fluctuation. The fix
-is to smooth the \emph{latency} and invert it ($\hat\rho=1/\mathrm{EWMA}(\mathrm{RTT})$, a one-line probe
-change). Recomputing the grace from the \emph{same measured RTTs} this way restores $g\ge\text{need}$ in
-all twenty runs (Table~\ref{tab:jitter}, last columns) for a few seconds of extra grace. This refines the
-guidance of \rqref{5}: bias the rate low, and under a jittery network derive it from smoothed latency, or
-scale $\sigma$ with the observed RTT variance.
+$1/\overline{\mathrm{RTT}}$, so the grace fell up to 1.3\,s (under $3\%$) below the mean-RTT need in $3$
+of $5$ runs: the fixed margin $\sigma=5$\,s absorbs most, but not all, of the fluctuation. Smoothing the
+\emph{latency} and inverting it ($\hat\rho=1/\mathrm{EWMA}(\mathrm{RTT})$, a one-line probe change)
+would shrink that bias, since it averages before it inverts. We did not test that change: the harness
+kept only each run's mean RTT, so the last column of Table~\ref{tab:jitter} gives the grace computed
+from that mean, which covers the need by construction and shows only what the change would cost, a few
+seconds of grace. This refines the guidance of \rqref{5}: bias the rate low, and under a jittery network
+consider deriving it from smoothed latency or scaling $\sigma$ with the observed RTT variance.
 
 \begin{table}[t]
 \centering
 \caption{Fluctuating-latency robustness (\rqref{7}): mean over five repeats per condition on the live
 \texttt{kind} cluster, backlog $|H|=800$. \emph{Safe} counts runs whose granted grace $\ge$ the realised
-mean-RTT need. The rate-EWMA stays safe under correlated jitter and loss but is marginally optimistic
-under symmetric Gaussian jitter; sizing the rate from smoothed \emph{latency} ($g'$, recomputed offline
-from the same measured RTTs) restores safety in every run.}\label{tab:jitter}
-\begin{tabular}{@{}lrrrrcrc@{}}
+mean-RTT need. The rate-EWMA was safe in every run under correlated jitter, in 4 of 5 with packet loss,
+and in 2 of 5 under symmetric Gaussian jitter. $g'$ is the grace computed offline from each run's mean
+RTT; it meets the need by construction and shows the extra grace a latency-based estimate would
+cost.}\label{tab:jitter}
+\begin{tabular}{@{}lrrrrcr@{}}
 \toprule
-\textbf{Condition} & \textbf{RTT (ms)} & \textbf{std (ms)} & \textbf{need (s)} & \textbf{grace (s)} & \textbf{safe} & \textbf{$g'$ (s)} & \textbf{safe$'$} \\
+\textbf{Condition} & \textbf{RTT (ms)} & \textbf{std (ms)} & \textbf{need (s)} & \textbf{grace (s)} & \textbf{safe} & \textbf{$g'$ (s)} \\
 \midrule
-Constant 50\,ms   & 50.3 & 0.1  & 40.2 & 46.0 & 5/5 & 46.0 & 5/5 \\
-Gaussian jitter   & 61.6 & 16.3 & 49.2 & 50.0 & 2/5 & 55.2 & 5/5 \\
-Correlated jitter & 60.5 & 16.4 & 48.4 & 53.2 & 5/5 & 54.6 & 5/5 \\
-$1\%$ packet loss & 64.3 & 26.5 & 51.4 & 53.2 & 4/5 & 57.6 & 5/5 \\
+Constant 50\,ms   & 50.3 & 0.1  & 40.2 & 46.0 & 5/5 & 46.0 \\
+Gaussian jitter   & 61.6 & 16.3 & 49.2 & 50.0 & 2/5 & 55.2 \\
+Correlated jitter & 60.5 & 16.4 & 48.4 & 53.2 & 5/5 & 54.6 \\
+$1\%$ packet loss & 64.3 & 26.5 & 51.4 & 53.2 & 4/5 & 57.6 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Fail-safe validation.} Section~\ref{sec:design-failsafe} claims that the coordinator fails
-toward long graces and never terminates a pod on an incomplete view. We checked the revised coordinator
+\paragraph{Fail-safe validation.} Sections~\ref{sec:design-failsafe} and~\ref{sec:impl-operator} claim
+that the coordinator fails toward long graces and never terminates a pod on an incomplete view. We checked the revised coordinator
 on the three-node cluster (script \texttt{k8s/trace\_faults\_v2.sh}, Table~\ref{tab:faults}). Each of
 the three pods held 150 workers, handed off at 10 per second. In the first check we deleted the
 coordinator pod 0.3\,s after it had evicted the first pod of a rollout with a 38\,s grace. A new
@@ -1332,7 +1339,7 @@ departure, we measure how long the survivor takes to re-converge, which is the $
 Equation~\eqref{eq:invariant} (Figure~\ref{fig:presence}; harness \texttt{harness/presence.exs}).
 Re-convergence is $\approx$1.5\,s and, unlike handoff, essentially \emph{independent of $N$} (100 to
 2{,}000 presences), because it is paced by the tracker's CRDT broadcast period, not the presence count.
-Add-convergence is faster ($0.3$--$0.7$\,s). Two things follow. First, on this workload $T_c$ is a
+Add-convergence is faster ($0.4$--$0.7$\,s). Two things follow. First, on this workload $T_c$ is a
 bounded, measurable quantity the grace must cover, and the controller already includes it. Second, the
 measured $\approx$1.5\,s is roughly $30\times$ our deliberately crude built-in estimate ($50$\,ms per
 peer). The default margin $\sigma=5$\,s absorbs the gap, but a production deployment should feed a
@@ -1483,8 +1490,8 @@ failing readiness probe (2\,s period, three failures) marks the pod unready. The
 hook. Each worker is registered on its survivor before the next handoff starts, and the other nodes
 learn of the registration within about 0.6\,s (\rqref{14}). \texttt{SIGTERM} followed the hook's return
 within 10\,ms; the shutdown path found nothing left to hand off, and the container exited within a
-second. The pod object disappeared 1.2 to 2.2\,s later. The coordinator noticed within its 1\,s tick and
-evicted the next pod once the replacement was Ready, 1.2 to 2.6\,s after that.
+second. The pod object disappeared 1.2 to 2.2\,s later. The coordinator noticed at its next pass and
+evicted the next pod once the replacement was Ready, 1.2 to 2.6\,s after the pod was gone.
 
 \begin{table}[t]
 \centering
@@ -1603,7 +1610,7 @@ were $g_{\max}$ again (no history, then a computed value clamped to the cap), bo
 nothing more was lost. In the BEAM harness, a node holding 600 workers handed off at 4 per second (need
 150\,s) gave the same picture: the controller, clamped to 120\,s, lost 122 workers (20\%) with either
 rate estimate, while the drain-until-done policy with a 300\,s cap lost none
-(Table~\ref{tab:baselines}).
+(\rqref{15}).
 
 The controller therefore offers no protection once the need exceeds $g_{\max}$: it loses state like any
 policy bounded at the same value. Only a larger bound avoids the loss, at the price of holding the pod
@@ -1621,7 +1628,7 @@ increments to random workers of the leaving node before, during, and after its d
 the number of increments its clients had seen acknowledged. An acknowledged increment missing from the
 final counter is a lost update. We ran two configurations, five times per handoff mode. In the first, 20
 clients pause 2\,ms between requests to 200 workers drained at 50 handoffs per second. In the second,
-40 clients send back to back to 20 workers drained at 10 per second, so that every worker receives
+40 clients pause 1\,ms between requests to 20 workers drained at 10 per second, so that every worker receives
 several hundred requests per second while it moves.
 
 \begin{table}[t]
@@ -1673,7 +1680,7 @@ together is not covered by this handoff and was not tested (Section~\ref{sec:dis
 The fixed 30\,s and 300\,s graces of Table~\ref{tab:eval} bracket the need on purpose. We added two
 stronger baselines (harness \texttt{harness/baselines.exs}). A \emph{tuned} fixed grace takes the
 longest of five earlier loss-free drains of the normal workload (40.2\,s) plus the 6\,s of margin the
-controller adds, giving 47\,s. A \emph{drain-until-done} policy hands off until the backlog is empty,
+controller adds, giving 47\,s after rounding up. A \emph{drain-until-done} policy hands off until the backlog is empty,
 under a cap of 300\,s: the application-aware \texttt{preStop} drain an operator would write without a
 controller. We compared both with the fixed 30\,s grace and with the controller's policy computed from
 the throughput of the same five drains (3.98 per second), used as is ($\beta=1$) and halved
@@ -1769,9 +1776,10 @@ median round trips, where \rqref{7} assumes one round trip per handoff.
 In the prospective test each estimator ran an unscored seed termination and then ten of 800 workers,
 each cut off at the grace computed from the terminations before it ($\sigma=5$\,s, $g_{\max}=120$\,s), as
 in \rqref{12}. From the sixth termination on, the leaving node sent 1\,MB to the survivor every 350\,ms
-over the same distribution connection. We chose that load from calibration drains, in which 1\,MB every
-400\,ms slowed a drain by a factor of 1.8 and every 300\,ms by a factor of 3.9, to place the change in
-load near the factor of two that halving allows. The first termination under this traffic ran 1.7 times
+over the same distribution connection. We chose that load from calibration drains of 1{,}000 workers,
+in which 1\,MB every 500, 400, and 300\,ms slowed a drain by factors of 2.1, 1.8, and 3.9
+(\texttt{data/twohost\_calibration/}), to place the change in load near the factor of two that halving
+allows. The first termination under this traffic ran 1.7 times
 slower than the one before it in the halved history's sequence and 2.2 times slower in the EWMA's, and
 the later ones up to 2.5 times slower than the quiet ones.
 
@@ -1781,7 +1789,13 @@ to 23\,s, 51\,s for the first drain under traffic, which took 37.6\,s, and then 
 drains of 22 to 23\,s and lost state in all five under traffic: each was cut off at its grace of 28 to
 34\,s with 209 to 334 of its 800 workers (26 to 42\%) still on the leaving node. Both outcomes agree with
 \rqref{12}. Halving covered a change in load within a factor of two; on one host the first contended
-termination met a larger change and lost state.
+termination met a larger change and lost state. So did one on this link in a first session of the
+test, which ran under the same traffic and which we stopped after seven terminations of the halved
+history, once the registry lag described in Section~\ref{sec:impl-handoff} had shown up. Its first
+termination under traffic was cut off at its grace of 50\,s, more than 2.2 times the drain before it,
+with 106 of its 800 workers (13\%) still on the leaving node
+(\texttt{data/superseded/twohost\_aborted/}). The same load thus slowed the handoff by different
+factors in different sessions.
 
 The registry view lagged more often than on one host. In 3 of the 37 drains of this run, the leaving
 node's view of the registry missed 160 to 320 of its live workers for a while; in the final one-host
@@ -1798,7 +1812,7 @@ against 0.59\,s. In one run a worker had not answered again when the load stoppe
 its state was on the survivor. A client would have to retry for about 3\,s to ride through a handoff
 on this link.
 
-\subsection{RQ17: control-plane delay and a competing drain}\label{sec:eval-cond}
+\subsection{RQ17: control-plane delay, a rate change, and a competing drain}\label{sec:eval-cond}
 
 \rqref{11} traced rollouts on an idle cluster, one disruption at a time. Here we traced the same
 coordinated rollout under three conditions of a production cluster, alone and together
@@ -1847,8 +1861,8 @@ Drain                      & 43  & 0.29 & 120 (15.2), 59 (22.8), 80 (34.4) & 86.
 \end{table}
 
 The delay slowed the coordinator without changing what it did. At 300\,ms one \texttt{kubectl} call took
-939\,ms instead of 48\,ms, and a coordinator pass 2.2\,s instead of 0.27\,s. The first eviction came
-4.6\,s after the template change instead of 0.5\,s, and the rollout took 114\,s instead of 87\,s. The
+939\,ms, against 48\,ms in the same run before the delay was applied, and a coordinator pass 2.2\,s
+instead of 0.27\,s. The first eviction came 4.6\,s after the template change instead of 1.2\,s, and the rollout took 114\,s instead of 87\,s. The
 coordinator also saw each pod disappear later, so the throughput it measured fell (7.5 instead of 9.0
 workers per second at 300\,ms), which lengthens the grace computed for a given backlog: the delay erred
 on the safe side.
@@ -1860,7 +1874,7 @@ covered the twofold drop, as in \rqref{12} and \rqref{16}. The third pod's grace
 second termination and was clamped to $g_{\max}$; its 337 workers took 67.8\,s.
 
 The drain met the coordinator at the disruption budget. In the run with the drain alone, the drain
-started 1.6\,s after the coordinator had evicted grace-1, one of the two pods on the drained node. The
+started 1.1\,s after the coordinator had evicted grace-1, one of the two pods on the drained node. The
 drain's eviction of grace-1 went through at once, because the pod was already terminating, and the
 budget refused its eviction of grace-0 six times until the coordinator evicted that pod itself. A later
 eviction does not lengthen the grace of a pod that is already terminating, so both pods kept the
@@ -1874,8 +1888,145 @@ pod anti-affinity to grace-0. That rule also kept grace-0's replacement off the 
 with the drained node cordoned the replacement could not be scheduled until we uncordoned the node by
 hand. We did not use that run (the artifact keeps it) and used node affinity instead.
 
-\paragraph{Findings at a glance.} Table~\ref{tab:glance} condenses the answer to each research
-question; the paragraphs above give the full evidence.
+\subsection{RQ18: Kubernetes across two machines}\label{sec:eval-k3s}
+
+The Kubernetes traces so far ran on \texttt{kind}, whose nodes are containers on the evaluation host.
+We repeated those of the revised design on a k3s cluster whose two nodes were the two machines of
+\rqref{16} (Environment; \texttt{k8s/multihost/}), with the manifests, image, and trace scripts of the
+\texttt{kind} runs. At the start of most traces two of the StatefulSet's three pods shared one machine
+and the third ran on the other; the run without a condition started with all three on the laptop, and
+the run with the drain alone with all three on the evaluation host. The handoffs between the machines
+and the Erlang distribution crossed the Wi-Fi network. The API server ran on the evaluation host and
+the coordinator on the laptop, except in the node-drain trace, where each drain moved it to the other
+machine, so the coordinator's requests and its probes of the pods on the host crossed the network as
+well.
+
+Two things differed from \texttt{kind}. The first is the reach of the control-plane delay. On the
+evaluation host, \texttt{tc netem} delayed the packets the API server sent to the laptop, that is, the
+replies to the coordinator, to \texttt{kubectl}, and to the laptop's kubelet. The API server's packets
+to the host's own kubelet and pods do not leave the machine and were not delayed. In the two runs with
+the drain we therefore moved grace-0, the pod the drain would reach, to the host first, so that the
+coordinator, kept off the drained node, ran on the laptop behind the delay. The second is the
+coordinator's liveness probe. It runs a command that starts a second BEAM to query the running one,
+and on the laptop this sometimes took longer than the kubelet's default timeout of 1\,s. In a first run
+the probe failed 21 times and the kubelet restarted the coordinator five times. Each restart cleared
+the rate history, so the next pod got $g_{\max}$, and apart from the run beyond the cap no worker was
+lost. On \texttt{kind} the kubelet never restarted the coordinator. We raised the probe's timeout to
+10\,s and repeated every trace,
+and in the repeat it did not fail. The artifact keeps both runs.
+
+Table~\ref{tab:k3s} compares the repeat with the \texttt{kind} traces. Every pod the coordinator
+evicted, 32 in all, got the grace the coordinator had computed for it, and the rollout terminations
+followed the order of Table~\ref{tab:trace-order}. While the need stayed under $g_{\max}$, no worker
+was lost. The fail-safe checks ended as on \texttt{kind}. After we deleted the coordinator, the new one
+waited for the terminating pod and then granted $g_{\max}$; while the coordinator lacked the eviction
+permission, the API server refused its 23 attempts and no pod was terminated.
+
+\begin{table}[t]
+\centering
+\caption{The Kubernetes traces on \texttt{kind}, whose nodes share the evaluation host (\rqref{4},
+\rqref{11}, \rqref{13}), and on k3s across two machines (\rqref{18}). Graces and times in seconds;
+event times are ranges over the six rollout terminations, each counted from the event its row names.
+The k3s times combine the clocks of the two machines, which differed by 34 to 37\,ms during those
+rollouts. The recorder caught five of the six container exits on \texttt{kind} and three of six on k3s.
+In both clusters every coordinated eviction applied the grace computed for it.}\label{tab:k3s}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & \textbf{kind, one host} & \textbf{k3s, two machines} \\
+\midrule
+Throughput the graces were computed from (workers/s) & 6.99--9.60 & 5.00--8.59 \\
+Graces, cold rollout (backlogs 297 to 367) & 120, 74, 83 & 120, 87, 97 \\
+Graces, warm rollout (backlogs 50 to 420) & 17, 55, 105 & 19, 76, 114 \\
+Hook done, share of its grace & 25--43\% & 27--46\% \\
+Workers live after both rollouts & 1{,}000 of 1{,}000 & 1{,}000 of 1{,}000 \\
+Pod unready after the eviction & 4.1--5.5 & 4.4--6.2 \\
+\texttt{SIGTERM} after the hook's return & $\le$0.01 & $\le$0.01 \\
+Container exit after \texttt{SIGTERM} & 0.1--0.8 & 0.4--0.9 \\
+Replacement Ready after the coordinator saw the pod gone & 1.2--2.6 & 1.3--4.3 \\
+Coordinated drain: graces (backlogs 0, 200, 89 to 107) & 6, 120, 30 & 6, 120, 33 \\
+Plain drain: application pods evicted, grace, lost & 3, 120, 0 & 1, 120, 0 \\
+Beyond the cap: workers lost of 1{,}500 & 300 (20\%) & 498 (33\%) \\
+Coordinator deleted: graces of the new coordinator & 120, 85 & 120, 91 \\
+Eviction permission revoked: refusals; pods terminated & 24 in 30\,s; 0 & 23 in 31\,s; 0 \\
+Coordinator pass, median of 30 (ms) & 206 & 399 \\
+Coordinator CPU (share of one core); container memory & 10\%; 110\,MiB & 12\%; 97\,MiB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The network changed the magnitudes. The hooks throttle the handoffs at 10 per second, and a handoff
+to the other machine takes longer than one between containers of one host, so the throughputs from
+which the coordinator computed the graces fell from 6.99--9.60 to 5.00--8.59 workers per second. It therefore computed longer
+graces for similar backlogs, 87 and 97\,s instead of 74 and 83\,s in the cold rollout, and the hooks
+again returned after 27 to 46\% of their grace. Beyond the cap the loss grew. The pod holding 1{,}500
+workers ran on the laptop and handed off 1{,}002 of them across the network before the kubelet killed it
+at its grace of 120\,s; 498 (33\%) were lost, against 300 (20\%) on \texttt{kind}. The coordinator
+again recorded that termination as censored and granted $g_{\max}$ to the next pod. A coordinator pass
+took 399\,ms at the median instead of 206\,ms, and one \texttt{kubectl} call from the laptop took 57 to
+256\,ms without a delay, against 38 to 48\,ms on \texttt{kind}.
+
+\begin{table}[t]
+\centering
+\caption{Coordinated rollouts under cluster conditions on k3s across two machines (\rqref{18}), as in
+Table~\ref{tab:cond}: three pods holding 150 workers each, handed off at 10 per second (5 per second
+after the first eviction in the last run). \emph{kubectl} and \emph{pass}: one \texttt{kubectl} call
+from the laptop and one coordinator pass, with the condition in place. \emph{Graces}: the graces
+recorded for the deletions, in order, each with the time its hook took to hand off; all were the
+coordinator's values except those marked d, pods the drain evicted, which got the template's
+$g_{\max}$. In every run at most one application pod was unavailable at a time, and no worker was
+lost.}\label{tab:k3s-cond}
+\small
+\begin{tabular}{@{}lrrlr@{}}
+\toprule
+\textbf{Condition} & \textbf{kubectl (ms)} & \textbf{Pass (s)} & \textbf{Graces in s (handoff in s)} & \textbf{Rollout (s)} \\
+\midrule
+None                       & 75      & 0.27 & 120 (15.2), 56 (25.1), 104 (43.7) & 102.9 \\
+100\,ms delay              & 366     & 0.92 & 120 (16.8), 66 (33.3), 110 (51.2) & 123.1 \\
+300\,ms delay              & 1{,}672 & 2.69 & 120 (23.5), 86 (26.5), 94 (58.6) & 143.0 \\
+Drain                      & 128     & 0.39 & 120 (15.2), 59 (29.7), 120$^{\mathrm{d}}$ (61.6) & 129.7 \\
+300\,ms, rate drop, drain  & 1{,}072 & 2.65 & 120 (24.2), 91 (73.0), 120 (89.7), 120$^{\mathrm{d}}$ (75.0) & 225.7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Under the conditions of \rqref{17} (Table~\ref{tab:k3s-cond}), every pod the coordinator evicted again
+got its computed grace, every hook returned before its grace ran out, at most one application pod was
+unavailable at a time, and all 450 workers were live after each run. Without a condition the rollout
+took 103\,s instead of 87\,s. Its pods started on the laptop, so the first handoff stayed there and
+took 15.2\,s, as on \texttt{kind}; the replacements came up on the evaluation host, and the next two
+handoffs, which went partly to them, took 25.1 and 43.7\,s instead of 22.1 and 35.1\,s. With the
+300\,ms delay one \texttt{kubectl} call took 1{,}672 and 1{,}072\,ms in the two runs that had it,
+against 939\,ms on \texttt{kind}, and a coordinator pass 2.7\,s instead of 2.2 to 2.3\,s. The link
+varied during the session (pings before the traces averaged 8 to 68\,ms). Before the first of those
+runs even its fastest ping took 18\,ms, against 3 to 13\,ms before the other traces, and one call took
+256\,ms there without the delay.
+
+In the run with the drain alone, the drain reached grace-0 before the coordinator did. While grace-1
+terminated, the budget refused the drain's eviction of grace-0 seven times. Once grace-1's replacement
+was Ready, the drain's next attempt came before the coordinator's next pass, and grace-0 got the
+template's 120\,s instead of a computed grace; its 336 workers took 61.6\,s. On \texttt{kind} the
+coordinator had come first. Which of the two evicts the pod depends on timing, so a pod on a node being
+drained is covered by its computed grace only if the coordinator evicts it first, and otherwise by
+$g_{\max}$, as in \rqref{17}. In the run with all three conditions, the pods not yet evicted handed off
+at 5 per second from 6.2\,s on, and across the network more slowly still. The 220 workers of grace-1
+took 73.0\,s under the 91\,s computed from half the first termination's throughput, so halving covered
+the drop, as in \rqref{12}, \rqref{16}, and \rqref{17}. The 321 workers of grace-0 took 89.7\,s under
+a grace clamped to $g_{\max}$. After the rollout the drain evicted the replacement of grace-2, which had
+been scheduled on the drained node, with 120\,s, and its 287 workers took 75.0\,s. The budget refused
+the drain 48 times, and the rollout took 226\,s, against 169\,s on \texttt{kind}.
+
+The mechanism thus behaved on two machines as on one host: each pod the coordinator evicted got the
+grace computed for it, the events kept their order, and no worker was lost under the faults and
+conditions. The second machine changed what the network sets, the handoff rate and the time a
+coordinator decision takes, and with them the graces and the loss beyond the cap. The cluster still had two nodes, one of them running the
+control plane, joined by a Wi-Fi network; a production cluster has more nodes, a dedicated control
+plane, and a faster network carrying other traffic.
+
+\subsection{Findings at a glance}\label{sec:eval-glance}
+
+Table~\ref{tab:glance} condenses the answer to each research question; the sections above give the
+full evidence.
 
 \begin{table}[t]
 \centering
@@ -1893,14 +2044,16 @@ question; the paragraphs above give the full evidence.
 \rqref{3}~(adaptivity) & The granted grace tracks the need ($16\to46$\,s for need $10\to40$\,s),
   always within $g_{\max}$. & Figure~\ref{fig:sweep} \\
 \rqref{4}~(overhead) & Probe read ${\approx}4\,\mu$s; 4--6\,KB per process; revised
-  coordinator 206\,ms per 1\,s pass (10\% of one core) and 110\,MiB. & in text \\
+  coordinator 206\,ms per pass, with passes one second apart (10\% of one core), and 110\,MiB. &
+  in text; Table~\ref{tab:k3s} \\
 \rqref{5}~(robustness) & Grace is linear in $\sigma$ and capped by $g_{\max}$; the rate estimate
   dominates, so bias it low ($0.5\times$). & Figure~\ref{fig:sens} \\
 \rqref{6}~(scalability) & Registry throughput collapses super-linearly; ceiling
   ${\approx}30$--$35{,}000$ processes per 600\,s drain, so bound the per-pod backlog. &
   Figure~\ref{fig:scale} \\
-\rqref{7}~(network realism) & The rate signal tracks real RTT, and stays safe under jitter and loss
-  once derived from smoothed latency. & Figure~\ref{fig:netem}, Table~\ref{tab:jitter} \\
+\rqref{7}~(network realism) & The rate signal tracks real RTT; under jitter and loss the grace met
+  the need in 11 of 15 runs and fell short by at most 1.6\,s. & Figure~\ref{fig:netem},
+  Table~\ref{tab:jitter} \\
 \rqref{8}~(realistic workload) & On unmodified \texttt{Phoenix.Presence}, re-convergence is
   ${\approx}1.5$\,s and independent of the presence count; $\sigma$ covers it. Presence state was not
   moved through our handoff. & Figure~\ref{fig:presence} \\
@@ -1927,13 +2080,19 @@ question; the paragraphs above give the full evidence.
   scenarios; the controller bounds a stalled termination (86\,s instead of 300\,s) and adapts to the
   backlog, where a tuned fixed grace lost 41\%. & Table~\ref{tab:baselines} \\
 \rqref{16}~(two machines) & Over Wi-Fi the link set the rate (34--44 handoffs/s). The halved
-  history kept 10 of 10 terminations loss-free, including a 1.7-fold slowdown; the submitted EWMA lost
-  26--42\% in all five under traffic. No acknowledged update was lost; a worker was unreachable for up
-  to 2.7\,s. & Table~\ref{tab:twohost} \\
+  history kept 10 of 10 terminations loss-free, including a 1.7-fold slowdown (an earlier, stopped
+  session lost 13\% at a slowdown above 2.2-fold); the submitted EWMA lost 26--42\% in all five under
+  traffic. No acknowledged update was lost; a worker was unreachable for up
+  to 2.7\,s, and one had not answered again when the load stopped. & Table~\ref{tab:twohost} \\
 \rqref{17}~(cluster conditions) & With the API server's answers delayed by up to 300\,ms, a twofold drop
   in the handoff rate, and a node drain competing with the coordinator, every coordinated eviction
   applied its computed grace and no worker was lost. The delay lengthened the rollout from 87 to 114\,s;
   a pod the drain reached first got $g_{\max}$. & Table~\ref{tab:cond} \\
+\rqref{18}~(Kubernetes across two machines) & On a k3s cluster across the two machines every
+  coordinated eviction applied its computed grace, under the fail-safe checks and the conditions of
+  \rqref{17} as well, and no worker was lost below the cap. The network lowered the handoff rate, so the
+  graces were longer, and beyond the cap 33\% was lost instead of 20\%. & Tables~\ref{tab:k3s},
+  \ref{tab:k3s-cond} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1944,15 +2103,21 @@ question; the paragraphs above give the full evidence.
 on one host: two nodes for the headline tables, four for \rqref{9}, and nodes pinned to disjoint core
 sets in the contention runs. The pinning keeps one node from taking the other's CPU, but the shared
 last-level cache, memory bandwidth, and thermal budget cannot be separated on one machine. The
-Kubernetes traces ran on a three-node \texttt{kind} cluster, also on one host, and the latency
-experiments emulate the network with \texttt{tc netem}. \rqref{16} moves the survivor to a second
-machine on a Wi-Fi network. There the link set the handoff rate, the registry's view lagged more often (the drain loop
-needed its fallback in 3 of 37 drains), and a worker was unreachable for up to 2.7\,s instead of 0.6\,s,
-while the estimator and the quiesced handoff behaved as on one host. \rqref{17} delayed the API server's
-answers by a fixed 100 or 300\,ms and ran a node drain against the coordinator, still on one host.
-Several conditions of a production cluster remain untested: an API server under real load, whose delays
-vary; more simultaneous disruptions than the disruption budget serialises, such as an autoscaler
-removing several nodes; cloud networks with variable bandwidth; and real application state. Our claims are limited to the tested conditions. The mechanism behaves as described
+Kubernetes traces ran on \texttt{kind} clusters of one and three nodes, also on one host, and the
+latency experiments emulate the network with \texttt{tc netem}. \rqref{16} moves the survivor to a
+second machine on a Wi-Fi network. There the link set the handoff rate, the registry's view lagged more
+often (the drain loop needed its fallback in 3 of 37 drains), and a worker was unreachable for up to
+2.7\,s instead of 0.6\,s (one had not answered again when the load stopped), while the estimator and
+the quiesced handoff behaved as on one host. \rqref{17} delayed the API server's answers by a fixed 100
+or 300\,ms and ran a node drain against the coordinator. \rqref{18} repeated every trace of the revised
+design, those of \rqref{17} included, on a k3s cluster across the same two machines.
+Every coordinated eviction again applied its computed grace; the network lowered the measured rate,
+which lengthened the graces and raised the loss beyond the cap from 20 to 33\%. That cluster had two
+nodes, one of which also ran the control plane, so the delay reached only the other machine's
+kubelet. Several conditions of a production cluster remain untested: an API server under real load,
+whose delays vary; more simultaneous disruptions than the disruption budget serialises, such as an
+autoscaler removing several nodes; clusters of many nodes on cloud networks with variable bandwidth;
+and real application state. Our claims are limited to the tested conditions. The mechanism behaves as described
 on these clusters, and the numbers indicate magnitudes there, not in production.
 
 \paragraph{Rate estimation.} The coordinator estimates the rate from the end-to-end throughput of the
@@ -1980,8 +2145,9 @@ the classic closed-loop instabilities (overshoot, limit cycles) do not arise. Wh
 $k$ samples following a step change in the true rate. So it tracks a new rate to within $10\%$ in about
 seven handoffs and to within $3\%$ in ten. Transients shorter than that are absorbed by the margin
 $\sigma$ and the bounds. We stress this smoothing directly under real fluctuating latency (\rqref{7},
-Table~\ref{tab:jitter}): it stays safe under correlated jitter and packet loss, and deriving the rate
-from smoothed latency removes a small residual bias that symmetric jitter otherwise induces. The
+Table~\ref{tab:jitter}): the grace covered the need in all runs under correlated jitter, in 4 of 5
+with packet loss, and in 2 of 5 under symmetric Gaussian jitter, where averaging the rate rather than
+the latency biases the estimate upward. The
 coordinator's default estimate lags differently: it changes once per termination, so it follows a
 step in the rate one termination late. At cold start, after a coordinator restart, and after a
 censored termination it has no estimate and grants $g_{\max}$, so a missing signal costs time and never
@@ -2007,7 +2173,7 @@ handoff moves. The Presence case study (\rqref{8}) measures how long an unmodifi
 through our handoff, and we have not run an unmodified Presence deployment under the controller.
 
 \paragraph{Measurement.} The headline scenarios (Table~\ref{tab:eval}) are each repeated 10 times.
-Loss and grace are exactly reproducible, and drain time has a 95\% CI of $\le\pm0.005$\,s (max range
+Loss and grace are exactly reproducible, and drain time has a 95\% CI of at most $\pm5.1$\,ms (max range
 $24$\,ms over the ten repeats). This confirms the determinism the throttle induces, so variance is not
 a confound here. That determinism is a property of the throttle, not of a sterile testbed. To check the
 mechanism on a noisy machine, we also ran the controller \emph{unthrottled}, first on an idle host and
@@ -2024,7 +2190,9 @@ all eight idle runs but in only 3 of 8 contended ones (the five failing runs gra
 vs.\ $22.9$--$30.5$\,s needed; 1 of 8 in the earlier run). Halving the same readings would have covered
 all eight ($32$--$75$\,s, still under $g_{\max}$), but that is a recomputation after the fact; \rqref{12} tests the estimators
 prospectively, on terminations that are cut off at the grace they were given. Rolling-update
-times are likewise reproducible across repeats (\texttt{data/results\_rollout\_ci.csv}). We evaluate
+times are likewise reproducible: five repeats of a three-pod rollout at the heavy load (160 workers per
+pod at 4 per second) varied by at most 67\,ms per policy (\texttt{data/results\_rollout\_ci.csv}). We
+evaluate
 one realisation (BEAM). The principle's generality to other runtimes is argued qualitatively
 (Section~\ref{sec:related}), not benchmarked.
 
@@ -2065,15 +2233,13 @@ load you expect between two terminations. Fall back to $g_{\max}$ whenever no es
   that was cut off. Keep the record of a termination in the API server rather than in the
   coordinator's memory, so that a restarted coordinator sees a terminating pod, waits, and does not
   evict the pod a second time (Table~\ref{tab:faults}). Read completion from the API server, since the
-  departing pod may no longer answer.
+  departing pod may no longer answer. Give the coordinator's liveness probe enough time on the slowest
+  node: an exec probe that started a second BEAM exceeded the kubelet's default timeout of 1\,s on the
+  laptop, and each restart it caused cleared the rate history (\rqref{18}).
 \end{itemize}
 
 %====================================================================
 \section{Related Work}\label{sec:related}
-% Position the controller vs: dependable microservices in K8s (JISA 2024), RTilience (TSC
-% 2025), Istio resilience (Cluster Computing 2025), proactive stateful lifecycle
-% (Computer Communications 2025), eBPF-Shield (SOCA 2025/26), Akka Lease/SBR,
-% Glasgow SCM, Nefele. None tie grace to runtime convergence signals -> the gap.
 
 Most cloud-native resilience work treats the orchestrator and the application runtime as separate
 concerns. Chaos-engineering and practitioner studies inject faults and survey recovery in Kubernetes
@@ -2102,21 +2268,18 @@ Virtual-machine and container live migration relocate an entire instance with mi
 downtime~\cite{clark2005live,nadgowda2017voyager}. Stateful stream processors checkpoint and migrate
 operator state during reconfiguration and rescaling~\cite{carbone2015snapshots,carbone2015flink,
 hoffmann2019megaphone}. Our handoff is the same class of operation one level up, namely per-process
-state moved between runtime nodes. But the contribution is not the migration mechanism (Horde provides
-it). It is ensuring the orchestrator's kill deadline is long enough for that migration to finish, which
+state moved between runtime nodes. But the contribution is not the migration mechanism (our drain moves
+the state, and Horde's registry finds the moved process). It is ensuring the orchestrator's kill deadline is long enough for that migration to finish, which
 the migration literature assumes but Kubernetes does not guarantee.
 
 \subsection{Graceful shutdown in other actor runtimes}\label{sec:related-actors}
-% Use the ROLE vocabulary of Table~\ref{tab:roles} so the comparison is about
-% responsibilities, not product names. The point: peer runtimes already provide a
-% graceful-shutdown ROLE, but none DERIVE the orchestrator grace period from runtime
-% convergence signals -- they use configured/static timeouts. That is the gap we target.
 
 Other actor runtimes already provide a graceful-shutdown role. Akka's
 \emph{CoordinatedShutdown} runs ordered shutdown phases with per-phase
-timeouts~\cite{akkacoordinated}. Orleans, a virtual-actor runtime~\cite{bykov2011orleans},
-performs graceful silo shutdown with grain deactivation~\cite{orleans}. In both, however, the
-timeouts are \emph{configured constants}, internal to the runtime, and are not fed back to the
+timeouts~\cite{akkacoordinated}. Orleans~\cite{bykov2011orleans}, a virtual-actor
+runtime~\cite{bernstein2014orleans}, stops a silo in ordered stages~\cite{orleanslifecycle}, and its
+Kubernetes deployment sets the shutdown timeout and the grace period as fixed values~\cite{orleans}.
+In both, however, the timeouts are \emph{configured constants}, internal to the runtime, and are not fed back to the
 orchestrator's termination grace period. So the same grace gap we target can occur. Our controller
 differs by closing an explicit cross-layer feedback loop. The grace period is \emph{derived} at
 run time from convergence signals (handoff backlog, observed rate $\rho$, membership
@@ -2131,8 +2294,8 @@ runtime-specific: a read-only \emph{probe} that reports that triple, and a \emph
 that drains and blocks until handoff completes (in our prototype, \texttt{Probe}, $\approx$80 lines,
 and \texttt{Shutdown}+\texttt{Handoff}). Everything else is reused unchanged. The signal exists in the
 other runtimes too. Akka's cluster sharding exposes the entities being rebalanced and
-\emph{CoordinatedShutdown} its phase progress, and Orleans' silo shutdown exposes outstanding grain
-deactivations. Each is exactly the backlog/progress a probe would report. Porting the controller is
+\emph{CoordinatedShutdown} its phase progress, and an Orleans silo stops in stages and logs the timing
+of each~\cite{orleanslifecycle}. Each is the kind of backlog or progress a probe would report. Porting the controller is
 therefore implementing that probe and hook against the target runtime's APIs and reusing the
 coordinator and policy verbatim. We benchmark only the BEAM realisation and leave the others as this concrete (but
 unimplemented) recipe rather than a vague claim of portability.
@@ -2169,23 +2332,29 @@ that drains until done, capped at 300\,s, was as safe in these scenarios, and a 
 time under both, because both return when the handoff is done. The controller's advantages lie
 elsewhere. Its per-termination deadline ended a stalled handoff after 86\,s rather than 300\,s, and it
 sizes each grace from the current backlog, where a fixed grace tuned on earlier terminations lost 41\%
-of a spike. On a three-node \texttt{kind} cluster, traces showed that the submitted version's
-template patch never reached the pod it was computed for. Per-pod evictions applied the computed grace
-in every coordinated termination, in rollouts and node drains alike, and a killed coordinator or a
+of a spike. On a single-node \texttt{kind} cluster, a trace showed that the submitted version's
+template patch never reached the pod it was computed for. On a three-node cluster, per-pod evictions
+applied the computed grace in every coordinated termination, in rollouts and node drains alike, and a killed coordinator or a
 revoked permission made the coordinator wait or grant $g_{\max}$. With the API server's answers
 delayed by up to 300\,ms, a twofold drop in the handoff rate, and a competing node drain, every
-coordinated eviction still applied its computed grace and no worker was lost. Halving the measured rate
+coordinated eviction still applied its computed grace and no worker was lost. A k3s cluster across two
+machines gave the same results, except that the network lowered the handoff rate, so the graces were
+longer and the loss beyond the cap grew from 20 to 33\%, and that in one run the competing drain
+evicted a pod before the coordinator could, so that pod got $g_{\max}$. Halving the measured rate
 kept terminations loss-free under steady CPU contention, but the termination that met a three- to
-fourfold slowdown lost 31\% of its workers. The quiesced handoff lost no acknowledged update under concurrent clients,
-at the price of a worker being unreachable for up to 0.6\,s. Across two machines on a Wi-Fi network,
-the link set the handoff rate, the halved history kept every termination loss-free through a 1.7-fold
-slowdown, and a worker was unreachable for up to 2.7\,s.
+fourfold slowdown lost 31\% of its workers. The quiesced handoff lost no acknowledged update under
+concurrent clients, and with either handoff a worker was unreachable for up to 0.6\,s. Across two
+machines on a Wi-Fi network, the link set the handoff rate, and the halved history kept every
+termination loss-free through a 1.7-fold slowdown, though not through a slowdown of more than 2.2-fold
+in an earlier session. A worker was unreachable there for up to 2.7\,s, apart from one that had not
+answered again when the load stopped.
 
 The guarantee has limits, and we measured them. When the need exceeds the cap, the controller loses
 state like any bounded policy: a need of about 150\,s against 120\,s lost 20\% of the backlog. The
 handoff moves state held in one worker process; we have not shown loss-free transfer of arbitrary
-BEAM state, nor run an unmodified Presence deployment under the controller. All Kubernetes results come
-from clusters on one host. Future work is to run the coordinator against production clusters and
+BEAM state, nor run an unmodified Presence deployment under the controller. The Kubernetes results come
+from a cluster on one host and a two-node cluster on two machines joined by Wi-Fi, not from a
+production cluster. Future work is to run the coordinator against production clusters and
 workloads, to replace its \texttt{kubectl} calls with a watch on the API server, to carry the
 principle to other actor runtimes, and to coordinate disruption budgets with cluster quorum.
 
@@ -2196,15 +2365,15 @@ and copy-editing. For this revision it was also used as follows.
 \begin{itemize}
   \item Software. It wrote the revised coordinator, the quiesced handoff, the client load generator,
   the harnesses of \rqref{12} and \rqref{14} to \rqref{16}, the Kubernetes manifests and trace scripts,
-  and unit tests (Sections~\ref{sec:design-apply}, \ref{sec:design-coord}, and~\ref{sec:impl};
+  the scripts that set up the two-machine cluster of \rqref{18}, and unit tests (Sections~\ref{sec:design-apply}, \ref{sec:design-coord}, and~\ref{sec:impl};
   Appendix~\ref{app:repro}).
   \item Experiments and analysis. It ran the experiments added in the revision on our machines and
-  computed the results reported for \rqref{4}, \rqref{11} to \rqref{17}, and the noisy-machine run
-  (Tables~\ref{tab:faults}--\ref{tab:cond}) from the raw data, which the artifact contains.
+  computed the results reported for \rqref{4}, \rqref{11} to \rqref{18}, and the noisy-machine run
+  (Tables~\ref{tab:faults}--\ref{tab:k3s-cond}) from the raw data, which the artifact contains.
   \item Writing. It drafted the revised text: the title and abstract, the changed parts of
   Sections~\ref{sec:intro} to~\ref{sec:conc} (most of all Sections~\ref{sec:bg-k8s},
   \ref{sec:design-apply} to~\ref{sec:design-safety}, \ref{sec:impl-operator},
-  \ref{sec:eval-trace} to~\ref{sec:eval-cond}, \ref{sec:discuss}, and~\ref{sec:guidance}),
+  \ref{sec:eval-trace} to~\ref{sec:eval-k3s}, \ref{sec:discuss}, and~\ref{sec:guidance}),
   Appendix~\ref{app:repro}, the sequence and activity diagrams (Figures~\ref{fig:seq}
   and~\ref{fig:act}), and the response to the editor.
 \end{itemize}
@@ -2226,7 +2395,7 @@ under the Apache-2.0 license. Version 1.1.0 of the archive matches this paper. V
 snapshot of the submitted version, stays in the same record, since the trace of the submitted design
 runs on an image built from it. The record is a draft and will be published upon acceptance; until
 then reviewers can open it through this
-\href{https://zenodo.org/records/21503147?preview=1&token=eyJhbGciOiJIUzUxMiJ9.eyJpZCI6ImYwMGJiM2FmLTQ0OGEtNDcyNi1hNWNkLTI5N2ViMzUxNjY4OSIsImRhdGEiOnt9LCJyYW5kb20iOiJjNDZlYmJiOTg5MGJlMzAwM2VhOGUxMTlmZWFlMmZmZCJ9.d5nFdCL6lNXel33K4v3g5GArnF_mJgjcCohNpdO62mrFIGGM9K8rc99ANbqX9TuQXnDYD1srRwY9he-L1YOVpQ}{anonymised preview link}.
+\href{https://zenodo.org/records/21503147?preview=1&token=eyJhbGciOiJIUzUxMiJ9.eyJpZCI6ImYwMGJiM2FmLTQ0OGEtNDcyNi1hNWNkLTI5N2ViMzUxNjY4OSIsImRhdGEiOnt9LCJyYW5kb20iOiJjNDZlYmJiOTg5MGJlMzAwM2VhOGUxMTlmZWFlMmZmZCJ9.d5nFdCL6lNXel33K4v3g5GArnF_mJgjcCohNpdO62mrFIGGM9K8rc99ANbqX9TuQXnDYD1srRwY9he-L1YOVpQ}{preview link}.
 The same code and data are public on GitHub
 (\href{https://github.com/alfa-yohannis/elixir-kubernetes-communication/tree/main/01_cross_layer_grace_controller}{github.com/alfa-yohannis/elixir-kubernetes-communication},
 folder \texttt{01\_cross\_layer\_grace\_controller}). Appendix~\ref{app:repro} maps each result to the
@@ -2245,8 +2414,8 @@ the grace policy, the probe, and the coordinator's decision function. The two-no
 tests (state-preserving handoff, and truncation under a short grace) run with
 \texttt{MIX\_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix test --only cluster}.
 
-\paragraph{Controlled experiments (Tables~\ref{tab:eval}, \ref{tab:prosp}, \ref{tab:conc},
-\ref{tab:baselines}; Figures~\ref{fig:eval}--\ref{fig:netem}).} Drive each harness with the same named
+\paragraph{Controlled experiments (Tables~\ref{tab:eval}, \ref{tab:prosp}--\ref{tab:twohost};
+Figures~\ref{fig:eval}--\ref{fig:scale}, \ref{fig:presence}, \ref{fig:reactive}).} Drive each harness with the same named
 node, e.g.\ \texttt{MIX\_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run
 harness/run.exs}. The harnesses are \texttt{run.exs} (the two table loads), \texttt{sweep.exs} (the
 load sweep, rolling update, overhead, and sensitivity), \texttt{repeats.exs} (10 repeats for the
@@ -2255,20 +2424,24 @@ confidence intervals), \texttt{overhead\_clean.exs} (the overhead medians of \rq
 \texttt{multinode.exs} (\rqref{9} and the reactive baseline of \rqref{10}), \texttt{noisy.exs}
 (the unthrottled idle-versus-contended runs), \texttt{prospective.exs} (\rqref{12}),
 \texttt{concurrency.exs} (\rqref{14}), \texttt{baselines.exs} (\rqref{15}), and \texttt{twohost.exs}
-(\rqref{16}; its header gives the command for the second machine). \texttt{noisy.exs} and
+(\rqref{16}, run with \texttt{BACKLOG=800 HOG\_MS=350}; its header gives the command for the second
+machine). \texttt{noisy.exs} and
 \texttt{prospective.exs} pin the two nodes to disjoint cores and expect 16 logical cores unless
 \texttt{LEAVER\_CPUS} and \texttt{SURV\_CPUS} say otherwise. Each harness writes a CSV under
 \texttt{data/}; \texttt{python3 ../analysis/plot.py} (it needs matplotlib) then renders the figures
 into \texttt{figures/}, and the \texttt{summarize\_*.py} scripts beside it print the numbers reported
 for \rqref{12}, \rqref{14} to \rqref{16}, and the noisy-machine run.
 
-\paragraph{Kubernetes (kind).} \texttt{code/k8s/README.md} lists every manifest and script. For the
+\paragraph{Kubernetes (kind).} These commands run from the project root.
+\texttt{code/k8s/README.md} lists every manifest and script. For the
 revised design, \texttt{bash code/k8s/setup\_v2.sh} builds the image, creates the three-node cluster,
 and applies the manifests, and \texttt{bash code/k8s/run\_traces\_v2.sh} runs the rollout traces, the
 run beyond the cap, the fail-safe checks, the node drains, and the overhead measurement
 (Tables~\ref{tab:trace-v2}, \ref{tab:trace-order}, \ref{tab:faults}; \rqref{4}). On the same cluster,
 \texttt{bash code/k8s/run\_conditions.sh} runs the rollouts under a control-plane delay, a rate change,
-and a competing drain (\rqref{17}). The trace of the
+and a competing drain (\rqref{17}). For \rqref{18}, \texttt{code/k8s/multihost/README.md} sets up a
+k3s cluster on two machines and removes it afterwards, and \texttt{bash code/k8s/multihost/run\_multihost.sh}
+runs all of these traces on it (Tables~\ref{tab:k3s} and~\ref{tab:k3s-cond}). The trace of the
 submitted design (Table~\ref{tab:trace-legacy}) and the latency experiments (\rqref{7},
 Figure~\ref{fig:netem}, Table~\ref{tab:jitter}) run on a one-node cluster with the manifests in
 \texttt{code/k8s/legacy/} and an image built from version 1.0.0 of the artifact:

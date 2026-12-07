@@ -1,0 +1,45 @@
+NAME      READY   STATUS    RESTARTS   AGE    IP           NODE       NOMINATED NODE   READINESS GATES
+grace-0   1/1     Running   0          30s    10.42.0.36   envy       <none>           <none>
+grace-1   1/1     Running   0          75s    10.42.0.35   envy       <none>           <none>
+grace-2   1/1     Running   0          108s   10.42.1.26   thinkpad   <none>           <none>
+== plain: grace-2 on thinkpad (2026-12-07T22:56:22+07:00)
+  grace-2 BACKLOG 200
+plain before: LIVE total=200 nodes=3 per=[0, 0, 200]
+node/thinkpad cordoned
+evicting pod kube-system/coredns-645bdb8675-x6jmk
+evicting pod default/grace-2
+evicting pod default/grace-operator-695fdc745-c76lm
+pod/coredns-645bdb8675-x6jmk evicted
+pod/grace-operator-695fdc745-c76lm evicted
+pod/grace-2 evicted
+node/thinkpad drained
+plain after: LIVE total=200 nodes=3 per=[103, 97, 0]
+== coordinated: grace-1 on envy (2026-12-07T22:57:15+07:00)
+  grace-1 BACKLOG 200
+coordinated before: LIVE total=200 nodes=3 per=[0, 200, 0]
+node/envy cordoned
+pod/grace-0 annotated
+pod/grace-1 annotated
+pod/grace-2 annotated
+marked; the coordinator evicts them one at a time (kubectl logs deploy/grace-operator | grep COORD)
+node/envy already cordoned
+evicting pod kube-system/coredns-645bdb8675-pz5nf
+evicting pod default/grace-operator-695fdc745-q6j6m
+pod/coredns-645bdb8675-pz5nf evicted
+pod/grace-operator-695fdc745-q6j6m evicted
+node/envy drained
+coordinated after: LIVE total=200 nodes=3 per=[0, 36, 164]
+t0 = 1796658982.667 (unix s); 235 snapshots over 144.3 s
+
+workload template grace changes:
+  t=    0.03  StatefulSet/grace  generation=6  template_grace=120
+
+pods that received a DELETE:
+  pod                          rev         spec   DELETE delGr tmpl  epTerm  exited exit    gone
+  grace-2                      grace-6b8c88ff7f  120     6.33   120  120    6.66   35.33    0   37.71
+  grace-2                      grace-6b8c88ff7f  120    58.33     6  120   58.78   59.33    0   60.79
+  grace-1                      grace-6b8c88ff7f  120    65.33   120  120   65.79   94.33    0   96.03
+  grace-0                      grace-6b8c88ff7f  120   100.33    33  120  101.36  119.33    0  119.97
+
+4 deletions; 2 enforced a grace different from the template value at that moment
+== /data2/projects/elixir-kubernetes-communication/01_cross_layer_grace_controller/revision/multihost_k8s/traces/k3s_20261207_2240/trace_drain

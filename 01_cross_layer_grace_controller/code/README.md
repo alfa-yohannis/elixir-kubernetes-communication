@@ -38,10 +38,11 @@ the handoff backlog `|H|`, the handoff rate `ρ`, load spikes, slowdowns, and st
 
 ## Reproduction
 ```bash
-# BEAM experiments (from code/app), then the figures:
+# BEAM experiments, from code/app; each harness writes its CSV under data/:
 MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run harness/run.exs   # and the other harnesses
-python3 analysis/plot.py
-# Kubernetes: bash k8s/setup_v2.sh && bash k8s/run_traces_v2.sh (see k8s/README.md)
+python3 ../analysis/plot.py      # the figures, into figures/
+# Kubernetes (the scripts change to their own directory, so they run from anywhere):
+bash ../k8s/setup_v2.sh && bash ../k8s/run_traces_v2.sh && bash ../k8s/run_conditions.sh   # see k8s/README.md
 ```
 Toolchain: Elixir, Erlang, and mix; Docker, `kind`, and `kubectl` on the PATH for Kubernetes.
 **Never run `pkill -f '…@127.0.0.1'`** around the harnesses: the pattern matches your own shell's

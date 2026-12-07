@@ -1,0 +1,104 @@
+node/envy cordoned
+evicting pod kube-system/coredns-645bdb8675-vsgq7
+evicting pod default/grace-0
+evicting pod default/grace-2
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/coredns-645bdb8675-vsgq7 evicted
+evicting pod default/grace-2
+evicting pod default/grace-0
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+evicting pod default/grace-0
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+evicting pod default/grace-0
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-0
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+evicting pod default/grace-0
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+evicting pod default/grace-0
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+evicting pod default/grace-0
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/grace-0 evicted
+evicting pod default/grace-2
+error when evicting pods/"grace-2" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-2
+pod/grace-2 evicted
+node/envy drained

@@ -64,7 +64,22 @@ paper traces it (RQ11) and because the latency experiments ran on it.
   were lost.
 - `summarize_v2.py [DATA_DIR]` prints the numbers that the paper's Kubernetes passages take from these
   traces (RQ4, RQ11, RQ13, the order of events, the node drains, and the fail-safe checks), each next to
-  the value the paper states.
+  the value the paper states. With `data/k3s_twohost` it prints the same numbers for the two-machine
+  cluster (RQ18); its "paper:" lines still give the kind values, so it marks those numbers as
+  differing.
+
+## Two machines (`multihost/`)
+`multihost/` sets up a two-node k3s cluster on two machines, the evaluation host as server and a laptop
+as agent, joined over Wi-Fi, and runs the traces above on it with the same manifests, image, and
+scripts (RQ18). Its README is the runbook: why k3s, the layout, what the control-plane delay reaches
+on that cluster, the setup and teardown steps, the firewall rules, and how the traces differ from the
+kind ones. `run_multihost.sh` writes to `multihost/traces/SESSION/`; the paper's session is in
+`data/k3s_twohost/`. Four things differ from the kind runs: `trace_conditions.sh` gets its observer and
+its delay through settings (`multihost/patches/trace_conditions.sh.patch`, applied to a copy at run
+time); the coordinator's liveness probe gets a timeout of 10 s instead of 1 s; `apply_app.sh` gives the
+coordinator a preferred node affinity for the laptop and runs CoreDNS with two replicas; and before the
+two runs with a drain, `run_multihost.sh` moves grace-0 to the evaluation host, so that the drain
+empties that node while the coordinator runs on the laptop behind the delay.
 
 ## The submitted design (`legacy/`) and the latency experiments
 `legacy/{rbac,app,operator}.yaml` deploy the submitted design (a Deployment whose template grace the
@@ -76,6 +91,7 @@ submitted version's fault checks) run on that cluster; `netem.sh` pauses the ope
 since the backlog it creates would otherwise start a rollout.
 
 ```bash
+# grace-controller-artifact-v1.0.0.tar.gz is the version 1.0.0 file of the same Zenodo record
 kind create cluster --name grace
 mkdir -p /tmp/grace-v1 && tar -xzf grace-controller-artifact-v1.0.0.tar.gz -C /tmp/grace-v1
 docker build -t grace:dev /tmp/grace-v1/code/

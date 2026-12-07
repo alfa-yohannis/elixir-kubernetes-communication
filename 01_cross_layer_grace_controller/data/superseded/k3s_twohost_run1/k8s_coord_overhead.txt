@@ -1,0 +1,5 @@
+pod=grace-operator-575c5b5bc8-qmq46 date=2026-12-07T22:35:33+07:00 passes=30
+PASS_MS median=203.7 min=133.7 max=696.7
+BEAM_MEMORY_MIB erlang_memory_total=72.0
+CONTAINER_MEMORY_MIB cgroup=99 beam_vmrss=130
+CPU_60S_USEC 5921802

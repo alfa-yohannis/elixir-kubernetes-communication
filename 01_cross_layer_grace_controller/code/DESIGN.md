@@ -17,9 +17,10 @@ runtime; the control that enforces it lives in the orchestrator; nothing connect
 
 **What the prototype must demonstrate (mapped to the paper's research questions).**
 - **RQ1 (correctness):** a fixed 30 s grace truncates handoffs and loses state under load;
-  the controller eliminates that loss.
-- **RQ2 (efficiency):** the controller's grace/rollout time is far below an over-provisioned
-  300 s grace.
+  the controller avoids that loss while the need stays under g_max.
+- **RQ2 (efficiency):** the grace the controller reserves is far below an over-provisioned 300 s
+  grace. The rollout takes the same time under both, because a draining hook returns when its
+  handoff is done.
 - **RQ3 (adaptivity):** the controller tracks load changes (backlog spikes, rate drops) without
   deadlock or zombie pods.
 - **RQ4 (overhead):** probe latency, per-process memory, handoff throughput, operator footprint.
@@ -27,12 +28,13 @@ runtime; the control that enforces it lives in the orchestrator; nothing connect
 - **RQ6 (scalability):** how the handoff cost scales with per-node \|H\|, and where the per-node
   ceiling sits.
 - **RQ7 (network realism):** under real inter-pod latency, does ρ (and the grace) track the
-  degraded handoff throughput? Backed by `Proposition 1`: the policy provably satisfies the
-  grace-safety invariant under a conservative rate estimate.
+  degraded handoff throughput? Backed by `Proposition 1`: the policy satisfies the grace-safety
+  invariant when the rate estimate is conservative and the need fits under g_max.
 - **RQ8 (realistic workload):** how long does an unmodified distributed Phoenix feature
   (Phoenix.Presence / Phoenix.Tracker) take to re-converge after a node leaves, and does the grace
   cover that time `T_c`? (The case study does not move Presence state through our handoff.)
-- **RQ11 to RQ16** were added in the revision; see §6.
+- **RQ9, RQ10:** a four-node cluster, and a reactive doubling baseline.
+- **RQ11 to RQ18** were added in the revision; see §6.
 
 **Measured quantities we must produce (real data → `../data/`):** stateful processes lost,
 total rolling-update duration, p50/p99 handoff completion time, premature `SIGKILL` count,
@@ -56,8 +58,9 @@ host via EPMD) before Kubernetes is involved — this de-risks the hardest logic
 - **FR3 — Grace computation.** Given the probe values, compute
   `g = clamp(T_d + B/ρ + T_c + σ, g_min, g_max)` (the paper's Equation 2 with the margin σ and
   the bounds).
-- **FR4 — Adaptive termination.** On `SIGTERM`, drain, then **block until the handoff backlog is
-  empty** (not a fixed sleep), bounded by `g_max`; report completion.
+- **FR4 — Adaptive termination.** In the `preStop` hook, which the kubelet runs before it sends
+  `SIGTERM`, drain, then **block until the handoff backlog is empty** (not a fixed sleep); the
+  kubelet's kill at the pod's grace bounds it. Report completion.
 - **FR5 — Coordinator/operator.** Terminate each pod with its own grace `g` (an eviction with
   `deleteOptions.gracePeriodSeconds = g`) and pace the rollout: one pod at a time, the next only when
   the current pod object is gone and every replica is Ready. (Version 1.0.0 patched the template's
@@ -94,8 +97,9 @@ host via EPMD) before Kubernetes is involved — this de-risks the hardest logic
 ### Key data structures / interfaces
 - **Probe reading** (JSON + struct): `{node, backlog, rate_eps, converged?, t_c_ms, in_flight}`.
 - **Grace policy:** `Grace.compute(reading, %{sigma, g_min, g_max, t_d}) -> g_seconds`.
-- **Shutdown protocol:** on `:terminate`/SIGTERM → `Shutdown.drain()` then
-  `Shutdown.await_handoff(timeout: g_max)` loops on `Probe.backlog/0` until 0.
+- **Shutdown protocol:** the `preStop` hook calls `/drain`, which runs `Shutdown.drain_and_await/0`:
+  readiness turns false, and the handoff runs until the node-local supervisor hosts no worker or
+  the hook's deadline passes (in Kubernetes the kubelet's kill at the pod's grace comes first).
 - **Policy switch (FR6):** the `:grace_policy` config = `:static30 | :static300 | :prestop_sleep | :m3`.
 
 ### Local-first cluster formation
@@ -114,7 +118,7 @@ g  = min(g_max, max(g_min, g*))
 
 ---
 
-## 4. Validation plan (design validation before/alongside development)
+## 4. Validation plan (version 1.0.0; §6 adds the revision's)
 
 - **V1 — Logic, local, no k8s:** unit tests for `Grace.compute` (bounds, fallback) plus an
   integration test that runs `n` local BEAM nodes, registers `|H|` workers, kills one node, and
@@ -144,7 +148,7 @@ g  = min(g_max, max(g_min, g*))
 
 ---
 
-## 5. Build milestones (this prototype)
+## 5. Build milestones (version 1.0.0)
 1. **Milestone 1 — DONE:** the `app/` mix project — Horde + libcluster + `StatefulWorker` +
    `Probe` + `Grace` + `Shutdown` + the HTTP probe; `Grace` unit tests (6/6). *(the locally
    validatable core)*
@@ -194,6 +198,8 @@ rollout of its own. The API trace in `../data/trace_legacy/` (RQ11) shows both e
   highest ordinal first, and only when every replica is Ready. It treats the termination as complete
   when the pod object with that UID is gone from the API server, so an unresponsive pod or probe cannot
   stall the rollout beyond its own grace.
+- The coordinator's loop starts a pass one second after the previous pass ends. A pass that cannot
+  read the StatefulSet or its pods is skipped, so nothing is evicted on an incomplete view.
 - Rate estimate: half the end-to-end throughput of the previous coordinated termination with a backlog
   of at least 20 workers. A termination that ran into its grace is censored and clears the history.
   With no history, or when the probe cannot be read, the pod gets g_max.
@@ -222,3 +228,7 @@ rollout of its own. The API trace in `../data/trace_legacy/` (RQ11) shows both e
 - **V13, fail-safe on Kubernetes:** coordinator deleted mid-rollout; eviction permission revoked
   (`k8s/trace_faults_v2.sh`).
 - **V14, two machines (RQ16):** the survivor on a second machine (`harness/twohost.exs`).
+- **V15, cluster conditions (RQ17):** rollouts under a control-plane delay, a drop in the handoff
+  rate, and a competing `kubectl drain` (`k8s/run_conditions.sh`).
+- **V16, Kubernetes across two machines (RQ18):** the traces of V8, V10, V13 and V15 on a two-node
+  k3s cluster (`k8s/multihost/`).

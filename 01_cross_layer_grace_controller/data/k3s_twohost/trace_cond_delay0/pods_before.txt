@@ -1,0 +1,5 @@
+NAME                              READY   STATUS    RESTARTS   AGE     IP           NODE       NOMINATED NODE   READINESS GATES
+grace-0                           1/1     Running   0          2m14s   10.42.1.30   thinkpad   <none>           <none>
+grace-1                           1/1     Running   0          2m38s   10.42.1.29   thinkpad   <none>           <none>
+grace-2                           1/1     Running   0          3m13s   10.42.1.28   thinkpad   <none>           <none>
+grace-operator-788dcbbf98-nlzwv   1/1     Running   0          15s     10.42.1.32   thinkpad   <none>           <none>

@@ -1,0 +1,15 @@
+this node primary@192.168.43.209 on HP-ENVY; peers [:"surv@192.168.43.241", :"cclient@192.168.43.209"]
+survivor host: {:ok, ~c"ThinkPadL13"}
+RTT us: p50=13653 p90=17988 p99=44038 max=70722
+drain 1: started=800 20183 ms lost=0 throughput=39.6/s ewma=58.8
+drain 2: started=800 21438 ms lost=0 throughput=37.3/s ewma=37.1
+drain 3: started=800 21236 ms lost=0 throughput=37.7/s ewma=43.2
+drain 4: started=800 21542 ms lost=0 throughput=37.1/s ewma=36.5
+drain 5: started=800 19301 ms lost=0 throughput=35.0/s ewma=43.6
+history_x0.5 k=1 quiet rate_used=17.5 g=52 started=800 drain_ms=22978 lost=0
+history_x0.5 k=2 quiet rate_used=17.4 g=52 started=800 drain_ms=21450 lost=0
+history_x0.5 k=3 quiet rate_used=18.6 g=49 started=800 drain_ms=22035 lost=0
+history_x0.5 k=4 quiet rate_used=18.2 g=50 started=800 drain_ms=23246 lost=0
+history_x0.5 k=5 quiet rate_used=17.2 g=52 started=800 drain_ms=22099 lost=0
+history_x0.5 k=6 link_contention rate_used=18.1 g=50 started=800 drain_ms=50059 lost=106
+history_x0.5 k=7 link_contention rate_used=6.9 g=120 started=800 drain_ms=53427 lost=0

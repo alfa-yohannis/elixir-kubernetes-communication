@@ -1,5 +1,5 @@
 {
-  "_comment": "Zenodo metadata. Record: https://zenodo.org/records/21503147 (DOI 10.5281/zenodo.21503147, reserved; unpublished draft). Version 1.1.0 goes into the same draft next to the 1.0.0 tarball, which stays because the legacy image of the submitted design is built from it. The draft is published on acceptance; at that point set related_identifiers to the paper's DOI. The DOI is wired into paper/main.tex, declarations/README.md, and submission/form-fields.md.",
+  "_comment": "Zenodo metadata. Record: https://zenodo.org/records/21503147 (DOI 10.5281/zenodo.21503147, reserved; unpublished draft). Version 1.1.0 goes into the same draft next to the 1.0.0 tarball, which stays because the legacy image of the submitted design is built from it. The draft is published on acceptance; at that point add the paper's DOI to related_identifiers as {\"relation\": \"isSupplementTo\", \"identifier\": DOI, \"resource_type\": \"publication-article\"}. The DOI is wired into paper/main.tex, declarations/README.md, and submission/form-fields.md.",
   "doi": "10.5281/zenodo.21503147",
   "version": "1.1.0",
   "title": "Artifact: Closing the Grace Gap: Sizing Shutdown Deadlines for Stateful Clustered Applications on Kubernetes",
@@ -11,7 +11,5 @@
   ],
   "license": "Apache-2.0",
   "keywords": ["Kubernetes", "Erlang", "BEAM", "Elixir", "OTP", "graceful shutdown", "rolling update", "eviction", "grace period", "fault tolerance", "cross-layer coordination", "Horde", "libcluster", "terminationGracePeriodSeconds"],
-  "related_identifiers": [
-    {"relation": "isSupplementTo", "identifier": "[paper DOI once assigned]", "resource_type": "publication-article"}
-  ]
+  "related_identifiers": []
 }

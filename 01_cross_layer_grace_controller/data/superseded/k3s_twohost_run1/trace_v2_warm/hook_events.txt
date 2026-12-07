@@ -1,0 +1,18 @@
+15:21:26.138 [info] HOOK event=drain_begin t_ms=1796656886138 node=grace@10.42.0.7 policy=until_done limit_s=600 backlog=408 rate=10.0/s
+15:22:11.413 [info] HOOK event=drain_end t_ms=1796656931413 node=grace@10.42.0.7 result=:ok handed_off=408 unplaced=0
+15:22:11.420 [info] TERM event=begin t_ms=1796656931420 node=grace@10.42.0.7 backlog=0
+15:22:11.420 [info] TERM event=drain_begin t_ms=1796656931420 node=grace@10.42.0.7 policy=until_done limit_s=600 backlog=0 rate=9.027/s
+15:22:11.420 [info] TERM event=drain_end t_ms=1796656931420 node=grace@10.42.0.7 result=:ok handed_off=408 unplaced=0
+15:22:11.420 [info] TERM event=end t_ms=1796656931420 node=grace@10.42.0.7 lost=0
+15:20:57.111 [info] HOOK event=drain_begin t_ms=1796656857111 node=grace@10.42.1.6 policy=until_done limit_s=600 backlog=176 rate=10.0/s
+15:21:18.502 [info] HOOK event=drain_end t_ms=1796656878502 node=grace@10.42.1.6 result=:ok handed_off=176 unplaced=0
+15:21:18.512 [info] TERM event=begin t_ms=1796656878512 node=grace@10.42.1.6 backlog=0
+15:21:18.513 [info] TERM event=drain_begin t_ms=1796656878512 node=grace@10.42.1.6 policy=until_done limit_s=600 backlog=0 rate=8.205/s
+15:21:18.513 [info] TERM event=drain_end t_ms=1796656878513 node=grace@10.42.1.6 result=:ok handed_off=176 unplaced=0
+15:21:18.513 [info] TERM event=end t_ms=1796656878513 node=grace@10.42.1.6 lost=0
+15:20:46.718 [info] HOOK event=drain_begin t_ms=1796656846718 node=grace@10.42.0.6 policy=until_done limit_s=600 backlog=50 rate=10.0/s
+15:20:52.402 [info] HOOK event=drain_end t_ms=1796656852402 node=grace@10.42.0.6 result=:ok handed_off=50 unplaced=0
+15:20:52.408 [info] TERM event=begin t_ms=1796656852408 node=grace@10.42.0.6 backlog=0
+15:20:52.408 [info] TERM event=drain_begin t_ms=1796656852408 node=grace@10.42.0.6 policy=until_done limit_s=600 backlog=0 rate=9.154/s
+15:20:52.408 [info] TERM event=drain_end t_ms=1796656852408 node=grace@10.42.0.6 result=:ok handed_off=50 unplaced=0
+15:20:52.408 [info] TERM event=end t_ms=1796656852408 node=grace@10.42.0.6 lost=0

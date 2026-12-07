@@ -1,0 +1,9 @@
+2026-12-07T22:27:49.505034493+07:00 
+2026-12-07T22:27:49.505075212+07:00 15:27:49.504 [info] COORD event=start t_ms=1796657269504 workload=statefulset/grace rate_source=history bias=0.5 actuation=evict
+2026-12-07T22:28:25.693661957+07:00 
+2026-12-07T22:28:25.693700040+07:00 15:28:25.693 [info] COORD event=decide pod=grace-2 uid=1f8757e1 t_ms=1796657305693 backlog=150 basis=no_history rate_hist=none rate_used=none g=120 g_max_all=120 reason=outdated_revision
+2026-12-07T22:28:25.801838001+07:00 
+2026-12-07T22:28:25.801862465+07:00 15:28:25.801 [info] COORD event=evict pod=grace-2 t_ms=1796657305801 grace=120
+2026-12-07T22:28:26.421518716+07:00 
+2026-12-07T22:28:26.421543209+07:00 15:28:26.421 [notice] SIGTERM received - shutting down
+2026-12-07T22:28:26.421545730+07:00 

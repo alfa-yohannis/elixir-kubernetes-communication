@@ -1,0 +1,5 @@
+== F1 coordinator killed mid-rollout (2026-12-07T22:51:34+07:00)
+F1 first eviction in flight; deleting coordinator pod grace-operator-695fdc745-hwnzf (2026-12-07T22:51:41+07:00)
+F1 new coordinator: grace-operator-695fdc745-c76lm
+== F2 eviction permission revoked (2026-12-07T22:53:35+07:00)
+F2 eviction permission restored (2026-12-07T22:54:12+07:00)

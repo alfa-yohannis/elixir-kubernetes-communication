@@ -30,7 +30,14 @@ rsync -a \
 cp "$HERE/Makefile" "$STAGE/Makefile"
 cp "$HERE/zenodo/ARTIFACT_README.md" "$STAGE/README.md"   # the PUBLIC readme
 
-tar -C "$STAGE" -czf "$OUT" .
+# Normalise modes and owners. The working tree sits on a file system that marks every file rwxrwxrwx,
+# and mktemp creates the stage with mode 700: directories become 755, files 644, scripts 755.
+chmod 755 "$STAGE"
+find "$STAGE" -mindepth 1 -type d -exec chmod 755 {} +
+find "$STAGE" -type f -exec chmod 644 {} +
+find "$STAGE" -type f \( -name '*.sh' -o -name '*.py' \) -exec chmod 755 {} +
+
+tar -C "$STAGE" --owner=0 --group=0 --numeric-owner -czf "$OUT" .
 
 echo "wrote $OUT"
 echo "sha256: $(sha256sum "$OUT" | cut -d' ' -f1)"

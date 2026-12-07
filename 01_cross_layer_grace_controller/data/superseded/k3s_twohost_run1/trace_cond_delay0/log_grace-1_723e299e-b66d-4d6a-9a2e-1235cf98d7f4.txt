@@ -1,0 +1,10 @@
+2026-12-07T22:38:12.477624329+07:00 
+2026-12-07T22:38:12.477669140+07:00 15:38:12.477 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+2026-12-07T22:38:12.482383065+07:00 
+2026-12-07T22:38:12.482392006+07:00 15:38:12.482 [info] Running GraceConvergence.ProbeHTTP with Bandit 1.12.0 at 0.0.0.0:4000 (http)
+2026-12-07T22:38:54.522811063+07:00 
+2026-12-07T22:38:54.522828717+07:00 15:38:54.522 [warning] [libcluster:k8s] unable to connect to :"grace@10.42.0.19"
+2026-12-07T22:38:56.775963589+07:00 
+2026-12-07T22:38:56.775984818+07:00 15:38:56.775 [info] [libcluster:local] connected to :"grace@10.42.0.22"
+2026-12-07T22:39:04.614717592+07:00 
+2026-12-07T22:39:04.614741058+07:00 15:39:04.614 [debug] {:"grace@10.42.0.21", 1796657892478359}: falling back to sending entire crdt

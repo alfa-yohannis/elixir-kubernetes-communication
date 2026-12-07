@@ -1,0 +1,4 @@
+plain before: LIVE total=200 nodes=3 per=[0, 200, 0]
+plain after: LIVE total=200 nodes=3 per=[104, 96, 0]
+coordinated before: LIVE total=200 nodes=3 per=[0, 200, 0]
+coordinated after: LIVE total=200 nodes=3 per=[0, 56, 144]

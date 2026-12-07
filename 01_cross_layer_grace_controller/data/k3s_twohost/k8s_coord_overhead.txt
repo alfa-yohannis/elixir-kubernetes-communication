@@ -1,0 +1,5 @@
+pod=grace-operator-695fdc745-fc45b date=2026-12-07T22:58:57+07:00 passes=30
+PASS_MS median=398.6 min=209.3 max=3136.3
+BEAM_MEMORY_MIB erlang_memory_total=69.3
+CONTAINER_MEMORY_MIB cgroup=97 beam_vmrss=125
+CPU_60S_USEC 6903647

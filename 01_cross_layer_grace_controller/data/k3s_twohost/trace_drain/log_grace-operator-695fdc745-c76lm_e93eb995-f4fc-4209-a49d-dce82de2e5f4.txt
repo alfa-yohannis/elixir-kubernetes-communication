@@ -1,0 +1,137 @@
+2026-12-07T22:51:45.002789791+07:00 
+2026-12-07T22:51:45.002819895+07:00 15:51:45.002 [info] COORD event=start t_ms=1796658705002 workload=statefulset/grace rate_source=history bias=0.5 actuation=evict
+2026-12-07T22:52:07.912639405+07:00 
+2026-12-07T22:52:07.912703192+07:00 15:52:07.912 [info] COORD event=decide pod=grace-1 uid=0b80957b t_ms=1796658727912 backlog=225 basis=no_history rate_hist=none rate_used=none g=120 g_max_all=120 reason=outdated_revision
+2026-12-07T22:52:08.053130850+07:00 
+2026-12-07T22:52:08.053159382+07:00 15:52:08.052 [info] COORD event=evict pod=grace-1 t_ms=1796658728052 grace=120
+2026-12-07T22:52:35.974894765+07:00 
+2026-12-07T22:52:35.974938371+07:00 15:52:35.974 [info] COORD event=gone pod=grace-1 uid=0b80957b t_ms=1796658755974 elapsed_ms=27922 backlog=225 g=120 censored=false measured_rate=8.06
+2026-12-07T22:52:38.422410081+07:00 
+2026-12-07T22:52:38.422443658+07:00 15:52:38.421 [info] COORD event=ready pod=grace-1 t_ms=1796658758421 replace_ms=2447 total_ms=30369
+2026-12-07T22:52:38.462927026+07:00 
+2026-12-07T22:52:38.462957717+07:00 15:52:38.462 [info] COORD event=decide pod=grace-0 uid=08c9f1c1 t_ms=1796658758462 backlog=342 basis=history rate_hist=8.06 rate_used=4.03 g=91 g_max_all=91 reason=outdated_revision
+2026-12-07T22:52:38.626859059+07:00 
+2026-12-07T22:52:38.626904325+07:00 15:52:38.626 [info] COORD event=evict pod=grace-0 t_ms=1796658758626 grace=91
+2026-12-07T22:53:19.777697751+07:00 
+2026-12-07T22:53:19.777736686+07:00 15:53:19.777 [info] COORD event=gone pod=grace-0 uid=08c9f1c1 t_ms=1796658799777 elapsed_ms=41151 backlog=342 g=91 censored=false measured_rate=8.31
+2026-12-07T22:53:21.051879230+07:00 
+2026-12-07T22:53:21.051911123+07:00 15:53:21.051 [info] COORD event=ready pod=grace-0 t_ms=1796658801051 replace_ms=1274 total_ms=42425
+2026-12-07T22:53:42.315731712+07:00 
+2026-12-07T22:53:42.315765502+07:00 15:53:42.315 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658822315 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:53:42.575746743+07:00 
+2026-12-07T22:53:42.575805141+07:00 15:53:42.575 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:53:43.897347159+07:00 
+2026-12-07T22:53:43.897408276+07:00 15:53:43.897 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658823897 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:53:44.028185063+07:00 
+2026-12-07T22:53:44.028226132+07:00 15:53:44.027 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:53:45.318186141+07:00 
+2026-12-07T22:53:45.318218319+07:00 15:53:45.318 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658825318 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:53:45.440461925+07:00 
+2026-12-07T22:53:45.440497073+07:00 15:53:45.440 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:53:46.791109359+07:00 
+2026-12-07T22:53:46.791143218+07:00 15:53:46.790 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658826790 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:53:46.889299868+07:00 
+2026-12-07T22:53:46.889349173+07:00 15:53:46.889 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:53:48.196700241+07:00 
+2026-12-07T22:53:48.196759410+07:00 15:53:48.196 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658828196 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:53:48.273572191+07:00 
+2026-12-07T22:53:48.273622629+07:00 15:53:48.273 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:53:49.481901121+07:00 
+2026-12-07T22:53:49.481930665+07:00 15:53:49.481 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658829481 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:53:49.527995325+07:00 
+2026-12-07T22:53:49.528014919+07:00 15:53:49.527 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:53:50.789775771+07:00 
+2026-12-07T22:53:50.789839118+07:00 15:53:50.789 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658830789 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:53:50.915046190+07:00 
+2026-12-07T22:53:50.915074211+07:00 15:53:50.914 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:53:52.175550885+07:00 
+2026-12-07T22:53:52.175601418+07:00 15:53:52.174 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658832174 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:53:52.234740030+07:00 
+2026-12-07T22:53:52.234766478+07:00 15:53:52.234 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:53:53.451911039+07:00 
+2026-12-07T22:53:53.451937311+07:00 15:53:53.451 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658833451 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:53:53.504574778+07:00 
+2026-12-07T22:53:53.504598426+07:00 15:53:53.504 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:53:54.750407285+07:00 
+2026-12-07T22:53:54.750462916+07:00 15:53:54.750 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658834750 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:53:54.818673852+07:00 
+2026-12-07T22:53:54.818698611+07:00 15:53:54.818 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:53:56.054622979+07:00 
+2026-12-07T22:53:56.054674945+07:00 15:53:56.054 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658836054 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:53:56.132134425+07:00 
+2026-12-07T22:53:56.132153901+07:00 15:53:56.132 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:53:57.389393760+07:00 
+2026-12-07T22:53:57.389444506+07:00 15:53:57.389 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658837389 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:53:57.497598948+07:00 
+2026-12-07T22:53:57.497627390+07:00 15:53:57.497 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:53:58.707150518+07:00 
+2026-12-07T22:53:58.707178340+07:00 15:53:58.706 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658838706 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:53:58.810583352+07:00 
+2026-12-07T22:53:58.810637695+07:00 15:53:58.810 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:54:00.055218467+07:00 
+2026-12-07T22:54:00.055271620+07:00 15:54:00.055 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658840055 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:54:00.105090857+07:00 
+2026-12-07T22:54:00.105117316+07:00 15:54:00.104 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:54:01.358508039+07:00 
+2026-12-07T22:54:01.358533751+07:00 15:54:01.358 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658841358 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:54:01.405248904+07:00 
+2026-12-07T22:54:01.405276761+07:00 15:54:01.405 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:54:02.628845238+07:00 
+2026-12-07T22:54:02.628962484+07:00 15:54:02.628 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658842628 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:54:02.754076554+07:00 
+2026-12-07T22:54:02.754127341+07:00 15:54:02.753 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:54:03.965051105+07:00 
+2026-12-07T22:54:03.965081587+07:00 15:54:03.964 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658843964 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:54:04.053538513+07:00 
+2026-12-07T22:54:04.053591884+07:00 15:54:04.053 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:54:05.381238337+07:00 
+2026-12-07T22:54:05.381261768+07:00 15:54:05.381 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658845381 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:54:05.463691984+07:00 
+2026-12-07T22:54:05.463720243+07:00 15:54:05.463 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:54:06.699071278+07:00 
+2026-12-07T22:54:06.699128856+07:00 15:54:06.698 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658846698 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:54:06.819492553+07:00 
+2026-12-07T22:54:06.819541001+07:00 15:54:06.819 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:54:08.036667993+07:00 
+2026-12-07T22:54:08.036713846+07:00 15:54:08.036 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658848036 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:54:08.114360863+07:00 
+2026-12-07T22:54:08.114403859+07:00 15:54:08.114 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:54:09.471901617+07:00 
+2026-12-07T22:54:09.471962487+07:00 15:54:09.471 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658849471 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:54:09.526101162+07:00 
+2026-12-07T22:54:09.526127102+07:00 15:54:09.525 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:54:10.790398272+07:00 
+2026-12-07T22:54:10.790439663+07:00 15:54:10.790 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658850790 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:54:10.946939429+07:00 
+2026-12-07T22:54:10.946986067+07:00 15:54:10.946 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:54:12.186007449+07:00 
+2026-12-07T22:54:12.186043842+07:00 15:54:12.185 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658852185 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:54:12.261576357+07:00 
+2026-12-07T22:54:12.261602914+07:00 15:54:12.261 [warning] COORD event=evict_failed pod=grace-2 out="Error from server (Forbidden): pods \"grace-2\" is forbidden: User \"system:serviceaccount:default:grace-operator\" cannot create resource \"pods/eviction\" in API group \"\" in the namespace \"default\"\n"
+2026-12-07T22:54:13.614237226+07:00 
+2026-12-07T22:54:13.614282957+07:00 15:54:13.613 [info] COORD event=decide pod=grace-2 uid=7e5608a4 t_ms=1796658853613 backlog=150 basis=history rate_hist=8.31 rate_used=4.16 g=42 g_max_all=42 reason=outdated_revision
+2026-12-07T22:54:13.822101798+07:00 
+2026-12-07T22:54:13.822148829+07:00 15:54:13.821 [info] COORD event=evict pod=grace-2 t_ms=1796658853821 grace=42
+2026-12-07T22:54:35.683781127+07:00 
+2026-12-07T22:54:35.683818407+07:00 15:54:35.683 [info] COORD event=gone pod=grace-2 uid=7e5608a4 t_ms=1796658875683 elapsed_ms=21862 backlog=150 g=42 censored=false measured_rate=6.86
+2026-12-07T22:54:40.128438073+07:00 
+2026-12-07T22:54:40.128475708+07:00 15:54:40.128 [info] COORD event=ready pod=grace-2 t_ms=1796658880128 replace_ms=4444 total_ms=26306
+2026-12-07T22:54:40.154986304+07:00 
+2026-12-07T22:54:40.155022694+07:00 15:54:40.154 [info] COORD event=decide pod=grace-1 uid=f92bcf6e t_ms=1796658880154 backlog=220 basis=history rate_hist=6.86 rate_used=3.43 g=70 g_max_all=73 reason=outdated_revision
+2026-12-07T22:54:40.343340093+07:00 
+2026-12-07T22:54:40.343381970+07:00 15:54:40.343 [info] COORD event=evict pod=grace-1 t_ms=1796658880343 grace=70
+2026-12-07T22:55:07.870102837+07:00 
+2026-12-07T22:55:07.870235878+07:00 15:55:07.864 [info] COORD event=gone pod=grace-1 uid=f92bcf6e t_ms=1796658907864 elapsed_ms=27521 backlog=220 g=70 censored=false measured_rate=7.99
+2026-12-07T22:55:09.205005676+07:00 
+2026-12-07T22:55:09.205041679+07:00 15:55:09.204 [info] COORD event=ready pod=grace-1 t_ms=1796658909204 replace_ms=1339 total_ms=28860
+2026-12-07T22:55:09.231744831+07:00 
+2026-12-07T22:55:09.231797922+07:00 15:55:09.231 [info] COORD event=decide pod=grace-0 uid=e50d96ac t_ms=1796658909231 backlog=333 basis=history rate_hist=7.99 rate_used=4.00 g=89 g_max_all=89 reason=outdated_revision
+2026-12-07T22:55:09.378804708+07:00 
+2026-12-07T22:55:09.378844091+07:00 15:55:09.378 [info] COORD event=evict pod=grace-0 t_ms=1796658909378 grace=89
+2026-12-07T22:55:52.272813470+07:00 
+2026-12-07T22:55:52.272849703+07:00 15:55:52.272 [info] COORD event=gone pod=grace-0 uid=e50d96ac t_ms=1796658952272 elapsed_ms=42894 backlog=333 g=89 censored=false measured_rate=7.76
+2026-12-07T22:55:54.974124754+07:00 
+2026-12-07T22:55:54.974155065+07:00 15:55:54.973 [info] COORD event=ready pod=grace-0 t_ms=1796658954973 replace_ms=2701 total_ms=45595
+2026-12-07T22:56:29.175447115+07:00 
+2026-12-07T22:56:29.175486308+07:00 15:56:29.175 [notice] SIGTERM received - shutting down
+2026-12-07T22:56:29.175499776+07:00 

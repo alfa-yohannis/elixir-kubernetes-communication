@@ -1,0 +1,18 @@
+15:19:25.141 [info] HOOK event=drain_begin t_ms=1796656765140 node=grace@10.42.0.3 policy=until_done limit_s=600 backlog=352 rate=10.0/s
+15:20:04.184 [info] HOOK event=drain_end t_ms=1796656804184 node=grace@10.42.0.3 result=:ok handed_off=352 unplaced=0
+15:20:04.191 [info] TERM event=begin t_ms=1796656804191 node=grace@10.42.0.3 backlog=0
+15:20:04.191 [info] TERM event=drain_begin t_ms=1796656804191 node=grace@10.42.0.3 policy=until_done limit_s=600 backlog=0 rate=8.963/s
+15:20:04.192 [info] TERM event=drain_end t_ms=1796656804192 node=grace@10.42.0.3 result=:ok handed_off=352 unplaced=0
+15:20:04.192 [info] TERM event=end t_ms=1796656804192 node=grace@10.42.0.3 lost=0
+15:18:41.712 [info] HOOK event=drain_begin t_ms=1796656721712 node=grace@10.42.1.4 policy=until_done limit_s=600 backlog=297 rate=10.0/s
+15:19:18.115 [info] HOOK event=drain_end t_ms=1796656758115 node=grace@10.42.1.4 result=:ok handed_off=297 unplaced=0
+15:19:18.126 [info] TERM event=begin t_ms=1796656758126 node=grace@10.42.1.4 backlog=0
+15:19:18.126 [info] TERM event=drain_begin t_ms=1796656758126 node=grace@10.42.1.4 policy=until_done limit_s=600 backlog=0 rate=8.421/s
+15:19:18.126 [info] TERM event=drain_end t_ms=1796656758126 node=grace@10.42.1.4 result=:ok handed_off=297 unplaced=0
+15:19:18.126 [info] TERM event=end t_ms=1796656758126 node=grace@10.42.1.4 lost=0
+15:18:03.956 [info] HOOK event=drain_begin t_ms=1796656683956 node=grace@10.42.0.4 policy=until_done limit_s=600 backlog=300 rate=10.0/s
+15:18:37.483 [info] HOOK event=drain_end t_ms=1796656717483 node=grace@10.42.0.4 result=:ok handed_off=300 unplaced=0
+15:18:37.491 [info] TERM event=begin t_ms=1796656717491 node=grace@10.42.0.4 backlog=0
+15:18:37.491 [info] TERM event=drain_begin t_ms=1796656717491 node=grace@10.42.0.4 policy=until_done limit_s=600 backlog=0 rate=9.157/s
+15:18:37.491 [info] TERM event=drain_end t_ms=1796656717491 node=grace@10.42.0.4 result=:ok handed_off=300 unplaced=0
+15:18:37.491 [info] TERM event=end t_ms=1796656717491 node=grace@10.42.0.4 lost=0

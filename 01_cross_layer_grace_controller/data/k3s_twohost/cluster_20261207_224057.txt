@@ -1,0 +1,29 @@
+date: 2026-12-07T22:40:57+07:00
+repository: 4e9bdc5, files changed or new under code/: 0
+Client Version: v1.30.0
+Kustomize Version: v5.0.4-0.20230601165947-6ce0bf390ce3
+Server Version: v1.30.14+k3s2
+coordinator liveness probe timeout: 10 s
+NAME       STATUS   ROLES                       AGE   VERSION         INTERNAL-IP      EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION      CONTAINER-RUNTIME
+envy       Ready    control-plane,etcd,master   26m   v1.30.14+k3s2   192.168.43.209   <none>        Ubuntu 24.04.5 LTS   6.8.0-124-generic   containerd://1.7.27-k3s1
+thinkpad   Ready    <none>                      26m   v1.30.14+k3s2   192.168.43.241   <none>        Ubuntu 24.04.5 LTS   6.8.0-90-generic    containerd://1.7.27-k3s1
+NAMESPACE     NAME                              READY   STATUS        RESTARTS   AGE     IP           NODE       NOMINATED NODE   READINESS GATES
+default       grace-0                           1/1     Running       0          31s     10.42.0.23   envy       <none>           <none>
+default       grace-1                           1/1     Running       0          31s     10.42.0.24   envy       <none>           <none>
+default       grace-2                           1/1     Running       0          31s     10.42.1.18   thinkpad   <none>           <none>
+default       grace-operator-57b84555f6-zwvbc   1/1     Terminating   0          30s     10.42.0.26   envy       <none>           <none>
+default       grace-operator-6df64cbbf4-tpsgh   1/1     Terminating   0          31s     10.42.0.25   envy       <none>           <none>
+default       grace-operator-86f598fd8f-mtrtg   1/1     Running       0          29s     10.42.1.19   thinkpad   <none>           <none>
+kube-system   coredns-645bdb8675-pz5nf          1/1     Running       0          7m38s   10.42.0.16   envy       <none>           <none>
+kube-system   coredns-645bdb8675-x6jmk          1/1     Running       0          5m49s   10.42.1.14   thinkpad   <none>           <none>
+image ids:
+grace-0 envy sha256:b5f230674e6f32c8cf03396bb871ebbd3072860e481795ba3a21c92fc3e573e4
+grace-1 envy sha256:b5f230674e6f32c8cf03396bb871ebbd3072860e481795ba3a21c92fc3e573e4
+grace-2 thinkpad sha256:b5f230674e6f32c8cf03396bb871ebbd3072860e481795ba3a21c92fc3e573e4
+grace-operator-57b84555f6-zwvbc envy sha256:b5f230674e6f32c8cf03396bb871ebbd3072860e481795ba3a21c92fc3e573e4
+grace-operator-6df64cbbf4-tpsgh envy sha256:b5f230674e6f32c8cf03396bb871ebbd3072860e481795ba3a21c92fc3e573e4
+grace-operator-86f598fd8f-mtrtg thinkpad sha256:b5f230674e6f32c8cf03396bb871ebbd3072860e481795ba3a21c92fc3e573e4
+clock_offset_ms=39.0 bound_ms=14.7
+10 packets transmitted, 10 received, 0% packet loss, time 9011ms
+rtt min/avg/max/mdev = 5.917/11.007/29.975/6.677 ms
+checks: passed

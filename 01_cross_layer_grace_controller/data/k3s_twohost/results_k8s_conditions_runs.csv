@@ -1,0 +1,6 @@
+run,delay_ms,rate,rate_after,drain_during,backlogs,kubectl_ms_without_delay,kubectl_ms_with_delay,coord_pass_ms_without_delay,coord_pass_ms_with_delay,rate_change_s,rollout_s,coord_last_ready_s,max_unavailable,drain_start_s,drain_end_s,drain_exit,drain_pdb_refusals,drain_evicted,coord_decides,coord_evicts,coord_evict_failed,coord_errors,terminations,live_before,live_after,lost,timeout
+trace_cond_delay0,0,10,none,0,150 150 150,75,,272.8,,,102.93,103.74,1,,,,,,3,3,0,0,3,450,450,0,False
+trace_cond_delay100,100,10,none,0,150 150 150,57,366,306.9,915.7,,123.05,126.94,1,,,,,,3,3,0,0,3,450,450,0,False
+trace_cond_delay300,300,10,none,0,150 150 150,256,1672,1219.0,2687.1,,143.0,143.88,1,,,,,,3,3,0,0,3,450,450,0,False
+trace_cond_drain,0,10,none,1,150 150 150,128,,389.6,,,129.72,130.44,1,26.13,125.91,0,7,coredns-645bdb8675-v85r7 grace-1 grace-0,2,2,0,0,3,450,450,0,False
+trace_cond_combined,300,10,5,1,150 150 150,159,1072,747.2,2654.4,6.24,225.73,312.49,1,41.36,304.41,0,48,coredns-645bdb8675-vsgq7 grace-0 grace-2,3,3,0,0,4,450,450,0,False

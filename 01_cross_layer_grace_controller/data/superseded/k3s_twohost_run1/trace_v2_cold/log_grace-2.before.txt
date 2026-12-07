@@ -1,0 +1,25 @@
+2026-12-07T22:15:23.867456541+07:00 
+2026-12-07T22:15:23.867488999+07:00 15:15:23.867 [error] [libcluster:k8s] request to kubernetes failed!: {:failed_connect, [{:to_address, {~c"kubernetes.default.svc.cluster.local", 443}}, {:inet, [:inet], :nxdomain}]}
+2026-12-07T22:15:23.867954519+07:00 
+2026-12-07T22:15:23.867960053+07:00 15:15:23.867 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+2026-12-07T22:15:23.871210524+07:00 
+2026-12-07T22:15:23.871219319+07:00 15:15:23.870 [info] Running GraceConvergence.ProbeHTTP with Bandit 1.12.0 at 0.0.0.0:4000 (http)
+2026-12-07T22:15:31.873328878+07:00 
+2026-12-07T22:15:31.873351271+07:00 15:15:31.872 [error] [libcluster:k8s] request to kubernetes failed!: {:failed_connect, [{:to_address, {~c"kubernetes.default.svc.cluster.local", 443}}, {:inet, [:inet], :nxdomain}]}
+2026-12-07T22:15:39.880609525+07:00 
+2026-12-07T22:15:39.880627695+07:00 15:15:39.880 [error] [libcluster:k8s] request to kubernetes failed!: {:failed_connect, [{:to_address, {~c"kubernetes.default.svc.cluster.local", 443}}, {:inet, [:inet], :nxdomain}]}
+2026-12-07T22:18:03.956838258+07:00 
+2026-12-07T22:18:03.956853038+07:00 15:18:03.956 [info] HOOK event=drain_begin t_ms=1796656683956 node=grace@10.42.0.4 policy=until_done limit_s=600 backlog=300 rate=10.0/s
+2026-12-07T22:18:37.484269019+07:00 
+2026-12-07T22:18:37.484302685+07:00 15:18:37.483 [info] HOOK event=drain_end t_ms=1796656717483 node=grace@10.42.0.4 result=:ok handed_off=300 unplaced=0
+2026-12-07T22:18:37.489860665+07:00 
+2026-12-07T22:18:37.489872340+07:00 15:18:37.489 [notice] SIGTERM received - shutting down
+2026-12-07T22:18:37.489875789+07:00 
+2026-12-07T22:18:37.491424972+07:00 
+2026-12-07T22:18:37.491437024+07:00 15:18:37.491 [info] TERM event=begin t_ms=1796656717491 node=grace@10.42.0.4 backlog=0
+2026-12-07T22:18:37.491462167+07:00 
+2026-12-07T22:18:37.491468464+07:00 15:18:37.491 [info] TERM event=drain_begin t_ms=1796656717491 node=grace@10.42.0.4 policy=until_done limit_s=600 backlog=0 rate=9.157/s
+2026-12-07T22:18:37.491633679+07:00 
+2026-12-07T22:18:37.491640981+07:00 15:18:37.491 [info] TERM event=drain_end t_ms=1796656717491 node=grace@10.42.0.4 result=:ok handed_off=300 unplaced=0
+2026-12-07T22:18:37.491693759+07:00 
+2026-12-07T22:18:37.491695963+07:00 15:18:37.491 [info] TERM event=end t_ms=1796656717491 node=grace@10.42.0.4 lost=0

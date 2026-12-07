@@ -46,11 +46,13 @@ connection-drain time, and `σ` a safety margin. The coordinator sends `g` with 
 - The drain loop ends only when the node's own supervisor holds no worker. Across machines the
   registry's view on the leaving node can miss live workers for a while (RQ16); the loop hands such a
   worker off by its process identifier, and the probe counts it as `unlisted`.
-- New harnesses: `prospective.exs` (RQ12), `concurrency.exs` (RQ14), `baselines.exs` (RQ15),
-  `twohost.exs` (RQ16), and `overhead_clean.exs` (RQ4).
+- New harnesses: `prospective.exs` (RQ12), `concurrency.exs` (RQ14), `baselines.exs` (RQ15), and
+  `twohost.exs` (RQ16).
 - New Kubernetes scripts and traces for the revised design (RQ4, RQ11, RQ13, the fail-safe checks,
   and RQ17: control-plane delay, a drop in the handoff rate, and a `kubectl drain` during a rollout).
   The 1.0.0 manifests are in `code/k8s/legacy/`.
+- Scripts that set up a two-node k3s cluster on two machines, run the Kubernetes traces on it, and
+  remove it (`code/k8s/multihost/`, RQ18). Its traces are in `data/k3s_twohost/`.
 - The experiments added in 1.1.0, apart from the trace of the submitted design, ran one at a time with
   the host's other services stopped, and so did reruns of the noisy-machine experiment and of the overhead
   medians. `data/superseded/` keeps earlier runs that the paper mentions.
@@ -63,7 +65,8 @@ connection-drain time, and `σ` a safety margin. The coordinator sends `g` with 
 code/           Elixir/OTP reference implementation and experiment harnesses
   app/          the grace_convergence application: probe, policy, handoff, shutdown hook, coordinator
   app/harness/  one script per experiment; each writes CSV files under data/
-  k8s/          manifests and scripts of the revised design; legacy/ holds those of version 1.0.0
+  k8s/          manifests and scripts of the revised design; legacy/ holds those of version 1.0.0,
+                multihost/ the two-machine k3s cluster
   analysis/     plot.py renders every figure from data/*.csv; summarize_*.py print the numbers of
                 RQ12, RQ14 to RQ16 and the noisy-machine run (k8s/summarize_v2.py and
                 k8s/trace_conditions_summary.py do the same for the Kubernetes traces)
@@ -84,6 +87,8 @@ Each directory has a README: `code/README.md`, `code/app/README.md`, `code/k8s/R
   Erlang/OTP 29 with Elixir 1.20; the container image uses `elixir:1.16-alpine`.
 - Python 3 with matplotlib (`code/analysis/requirements.txt`) for the figures.
 - Docker, kind, and kubectl for the Kubernetes experiments (we used kind 0.23 with Kubernetes 1.30).
+  RQ18 needs two Linux machines on one network and k3s (we used v1.30.14+k3s2); see
+  `code/k8s/multihost/README.md`.
 - XeLaTeX for the manuscript.
 - `noisy.exs` and `prospective.exs` pin the two nodes to disjoint cores with Linux `taskset` and
   expect 16 logical cores; set `LEAVER_CPUS` and `SURV_CPUS` (for example `0-3` and `4-7`) on other
@@ -117,13 +122,19 @@ MIX_ENV=test elixir --name primary@127.0.0.1 --cookie ck -S mix run harness/<scr
 | `prospective.exs` | `results_prospective.csv` | RQ12 |
 | `concurrency.exs` | `results_concurrency.csv`, `results_concurrency_hot.csv` | RQ14 |
 | `baselines.exs` | `results_baselines.csv` | RQ15 |
-| `twohost.exs` | `results_twohost_*.csv` | RQ16; needs a second machine (commands in the script's header) |
+| `twohost.exs` | `results_twohost_*.csv` | RQ16, run with `BACKLOG=800 HOG_MS=350`; needs a second machine (commands in the script's header) |
 
 `python3 code/analysis/plot.py` then renders the figures into `figures/`. `summarize_reruns.py`,
 `summarize_baselines.py`, and `summarize_twohost.py` in the same folder print the numbers the paper
-reports for RQ12, RQ14, RQ15, RQ16, and the noisy-machine run; `code/k8s/summarize_v2.py` does the same
-for the Kubernetes traces of RQ4, RQ11, RQ13, and the fail-safe checks, and
-`code/k8s/trace_conditions_summary.py` for RQ17.
+reports for RQ12, RQ14, RQ15, RQ16, and the noisy-machine run. For the Kubernetes traces, run from the
+project root:
+
+```sh
+python3 code/k8s/summarize_v2.py data                          # RQ4, RQ11, RQ13, fail-safe checks
+python3 code/k8s/trace_conditions_summary.py data/trace_cond_*  # RQ17
+python3 code/k8s/summarize_v2.py data/k3s_twohost              # RQ18 (its "paper:" lines are the kind values)
+python3 code/k8s/trace_conditions_summary.py data/k3s_twohost/trace_cond_*   # RQ18, conditions
+```
 
 Re-running a harness overwrites its CSV file with your machine's measurements. Absolute times depend on
 the hardware. The pattern should reproduce: a fixed short grace loses state once the handoff outlasts
@@ -147,6 +158,14 @@ The trace of the submitted design (RQ11) and the latency experiments (RQ7) run o
 with the manifests in `code/k8s/legacy/` and an image built from version 1.0.0. `code/k8s/README.md`
 gives the commands.
 
+### Kubernetes across two machines (k3s)
+
+`code/k8s/multihost/README.md` gives the steps: it installs a k3s server on one machine and an agent
+on the other, deploys the same manifests and image, and removes everything afterwards.
+`bash code/k8s/multihost/run_multihost.sh` then runs all the traces of the revised design above on that cluster and writes
+them to `code/k8s/multihost/traces/SESSION/` under the same names (RQ18). The paper's session is in
+`data/k3s_twohost/`.
+
 > Never clean up experiment nodes with `pkill -f '...@127.0.0.1'`: the pattern matches your own
 > shell's command line and kills it. Kill stray `beam.smp` processes by PID.
 
@@ -158,18 +177,27 @@ All measured; the paper's Evaluation section gives the details.
   to past handoffs loses 41% when the backlog doubles. The coordinator loses none.
 - A drain hook capped at 300 s is equally safe and fast, but the coordinator ends a stalled termination
   after 86 s instead of 300 s.
-- On a three-node kind cluster every pod the coordinator evicted got the grace computed for it. A grace
-  written into the pod template, as in version 1.0.0, reached only pods created afterwards.
+- On a three-node kind cluster every pod the coordinator evicted got the grace computed for it. On a
+  one-node cluster, a grace written into the pod template, as in version 1.0.0, reached only pods
+  created afterwards.
 - The same held with the control plane's answers delayed by 100 or 300 ms, with a twofold drop in the
   handoff rate during the rollout, and with a `kubectl drain` competing with the coordinator. The 300 ms
   delay lengthened the rollout from 87 to 114 s, the disruption budget let one termination through at a
   time, and a pod that the drain itself evicted got the template's 120 s.
+- On a two-node k3s cluster across two machines every pod the coordinator evicted again got the grace
+  computed for it, under the same faults and conditions, and no worker was lost below the cap. The
+  network lowered the handoff rate, so the graces were longer, and beyond the cap 33% of the backlog was
+  lost instead of 20%. In one run a competing drain evicted a pod before the coordinator did, and that
+  pod got the template's 120 s.
 - Halving the measured rate prevented loss when the rate fell by up to twofold, on one host, across
-  two machines, and on Kubernetes, but not after a sudden three- to fourfold slowdown.
+  two machines, and on Kubernetes, but not after a sudden larger slowdown: three- to fourfold on one
+  host, and more than 2.2-fold in a first, stopped session across two machines
+  (`data/superseded/twohost_aborted/`).
 - Beyond the 120 s cap the coordinator loses state like any bounded policy.
 - Clients writing during the handoff lost no acknowledged update. A handoff left a worker unreachable
-  for up to 0.6 s on one host and 2.7 s across two machines on Wi-Fi, where the link also bounded the
-  handoff rate at 34 to 44 workers per second.
+  for up to 0.6 s on one host and 2.7 s across two machines on Wi-Fi (one worker there had not answered
+  again when the load stopped), where the link also bounded the handoff rate at 34 to 44 workers per
+  second.
 
 ## Building the manuscript
 

@@ -1,0 +1,22 @@
+node/envy cordoned
+evicting pod kube-system/coredns-645bdb8675-v85r7
+evicting pod default/grace-0
+evicting pod default/grace-1
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/coredns-645bdb8675-v85r7 evicted
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+pod/grace-1 evicted
+evicting pod default/grace-0
+error when evicting pods/"grace-0" -n "default" (will retry after 5s): Cannot evict pod as it would violate the pod's disruption budget.
+evicting pod default/grace-0
+pod/grace-0 evicted
+node/envy drained

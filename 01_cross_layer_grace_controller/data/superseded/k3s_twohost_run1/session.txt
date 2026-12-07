@@ -1,0 +1,14 @@
+session k3s_20261207_2217 started 2026-12-07T22:17:27+07:00 on ThinkPadL13: v2 faults drain overhead conditions
+repository 4e9bdc5
+K3S_VERSION="v1.30.14+k3s2"
+SERVER_IP="192.168.43.209"
+SERVER_IFACE="wlo1"
+SERVER_NODE="envy"
+AGENT_IP="192.168.43.241"
+AGENT_IFACE="wlp0s20f3"
+AGENT_NODE="thinkpad"
+SSH_USER="alfa"
+ENVY_REPO="projects/elixir-kubernetes-communication/01_cross_layer_grace_controller"
+STAGE_DIR="grace-mh"
+TOKEN_FILE=".config/grace-mh/token"
+TUNNEL_PORT="16443"

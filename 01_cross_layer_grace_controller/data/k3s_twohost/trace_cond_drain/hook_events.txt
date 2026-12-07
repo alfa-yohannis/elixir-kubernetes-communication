@@ -1,0 +1,18 @@
+16:10:46.100 [info] HOOK event=drain_begin t_ms=1796659846100 node=grace@10.42.0.44 policy=until_done limit_s=600 backlog=150 rate=10.0/s
+16:11:01.265 [info] HOOK event=drain_end t_ms=1796659861265 node=grace@10.42.0.44 result=:ok handed_off=150 unplaced=0
+16:11:01.272 [info] TERM event=begin t_ms=1796659861272 node=grace@10.42.0.44 backlog=0
+16:11:01.272 [info] TERM event=drain_begin t_ms=1796659861272 node=grace@10.42.0.44 policy=until_done limit_s=600 backlog=0 rate=9.901/s
+16:11:01.272 [info] TERM event=drain_end t_ms=1796659861272 node=grace@10.42.0.44 result=:ok handed_off=150 unplaced=0
+16:11:01.272 [info] TERM event=end t_ms=1796659861272 node=grace@10.42.0.44 lost=0
+16:11:08.520 [info] HOOK event=drain_begin t_ms=1796659868520 node=grace@10.42.0.45 policy=until_done limit_s=600 backlog=222 rate=10.0/s
+16:11:38.226 [info] HOOK event=drain_end t_ms=1796659898226 node=grace@10.42.0.45 result=:ok handed_off=222 unplaced=0
+16:11:38.233 [info] TERM event=begin t_ms=1796659898233 node=grace@10.42.0.45 backlog=0
+16:11:38.233 [info] TERM event=drain_begin t_ms=1796659898233 node=grace@10.42.0.45 policy=until_done limit_s=600 backlog=0 rate=8.577/s
+16:11:38.233 [info] TERM event=drain_end t_ms=1796659898233 node=grace@10.42.0.45 result=:ok handed_off=222 unplaced=0
+16:11:38.233 [info] TERM event=end t_ms=1796659898233 node=grace@10.42.0.45 lost=0
+16:11:45.562 [info] HOOK event=drain_begin t_ms=1796659905562 node=grace@10.42.0.46 policy=until_done limit_s=600 backlog=336 rate=10.0/s
+16:12:47.125 [info] HOOK event=drain_end t_ms=1796659967124 node=grace@10.42.0.46 result=:ok handed_off=336 unplaced=0
+16:12:47.131 [info] TERM event=begin t_ms=1796659967131 node=grace@10.42.0.46 backlog=0
+16:12:47.131 [info] TERM event=drain_begin t_ms=1796659967131 node=grace@10.42.0.46 policy=until_done limit_s=600 backlog=0 rate=5.587/s
+16:12:47.131 [info] TERM event=drain_end t_ms=1796659967131 node=grace@10.42.0.46 result=:ok handed_off=336 unplaced=0
+16:12:47.131 [info] TERM event=end t_ms=1796659967131 node=grace@10.42.0.46 lost=0

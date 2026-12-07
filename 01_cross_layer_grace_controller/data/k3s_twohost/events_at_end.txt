@@ -1,0 +1,615 @@
+date: 2026-12-07T23:24:06+07:00
+LAST                   COUNT    NS            KIND                  NAME                              REASON                            MESSAGE
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-x6jmk          Scheduled                         Successfully assigned kube-system/coredns-645bdb8675-x6jmk to thinkpad
+<nil>                  <none>   default       Pod                   grace-operator-774b6bb5d8-5cvvx   Scheduled                         Successfully assigned default/grace-operator-774b6bb5d8-5cvvx to thinkpad
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to envy
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to thinkpad
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to envy
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to envy
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to envy
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to envy
+<nil>                  <none>   default       Pod                   grace-operator-789c4fbb9d-nn46q   Scheduled                         Successfully assigned default/grace-operator-789c4fbb9d-nn46q to envy
+<nil>                  <none>   default       Pod                   grace-operator-858b9db8c4-248gb   Scheduled                         Successfully assigned default/grace-operator-858b9db8c4-248gb to thinkpad
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to thinkpad
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to thinkpad
+<nil>                  <none>   default       Pod                   grace-operator-788dcbbf98-nlzwv   Scheduled                         Successfully assigned default/grace-operator-788dcbbf98-nlzwv to thinkpad
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to thinkpad
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-x6jmk          FailedScheduling                  0/2 nodes are available: 1 node(s) didn't match pod topology spread constraints, 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 1 Preemption is not helpful for scheduling, 1 node(s) didn't match pod topology spread constraints.
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to thinkpad
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to thinkpad
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to thinkpad
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to thinkpad
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to envy
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to thinkpad
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to thinkpad
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to envy
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to thinkpad
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to envy
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to envy
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to envy
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to envy
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to envy
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to thinkpad
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to envy
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to thinkpad
+<nil>                  <none>   default       Pod                   grace-operator-575c5b5bc8-2fv6c   Scheduled                         Successfully assigned default/grace-operator-575c5b5bc8-2fv6c to thinkpad
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to envy
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to envy
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to thinkpad
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to thinkpad
+<nil>                  <none>   default       Pod                   grace-operator-86f598fd8f-mtrtg   Scheduled                         Successfully assigned default/grace-operator-86f598fd8f-mtrtg to thinkpad
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to envy
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-x6jmk          FailedScheduling                  0/2 nodes are available: 1 node(s) didn't match pod topology spread constraints, 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 1 Preemption is not helpful for scheduling, 1 node(s) didn't match pod topology spread constraints.
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to thinkpad
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to envy
+<nil>                  <none>   default       Pod                   grace-operator-6f8d66cb6c-6f9jm   Scheduled                         Successfully assigned default/grace-operator-6f8d66cb6c-6f9jm to thinkpad
+<nil>                  <none>   default       Pod                   grace-operator-575c5b5bc8-qmq46   Scheduled                         Successfully assigned default/grace-operator-575c5b5bc8-qmq46 to envy
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to envy
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to envy
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to envy
+<nil>                  <none>   default       Pod                   grace-operator-57648667c-ttm4z    Scheduled                         Successfully assigned default/grace-operator-57648667c-ttm4z to thinkpad
+<nil>                  <none>   default       Pod                   grace-operator-57b84555f6-zwvbc   Scheduled                         Successfully assigned default/grace-operator-57b84555f6-zwvbc to envy
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to envy
+<nil>                  <none>   default       Pod                   grace-operator-588556bbb4-k4zlz   Scheduled                         Successfully assigned default/grace-operator-588556bbb4-k4zlz to envy
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to envy
+<nil>                  <none>   default       Pod                   grace-operator-679596849c-bn4gd   Scheduled                         Successfully assigned default/grace-operator-679596849c-bn4gd to thinkpad
+<nil>                  <none>   default       Pod                   grace-operator-68cd48b6bb-spzvd   Scheduled                         Successfully assigned default/grace-operator-68cd48b6bb-spzvd to thinkpad
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to thinkpad
+<nil>                  <none>   default       Pod                   grace-2                           Scheduled                         Successfully assigned default/grace-2 to envy
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to envy
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-vsgq7          Scheduled                         Successfully assigned kube-system/coredns-645bdb8675-vsgq7 to envy
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to envy
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-vsgq7          FailedScheduling                  0/2 nodes are available: 1 node(s) didn't match pod topology spread constraints, 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 1 Preemption is not helpful for scheduling, 1 node(s) didn't match pod topology spread constraints.
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-vsgq7          FailedScheduling                  0/2 nodes are available: 1 node(s) didn't match pod topology spread constraints, 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 1 Preemption is not helpful for scheduling, 1 node(s) didn't match pod topology spread constraints.
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-v85r7          Scheduled                         Successfully assigned kube-system/coredns-645bdb8675-v85r7 to envy
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-v85r7          FailedScheduling                  0/2 nodes are available: 1 node(s) didn't match pod topology spread constraints, 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 1 Preemption is not helpful for scheduling, 1 node(s) didn't match pod topology spread constraints.
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-v85r7          FailedScheduling                  0/2 nodes are available: 1 node(s) didn't match pod topology spread constraints, 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 1 Preemption is not helpful for scheduling, 1 node(s) didn't match pod topology spread constraints.
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-rh4tr          Scheduled                         Successfully assigned kube-system/coredns-645bdb8675-rh4tr to thinkpad
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to envy
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-rh4tr          FailedScheduling                  0/2 nodes are available: 1 node(s) didn't match pod topology spread constraints, 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 1 Preemption is not helpful for scheduling, 1 node(s) didn't match pod topology spread constraints.
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-rh4tr          FailedScheduling                  0/2 nodes are available: 1 node(s) didn't match pod topology spread constraints, 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 1 Preemption is not helpful for scheduling, 1 node(s) didn't match pod topology spread constraints.
+<nil>                  <none>   default       Pod                   grace-operator-68cd48b6bb-w8jhl   Scheduled                         Successfully assigned default/grace-operator-68cd48b6bb-w8jhl to thinkpad
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to envy
+<nil>                  <none>   default       Pod                   grace-operator-695fdc745-c76lm    Scheduled                         Successfully assigned default/grace-operator-695fdc745-c76lm to thinkpad
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-pz5nf          Scheduled                         Successfully assigned kube-system/coredns-645bdb8675-pz5nf to envy
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to envy
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-pz5nf          FailedScheduling                  0/2 nodes are available: 1 node(s) didn't match pod topology spread constraints, 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 1 Preemption is not helpful for scheduling, 1 node(s) didn't match pod topology spread constraints.
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-pz5nf          FailedScheduling                  0/2 nodes are available: 1 node(s) didn't match pod topology spread constraints, 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 1 Preemption is not helpful for scheduling, 1 node(s) didn't match pod topology spread constraints.
+<nil>                  <none>   default       Pod                   grace-operator-695fdc745-fc45b    Scheduled                         Successfully assigned default/grace-operator-695fdc745-fc45b to thinkpad
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-bxm5m          Scheduled                         Successfully assigned kube-system/coredns-645bdb8675-bxm5m to envy
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-bxm5m          FailedScheduling                  0/2 nodes are available: 1 node(s) didn't match pod topology spread constraints, 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 1 Preemption is not helpful for scheduling, 1 node(s) didn't match pod topology spread constraints.
+<nil>                  <none>   kube-system   Pod                   coredns-645bdb8675-bxm5m          FailedScheduling                  0/2 nodes are available: 1 node(s) didn't match pod topology spread constraints, 1 node(s) were unschedulable. preemption: 0/2 nodes are available: 1 Preemption is not helpful for scheduling, 1 node(s) didn't match pod topology spread constraints.
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to envy
+<nil>                  <none>   default       Pod                   grace-operator-695fdc745-hwnzf    Scheduled                         Successfully assigned default/grace-operator-695fdc745-hwnzf to thinkpad
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to envy
+<nil>                  <none>   default       Pod                   grace-operator-695fdc745-q6j6m    Scheduled                         Successfully assigned default/grace-operator-695fdc745-q6j6m to envy
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to envy
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to envy
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to envy
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to thinkpad
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to thinkpad
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to thinkpad
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to thinkpad
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to thinkpad
+<nil>                  <none>   default       Pod                   grace-operator-f9495b665-98fjd    Scheduled                         Successfully assigned default/grace-operator-f9495b665-98fjd to thinkpad
+<nil>                  <none>   default       Pod                   grace-1                           Scheduled                         Successfully assigned default/grace-1 to thinkpad
+<nil>                  <none>   default       Pod                   grace-0                           Scheduled                         Successfully assigned default/grace-0 to thinkpad
+<nil>                  <none>   default       Pod                   grace-operator-6df64cbbf4-tpsgh   Scheduled                         Successfully assigned default/grace-operator-6df64cbbf4-tpsgh to envy
+<nil>                  <none>   default       Pod                   grace-operator-6c9744f856-pdm8r   Scheduled                         Successfully assigned default/grace-operator-6c9744f856-pdm8r to thinkpad
+2026-12-07T15:23:34Z   20       default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:24:58Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:24:58Z   1        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.10:4000/readyz": dial tcp 10.42.0.10:4000: connect: connection refused
+2026-12-07T15:24:58Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T15:24:58Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T15:25:00Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T15:25:34Z   18       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:26:14Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T15:26:14Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T15:26:14Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:26:21Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T15:27:15Z   28       default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:27:44Z   3        default       Pod                   grace-operator-575c5b5bc8-f9rlg   Killing                           Container operator failed liveness probe, will be restarted
+2026-12-07T15:27:44Z   12       default       Pod                   grace-operator-575c5b5bc8-f9rlg   Unhealthy                         Liveness probe failed: command "/app/bin/grace_convergence pid" timed out
+2026-12-07T15:27:45Z   4        default       Pod                   grace-operator-575c5b5bc8-f9rlg   Started                           Started container operator
+2026-12-07T15:27:45Z   4        default       Pod                   grace-operator-575c5b5bc8-f9rlg   Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:27:45Z   4        default       Pod                   grace-operator-575c5b5bc8-f9rlg   Created                           Created container: operator
+2026-12-07T15:27:50Z   1        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.11:4000/readyz": dial tcp 10.42.0.11:4000: connect: connection refused
+2026-12-07T15:27:50Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T15:27:50Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T15:27:50Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:28:25Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T15:28:26Z   1        default       ReplicaSet            grace-operator-575c5b5bc8         SuccessfulCreate                  Created pod: grace-operator-575c5b5bc8-2fv6c
+2026-12-07T15:28:42Z   9        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:28:45Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T15:28:45Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:28:45Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T15:28:46Z   1        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.12:4000/readyz": dial tcp 10.42.0.12:4000: connect: connection refused
+2026-12-07T15:28:48Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T15:29:16Z   14       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:29:18Z   4        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.8:4000/readyz": dial tcp 10.42.1.8:4000: connect: connection refused
+2026-12-07T15:29:19Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T15:29:19Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T15:29:19Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:29:21Z   3        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.10:4000/readyz": dial tcp 10.42.1.10:4000: connect: connection refused
+2026-12-07T15:29:25Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T15:30:04Z   20       default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:30:10Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T15:30:10Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T15:30:10Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:30:11Z   1        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.13:4000/readyz": dial tcp 10.42.0.13:4000: connect: connection refused
+2026-12-07T15:31:06Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T15:31:23Z   9        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:31:25Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T15:31:25Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:31:25Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T15:31:30Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T15:31:59Z   15       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:32:02Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T15:32:02Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T15:32:02Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:32:06Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T15:32:44Z   20       default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:32:50Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T15:32:50Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:32:50Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T15:33:20Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T15:33:20Z   1        kube-system   ReplicaSet            coredns-645bdb8675                SuccessfulCreate                  Created pod: coredns-645bdb8675-pz5nf
+2026-12-07T15:33:20Z   1        kube-system   Pod                   coredns-645bdb8675-8kkxv          Killing                           Stopping container coredns
+2026-12-07T15:33:20Z   2        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.15:4000/readyz": dial tcp 10.42.0.15:4000: connect: connection refused
+2026-12-07T15:33:22Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T15:33:22Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:33:22Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T15:33:23Z   1        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.12:4000/readyz": dial tcp 10.42.1.12:4000: connect: connection refused
+2026-12-07T15:33:25Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T15:33:49Z   12       default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:33:51Z   4        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.14:4000/readyz": dial tcp 10.42.0.14:4000: connect: connection refused
+2026-12-07T15:33:53Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T15:33:53Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T15:33:53Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:33:55Z   3        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.13:4000/readyz": dial tcp 10.42.1.13:4000: connect: connection refused
+2026-12-07T15:34:02Z   1        kube-system   Pod                   coredns-645bdb8675-pz5nf          Pulled                            Container image "rancher/mirrored-coredns-coredns:1.12.1" already present on machine
+2026-12-07T15:34:02Z   1        kube-system   Pod                   coredns-645bdb8675-pz5nf          Created                           Created container: coredns
+2026-12-07T15:34:02Z   1        kube-system   Pod                   coredns-645bdb8675-pz5nf          Started                           Started container coredns
+2026-12-07T15:34:19Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T15:34:22Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T15:34:22Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T15:34:22Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:34:23Z   1        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.17:4000/readyz": dial tcp 10.42.0.17:4000: connect: connection refused
+2026-12-07T15:34:24Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T15:34:45Z   11       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:34:47Z   3        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.11:4000/readyz": dial tcp 10.42.1.11:4000: connect: connection refused
+2026-12-07T15:34:50Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T15:34:50Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T15:34:50Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:34:51Z   1        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.18:4000/readyz": dial tcp 10.42.0.18:4000: connect: connection refused
+2026-12-07T15:34:53Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T15:34:57Z   7        default       Pod                   grace-operator-575c5b5bc8-2fv6c   Unhealthy                         Liveness probe failed: command "/app/bin/grace_convergence pid" timed out
+2026-12-07T15:34:57Z   2        default       Pod                   grace-operator-575c5b5bc8-2fv6c   Killing                           Container operator failed liveness probe, will be restarted
+2026-12-07T15:34:58Z   3        default       Pod                   grace-operator-575c5b5bc8-2fv6c   Started                           Started container operator
+2026-12-07T15:34:58Z   3        default       Pod                   grace-operator-575c5b5bc8-2fv6c   Created                           Created container: operator
+2026-12-07T15:34:58Z   3        default       Pod                   grace-operator-575c5b5bc8-2fv6c   Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:35:06Z   7        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:35:09Z   1        kube-system   Pod                   coredns-645bdb8675-hz25s          Killing                           Stopping container coredns
+2026-12-07T15:35:09Z   1        default       ReplicaSet            grace-operator-575c5b5bc8         SuccessfulCreate                  Created pod: grace-operator-575c5b5bc8-qmq46
+2026-12-07T15:35:09Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T15:35:09Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T15:35:09Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:35:09Z   1        kube-system   ReplicaSet            coredns-645bdb8675                SuccessfulCreate                  Created pod: coredns-645bdb8675-x6jmk
+2026-12-07T15:35:09Z   1        default       Pod                   grace-operator-575c5b5bc8-2fv6c   Killing                           Stopping container operator
+2026-12-07T15:35:10Z   1        default       Pod                   grace-operator-575c5b5bc8-qmq46   Started                           Started container operator
+2026-12-07T15:35:10Z   1        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.19:4000/readyz": dial tcp 10.42.0.19:4000: connect: connection refused
+2026-12-07T15:35:10Z   1        default       Pod                   grace-operator-575c5b5bc8-qmq46   Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:35:10Z   1        default       Pod                   grace-operator-575c5b5bc8-qmq46   Created                           Created container: operator
+2026-12-07T15:35:15Z   1        kube-system   Pod                   coredns-645bdb8675-x6jmk          Created                           Created container: coredns
+2026-12-07T15:35:15Z   1        kube-system   Pod                   coredns-645bdb8675-x6jmk          Pulled                            Container image "rancher/mirrored-coredns-coredns:1.12.1" already present on machine
+2026-12-07T15:35:15Z   1        kube-system   Pod                   coredns-645bdb8675-x6jmk          Started                           Started container coredns
+2026-12-07T15:35:41Z   1        default       Pod                   grace-operator-575c5b5bc8-qmq46   Unhealthy                         Liveness probe failed: command "/app/bin/grace_convergence pid" timed out
+2026-12-07T15:36:49Z   1        default       Pod                   grace-operator-774b6bb5d8-5cvvx   Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:36:49Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled up replica set grace-operator-774b6bb5d8 to 1
+2026-12-07T15:36:49Z   1        default       ReplicaSet            grace-operator-774b6bb5d8         SuccessfulCreate                  Created pod: grace-operator-774b6bb5d8-5cvvx
+2026-12-07T15:36:50Z   1        default       Pod                   grace-operator-774b6bb5d8-5cvvx   Started                           Started container operator
+2026-12-07T15:36:50Z   1        default       Pod                   grace-operator-774b6bb5d8-5cvvx   Created                           Created container: operator
+2026-12-07T15:36:51Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled down replica set grace-operator-575c5b5bc8 to 0 from 1
+2026-12-07T15:36:51Z   1        default       Pod                   grace-operator-575c5b5bc8-qmq46   Killing                           Stopping container operator
+2026-12-07T15:36:51Z   1        default       ReplicaSet            grace-operator-575c5b5bc8         SuccessfulDelete                  Deleted pod: grace-operator-575c5b5bc8-qmq46
+2026-12-07T15:37:19Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T15:37:34Z   8        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:37:36Z   9        default       StatefulSet           grace                             SuccessfulCreate                  create Pod grace-2 in StatefulSet grace successful
+2026-12-07T15:37:37Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T15:37:37Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T15:37:37Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:37:39Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T15:38:08Z   15       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:38:10Z   8        default       StatefulSet           grace                             SuccessfulCreate                  create Pod grace-1 in StatefulSet grace successful
+2026-12-07T15:38:11Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:38:11Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T15:38:11Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T15:38:13Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T15:38:50Z   1        default       Pod                   grace-operator-774b6bb5d8-5cvvx   Unhealthy                         Liveness probe failed: command "/app/bin/grace_convergence pid" timed out
+2026-12-07T15:38:53Z   20       default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:38:55Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:38:55Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T15:38:55Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T15:38:55Z   9        default       StatefulSet           grace                             SuccessfulCreate                  create Pod grace-0 in StatefulSet grace successful
+2026-12-07T15:39:18Z   1        default       Pod                   grace-operator-6f8d66cb6c-6f9jm   Created                           Created container: operator
+2026-12-07T15:39:18Z   1        default       Pod                   grace-operator-6f8d66cb6c-6f9jm   Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:39:18Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled up replica set grace-operator-6f8d66cb6c to 1
+2026-12-07T15:39:18Z   1        default       ReplicaSet            grace-operator-6f8d66cb6c         SuccessfulCreate                  Created pod: grace-operator-6f8d66cb6c-6f9jm
+2026-12-07T15:39:18Z   1        default       Pod                   grace-operator-6f8d66cb6c-6f9jm   Started                           Started container operator
+2026-12-07T15:39:19Z   1        default       Pod                   grace-operator-774b6bb5d8-5cvvx   Killing                           Stopping container operator
+2026-12-07T15:39:19Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled down replica set grace-operator-774b6bb5d8 to 0 from 1
+2026-12-07T15:39:19Z   1        default       ReplicaSet            grace-operator-774b6bb5d8         SuccessfulDelete                  Deleted pod: grace-operator-774b6bb5d8-5cvvx
+2026-12-07T15:40:19Z   2        default       Pod                   grace-operator-6f8d66cb6c-6f9jm   Unhealthy                         Liveness probe failed: command "/app/bin/grace_convergence pid" timed out
+2026-12-07T15:40:24Z   1        default       Pod                   grace-operator-6f8d66cb6c-6f9jm   Killing                           Stopping container operator
+2026-12-07T15:40:25Z   2        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.21:4000/readyz": dial tcp 10.42.0.21:4000: connect: connection refused
+2026-12-07T15:40:25Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T15:40:25Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T15:40:25Z   3        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.22:4000/readyz": dial tcp 10.42.0.22:4000: connect: connection refused
+2026-12-07T15:40:25Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T15:40:25Z   1        default       PodDisruptionBudget   grace                             CalculateExpectedPodCountFailed   Failed to calculate the number of expected pods: found no controllers for pod "grace-0"
+2026-12-07T15:40:27Z   1        default       ReplicaSet            grace-operator-6df64cbbf4         SuccessfulCreate                  Created pod: grace-operator-6df64cbbf4-tpsgh
+2026-12-07T15:40:27Z   3        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.16:4000/readyz": dial tcp 10.42.1.16:4000: connect: connection refused
+2026-12-07T15:40:27Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled up replica set grace-operator-6df64cbbf4 to 1
+2026-12-07T15:40:28Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T15:40:28Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T15:40:28Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T15:40:28Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T15:40:28Z   1        default       Pod                   grace-operator-6df64cbbf4-tpsgh   Started                           Started container operator
+2026-12-07T15:40:28Z   1        default       Pod                   grace-operator-6df64cbbf4-tpsgh   Created                           Created container: operator
+2026-12-07T15:40:28Z   1        default       Pod                   grace-operator-6df64cbbf4-tpsgh   Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:40:28Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:40:28Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T15:40:28Z   1        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.23:4000/readyz": dial tcp 10.42.0.23:4000: connect: connection refused
+2026-12-07T15:40:28Z   1        default       Pod                   grace-operator-57b84555f6-zwvbc   Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:40:28Z   1        default       Pod                   grace-operator-57b84555f6-zwvbc   Created                           Created container: operator
+2026-12-07T15:40:28Z   1        default       Pod                   grace-operator-57b84555f6-zwvbc   Started                           Started container operator
+2026-12-07T15:40:28Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled up replica set grace-operator-57b84555f6 to 1
+2026-12-07T15:40:28Z   1        default       ReplicaSet            grace-operator-57b84555f6         SuccessfulCreate                  Created pod: grace-operator-57b84555f6-zwvbc
+2026-12-07T15:40:28Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:40:28Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T15:40:28Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:40:28Z   1        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.24:4000/readyz": dial tcp 10.42.0.24:4000: connect: connection refused
+2026-12-07T15:40:29Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled down replica set grace-operator-6df64cbbf4 to 0 from 1
+2026-12-07T15:40:29Z   1        default       Pod                   grace-operator-86f598fd8f-mtrtg   Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:40:29Z   1        default       Pod                   grace-operator-86f598fd8f-mtrtg   Created                           Created container: operator
+2026-12-07T15:40:29Z   1        default       Pod                   grace-operator-86f598fd8f-mtrtg   Started                           Started container operator
+2026-12-07T15:40:29Z   1        default       ReplicaSet            grace-operator-86f598fd8f         SuccessfulCreate                  Created pod: grace-operator-86f598fd8f-mtrtg
+2026-12-07T15:40:29Z   1        default       ReplicaSet            grace-operator-6df64cbbf4         SuccessfulDelete                  Deleted pod: grace-operator-6df64cbbf4-tpsgh
+2026-12-07T15:40:29Z   1        default       Pod                   grace-operator-6df64cbbf4-tpsgh   Killing                           Stopping container operator
+2026-12-07T15:40:29Z   2        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.18:4000/readyz": dial tcp 10.42.1.18:4000: connect: connection refused
+2026-12-07T15:40:29Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled up replica set grace-operator-86f598fd8f to 1
+2026-12-07T15:40:30Z   1        default       Pod                   grace-operator-57b84555f6-zwvbc   Killing                           Stopping container operator
+2026-12-07T15:40:30Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled down replica set grace-operator-57b84555f6 to 0 from 1
+2026-12-07T15:40:30Z   1        default       ReplicaSet            grace-operator-57b84555f6         SuccessfulDelete                  Deleted pod: grace-operator-57b84555f6-zwvbc
+2026-12-07T15:41:13Z   1        default       ReplicaSet            grace-operator-695fdc745          SuccessfulCreate                  Created pod: grace-operator-695fdc745-hwnzf
+2026-12-07T15:41:13Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled up replica set grace-operator-695fdc745 to 1
+2026-12-07T15:41:13Z   1        default       Pod                   grace-operator-695fdc745-hwnzf    Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:41:13Z   1        default       Pod                   grace-operator-695fdc745-hwnzf    Created                           Created container: operator
+2026-12-07T15:41:13Z   1        default       Pod                   grace-operator-695fdc745-hwnzf    Started                           Started container operator
+2026-12-07T15:41:14Z   1        default       ReplicaSet            grace-operator-86f598fd8f         SuccessfulDelete                  Deleted pod: grace-operator-86f598fd8f-mtrtg
+2026-12-07T15:41:14Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled down replica set grace-operator-86f598fd8f to 0 from 1
+2026-12-07T15:41:14Z   1        default       Pod                   grace-operator-86f598fd8f-mtrtg   Killing                           Stopping container operator
+2026-12-07T15:41:35Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T15:42:12Z   19       default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:42:16Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T15:42:16Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T15:42:16Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:42:20Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T15:42:54Z   17       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:42:56Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:42:56Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T15:42:56Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T15:42:58Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T15:43:38Z   20       default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:43:45Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:43:45Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T15:43:45Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T15:43:46Z   1        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.28:4000/readyz": dial tcp 10.42.0.28:4000: connect: connection refused
+2026-12-07T15:44:26Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T15:44:31Z   3        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:44:33Z   4        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.21:4000/readyz": dial tcp 10.42.1.21:4000: connect: connection refused
+2026-12-07T15:44:35Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:44:35Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T15:44:35Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T15:44:37Z   3        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.22:4000/readyz": dial tcp 10.42.1.22:4000: connect: connection refused
+2026-12-07T15:44:40Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T15:45:00Z   10       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:45:02Z   2        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.27:4000/readyz": dial tcp 10.42.0.27:4000: connect: connection refused
+2026-12-07T15:45:03Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T15:45:03Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:45:03Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T15:45:04Z   1        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.29:4000/readyz": dial tcp 10.42.0.29:4000: connect: connection refused
+2026-12-07T15:45:05Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T15:45:43Z   20       default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:45:53Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:45:53Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T15:45:53Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T15:45:54Z   2        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.30:4000/readyz": dial tcp 10.42.0.30:4000: connect: connection refused
+2026-12-07T15:46:33Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T15:47:07Z   18       default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:48:36Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:48:36Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T15:48:36Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T15:48:38Z   3        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.23:4000/readyz": dial tcp 10.42.1.23:4000: connect: connection refused
+2026-12-07T15:48:41Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T15:49:19Z   20       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:49:38Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T15:49:38Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T15:49:38Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:49:40Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T15:50:55Z   38       default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:51:07Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T15:51:07Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:51:07Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T15:51:41Z   1        default       ReplicaSet            grace-operator-695fdc745          SuccessfulCreate                  Created pod: grace-operator-695fdc745-c76lm
+2026-12-07T15:51:41Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T15:51:41Z   1        default       Pod                   grace-operator-695fdc745-hwnzf    Killing                           Stopping container operator
+2026-12-07T15:51:42Z   1        default       Pod                   grace-operator-695fdc745-c76lm    Started                           Started container operator
+2026-12-07T15:51:42Z   1        default       Pod                   grace-operator-695fdc745-c76lm    Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:51:42Z   1        default       Pod                   grace-operator-695fdc745-c76lm    Created                           Created container: operator
+2026-12-07T15:52:00Z   10       default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:52:03Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T15:52:03Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T15:52:03Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:52:08Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T15:52:31Z   12       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:52:33Z   2        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.31:4000/readyz": dial tcp 10.42.0.31:4000: connect: connection refused
+2026-12-07T15:52:35Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T15:52:35Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:52:35Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T15:52:36Z   2        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.33:4000/readyz": dial tcp 10.42.0.33:4000: connect: connection refused
+2026-12-07T15:52:38Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T15:53:15Z   19       default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:53:17Z   2        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.32:4000/readyz": dial tcp 10.42.0.32:4000: connect: connection refused
+2026-12-07T15:53:19Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:53:19Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T15:53:19Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T15:53:19Z   1        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.34:4000/readyz": dial tcp 10.42.0.34:4000: connect: connection refused
+2026-12-07T15:54:13Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T15:54:30Z   9        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:54:32Z   4        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.25:4000/readyz": dial tcp 10.42.1.25:4000: connect: connection refused
+2026-12-07T15:54:35Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T15:54:35Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:54:35Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T15:54:37Z   3        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.26:4000/readyz": dial tcp 10.42.1.26:4000: connect: connection refused
+2026-12-07T15:54:40Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T15:55:05Z   13       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:55:07Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T15:55:07Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T15:55:07Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:55:09Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T15:55:49Z   20       default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:55:52Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T15:55:52Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T15:55:52Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:55:53Z   1        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.36:4000/readyz": dial tcp 10.42.0.36:4000: connect: connection refused
+2026-12-07T15:56:29Z   1        default       Pod                   grace-operator-695fdc745-q6j6m    Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:56:29Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T15:56:29Z   1        default       ReplicaSet            grace-operator-695fdc745          SuccessfulCreate                  Created pod: grace-operator-695fdc745-q6j6m
+2026-12-07T15:56:29Z   1        kube-system   ReplicaSet            coredns-645bdb8675                SuccessfulCreate                  Created pod: coredns-645bdb8675-rh4tr
+2026-12-07T15:56:29Z   1        kube-system   Pod                   coredns-645bdb8675-x6jmk          Killing                           Stopping container coredns
+2026-12-07T15:56:29Z   1        default       Pod                   grace-operator-695fdc745-c76lm    Killing                           Stopping container operator
+2026-12-07T15:56:29Z   1        default       Pod                   grace-operator-695fdc745-q6j6m    Created                           Created container: operator
+2026-12-07T15:56:29Z   1        default       Pod                   grace-operator-695fdc745-q6j6m    Started                           Started container operator
+2026-12-07T15:56:35Z   2        default       Node                  thinkpad                          NodeNotSchedulable                Node thinkpad status is now: NodeNotSchedulable
+2026-12-07T15:56:57Z   15       default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:57:00Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:57:00Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T15:57:00Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T15:57:01Z   1        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.38:4000/readyz": dial tcp 10.42.0.38:4000: connect: connection refused
+2026-12-07T15:57:06Z   2        default       Node                  thinkpad                          NodeSchedulable                   Node thinkpad status is now: NodeSchedulable
+2026-12-07T15:57:09Z   1        kube-system   Pod                   coredns-645bdb8675-rh4tr          Started                           Started container coredns
+2026-12-07T15:57:09Z   1        kube-system   Pod                   coredns-645bdb8675-rh4tr          Created                           Created container: coredns
+2026-12-07T15:57:09Z   1        kube-system   Pod                   coredns-645bdb8675-rh4tr          Pulled                            Container image "rancher/mirrored-coredns-coredns:1.12.1" already present on machine
+2026-12-07T15:57:21Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T15:57:23Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:57:23Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T15:57:23Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T15:57:28Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T15:57:55Z   14       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:57:57Z   2        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.35:4000/readyz": dial tcp 10.42.0.35:4000: connect: connection refused
+2026-12-07T15:57:58Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:57:58Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T15:57:58Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T15:58:00Z   3        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.29:4000/readyz": dial tcp 10.42.1.29:4000: connect: connection refused
+2026-12-07T15:58:03Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T15:58:20Z   9        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T15:58:22Z   1        kube-system   ReplicaSet            coredns-645bdb8675                SuccessfulCreate                  Created pod: coredns-645bdb8675-v85r7
+2026-12-07T15:58:22Z   1        default       Pod                   grace-operator-695fdc745-q6j6m    Killing                           Stopping container operator
+2026-12-07T15:58:22Z   1        default       ReplicaSet            grace-operator-695fdc745          SuccessfulCreate                  Created pod: grace-operator-695fdc745-fc45b
+2026-12-07T15:58:22Z   1        kube-system   Pod                   coredns-645bdb8675-pz5nf          Killing                           Stopping container coredns
+2026-12-07T15:58:23Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:58:23Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T15:58:23Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T15:58:23Z   1        default       Pod                   grace-operator-695fdc745-fc45b    Started                           Started container operator
+2026-12-07T15:58:23Z   1        default       Pod                   grace-operator-695fdc745-fc45b    Created                           Created container: operator
+2026-12-07T15:58:23Z   1        default       Pod                   grace-operator-695fdc745-fc45b    Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T15:58:26Z   4        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.30:4000/readyz": dial tcp 10.42.1.30:4000: connect: connection refused
+2026-12-07T15:58:27Z   1        kube-system   Pod                   coredns-645bdb8675-v85r7          Pulled                            Container image "rancher/mirrored-coredns-coredns:1.12.1" already present on machine
+2026-12-07T15:58:27Z   1        kube-system   Pod                   coredns-645bdb8675-v85r7          Started                           Started container coredns
+2026-12-07T15:58:27Z   1        kube-system   Pod                   coredns-645bdb8675-v85r7          Created                           Created container: coredns
+2026-12-07T16:00:21Z   1        default       ReplicaSet            grace-operator-788dcbbf98         SuccessfulCreate                  Created pod: grace-operator-788dcbbf98-nlzwv
+2026-12-07T16:00:21Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled up replica set grace-operator-788dcbbf98 to 1
+2026-12-07T16:00:22Z   1        default       Pod                   grace-operator-788dcbbf98-nlzwv   Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:00:22Z   1        default       Pod                   grace-operator-695fdc745-fc45b    Killing                           Stopping container operator
+2026-12-07T16:00:22Z   1        default       Pod                   grace-operator-788dcbbf98-nlzwv   Created                           Created container: operator
+2026-12-07T16:00:22Z   1        default       ReplicaSet            grace-operator-695fdc745          SuccessfulDelete                  Deleted pod: grace-operator-695fdc745-fc45b
+2026-12-07T16:00:22Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled down replica set grace-operator-695fdc745 to 0 from 1
+2026-12-07T16:00:22Z   1        default       Pod                   grace-operator-788dcbbf98-nlzwv   Started                           Started container operator
+2026-12-07T16:00:51Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T16:01:05Z   7        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:01:07Z   4        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.28:4000/readyz": dial tcp 10.42.1.28:4000: connect: connection refused
+2026-12-07T16:01:09Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T16:01:09Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T16:01:09Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:01:11Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T16:01:36Z   13       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:01:39Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:01:39Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T16:01:39Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T16:01:39Z   1        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.41:4000/readyz": dial tcp 10.42.0.41:4000: connect: connection refused
+2026-12-07T16:01:42Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T16:02:16Z   17       default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:02:29Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T16:02:29Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T16:02:29Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:02:30Z   3        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.33:4000/readyz": dial tcp 10.42.1.33:4000: connect: connection refused
+2026-12-07T16:02:53Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled up replica set grace-operator-57648667c to 1
+2026-12-07T16:02:53Z   1        default       ReplicaSet            grace-operator-57648667c          SuccessfulCreate                  Created pod: grace-operator-57648667c-ttm4z
+2026-12-07T16:02:54Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled down replica set grace-operator-788dcbbf98 to 0 from 1
+2026-12-07T16:02:54Z   1        default       ReplicaSet            grace-operator-788dcbbf98         SuccessfulDelete                  Deleted pod: grace-operator-788dcbbf98-nlzwv
+2026-12-07T16:02:54Z   1        default       Pod                   grace-operator-57648667c-ttm4z    Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:02:54Z   1        default       Pod                   grace-operator-57648667c-ttm4z    Created                           Created container: operator
+2026-12-07T16:02:54Z   1        default       Pod                   grace-operator-788dcbbf98-nlzwv   Killing                           Stopping container operator
+2026-12-07T16:02:54Z   1        default       Pod                   grace-operator-57648667c-ttm4z    Started                           Started container operator
+2026-12-07T16:03:34Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T16:03:49Z   8        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:03:51Z   3        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.40:4000/readyz": dial tcp 10.42.0.40:4000: connect: connection refused
+2026-12-07T16:03:53Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T16:03:53Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:03:53Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T16:03:55Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T16:04:28Z   17       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:04:31Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T16:04:31Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:04:31Z   1        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.43:4000/readyz": dial tcp 10.42.0.43:4000: connect: connection refused
+2026-12-07T16:04:31Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T16:04:34Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T16:05:08Z   18       default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:05:28Z   9        default       StatefulSet           grace                             SuccessfulCreate                  create Pod grace-0 in StatefulSet grace successful
+2026-12-07T16:05:29Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:05:29Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T16:05:29Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T16:05:31Z   3        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.35:4000/readyz": dial tcp 10.42.1.35:4000: connect: connection refused
+2026-12-07T16:06:04Z   1        default       ReplicaSet            grace-operator-679596849c         SuccessfulCreate                  Created pod: grace-operator-679596849c-bn4gd
+2026-12-07T16:06:04Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled up replica set grace-operator-679596849c to 1
+2026-12-07T16:06:05Z   1        default       Pod                   grace-operator-679596849c-bn4gd   Created                           Created container: operator
+2026-12-07T16:06:05Z   1        default       Pod                   grace-operator-679596849c-bn4gd   Started                           Started container operator
+2026-12-07T16:06:05Z   1        default       Pod                   grace-operator-679596849c-bn4gd   Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:06:06Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled down replica set grace-operator-57648667c to 0 from 1
+2026-12-07T16:06:06Z   1        default       Pod                   grace-operator-57648667c-ttm4z    Killing                           Stopping container operator
+2026-12-07T16:06:06Z   1        default       ReplicaSet            grace-operator-57648667c          SuccessfulDelete                  Deleted pod: grace-operator-57648667c-ttm4z
+2026-12-07T16:07:25Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T16:07:47Z   11       default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:07:49Z   2        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.42:4000/readyz": dial tcp 10.42.0.42:4000: connect: connection refused
+2026-12-07T16:07:51Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T16:07:51Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:07:51Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T16:07:58Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T16:08:25Z   14       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:08:27Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T16:08:27Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:08:27Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T16:08:28Z   1        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.45:4000/readyz": dial tcp 10.42.0.45:4000: connect: connection refused
+2026-12-07T16:08:33Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T16:09:07Z   18       default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:09:36Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:09:36Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T16:09:36Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T16:10:05Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T16:10:06Z   5        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.37:4000/readyz": dial tcp 10.42.1.37:4000: connect: connection refused
+2026-12-07T16:10:07Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:10:07Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T16:10:07Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T16:10:08Z   1        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.46:4000/readyz": dial tcp 10.42.0.46:4000: connect: connection refused
+2026-12-07T16:10:14Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled down replica set grace-operator-858b9db8c4 to 0 from 1
+2026-12-07T16:10:14Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled up replica set grace-operator-858b9db8c4 to 1
+2026-12-07T16:10:14Z   1        default       ReplicaSet            grace-operator-68cd48b6bb         SuccessfulCreate                  Created pod: grace-operator-68cd48b6bb-spzvd
+2026-12-07T16:10:14Z   1        default       ReplicaSet            grace-operator-858b9db8c4         SuccessfulCreate                  Created pod: grace-operator-858b9db8c4-248gb
+2026-12-07T16:10:14Z   1        default       ReplicaSet            grace-operator-858b9db8c4         SuccessfulDelete                  Deleted pod: grace-operator-858b9db8c4-248gb
+2026-12-07T16:10:15Z   1        default       Pod                   grace-operator-68cd48b6bb-spzvd   Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:10:15Z   1        default       Pod                   grace-operator-68cd48b6bb-spzvd   Started                           Started container operator
+2026-12-07T16:10:15Z   1        default       Pod                   grace-operator-68cd48b6bb-spzvd   Created                           Created container: operator
+2026-12-07T16:10:15Z   1        default       ReplicaSet            grace-operator-679596849c         SuccessfulDelete                  Deleted pod: grace-operator-679596849c-bn4gd
+2026-12-07T16:10:15Z   1        default       Pod                   grace-operator-679596849c-bn4gd   Killing                           Stopping container operator
+2026-12-07T16:10:46Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T16:10:59Z   7        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:11:01Z   2        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.44:4000/readyz": dial tcp 10.42.0.44:4000: connect: connection refused
+2026-12-07T16:11:03Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:11:03Z   12       default       StatefulSet           grace                             SuccessfulCreate                  create Pod grace-2 in StatefulSet grace successful
+2026-12-07T16:11:03Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T16:11:03Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T16:11:08Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T16:11:10Z   1        kube-system   ReplicaSet            coredns-645bdb8675                SuccessfulCreate                  Created pod: coredns-645bdb8675-vsgq7
+2026-12-07T16:11:10Z   1        kube-system   Pod                   coredns-645bdb8675-v85r7          Killing                           Stopping container coredns
+2026-12-07T16:11:37Z   15       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:11:40Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T16:11:40Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:11:40Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T16:11:42Z   3        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.40:4000/readyz": dial tcp 10.42.1.40:4000: connect: connection refused
+2026-12-07T16:11:45Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T16:12:23Z   20       default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:12:49Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T16:12:49Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T16:12:49Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:12:51Z   3        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.41:4000/readyz": dial tcp 10.42.1.41:4000: connect: connection refused
+2026-12-07T16:12:57Z   1        kube-system   Pod                   coredns-645bdb8675-vsgq7          Pulled                            Container image "rancher/mirrored-coredns-coredns:1.12.1" already present on machine
+2026-12-07T16:12:57Z   1        kube-system   Pod                   coredns-645bdb8675-vsgq7          Created                           Created container: coredns
+2026-12-07T16:12:57Z   1        kube-system   Pod                   coredns-645bdb8675-vsgq7          Started                           Started container coredns
+2026-12-07T16:13:11Z   1        default       Pod                   grace-operator-588556bbb4-k4zlz   Started                           Started container operator
+2026-12-07T16:13:11Z   1        default       Pod                   grace-operator-588556bbb4-k4zlz   Created                           Created container: operator
+2026-12-07T16:13:11Z   1        default       Pod                   grace-operator-588556bbb4-k4zlz   Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:13:11Z   1        default       ReplicaSet            grace-operator-f9495b665          SuccessfulCreate                  Created pod: grace-operator-f9495b665-98fjd
+2026-12-07T16:13:11Z   1        default       ReplicaSet            grace-operator-588556bbb4         SuccessfulCreate                  Created pod: grace-operator-588556bbb4-k4zlz
+2026-12-07T16:13:11Z   1        default       ReplicaSet            grace-operator-588556bbb4         SuccessfulDelete                  Deleted pod: grace-operator-588556bbb4-k4zlz
+2026-12-07T16:13:12Z   1        default       Pod                   grace-operator-f9495b665-98fjd    Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:13:12Z   1        default       Pod                   grace-operator-f9495b665-98fjd    Created                           Created container: operator
+2026-12-07T16:13:12Z   1        default       Pod                   grace-operator-f9495b665-98fjd    Started                           Started container operator
+2026-12-07T16:13:12Z   1        default       Pod                   grace-operator-588556bbb4-k4zlz   Killing                           Stopping container operator
+2026-12-07T16:13:12Z   1        default       Pod                   grace-operator-68cd48b6bb-spzvd   Killing                           Stopping container operator
+2026-12-07T16:13:12Z   1        default       ReplicaSet            grace-operator-68cd48b6bb         SuccessfulDelete                  Deleted pod: grace-operator-68cd48b6bb-spzvd
+2026-12-07T16:13:13Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T16:13:15Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T16:13:15Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T16:13:15Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:13:16Z   1        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.49:4000/readyz": dial tcp 10.42.0.49:4000: connect: connection refused
+2026-12-07T16:13:22Z   1        default       ReplicaSet            grace-operator-68cd48b6bb         SuccessfulCreate                  Created pod: grace-operator-68cd48b6bb-w8jhl
+2026-12-07T16:13:22Z   1        default       ReplicaSet            grace-operator-68cd48b6bb         SuccessfulDelete                  Deleted pod: grace-operator-68cd48b6bb-w8jhl
+2026-12-07T16:13:22Z   1        default       Pod                   grace-operator-6c9744f856-pdm8r   Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:13:22Z   1        default       Pod                   grace-operator-6c9744f856-pdm8r   Created                           Created container: operator
+2026-12-07T16:13:22Z   1        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled down replica set grace-operator-68cd48b6bb to 0 from 1
+2026-12-07T16:13:22Z   2        default       Deployment            grace-operator                    ScalingReplicaSet                 Scaled up replica set grace-operator-68cd48b6bb to 1 from 0
+2026-12-07T16:13:22Z   1        default       ReplicaSet            grace-operator-6c9744f856         SuccessfulCreate                  Created pod: grace-operator-6c9744f856-pdm8r
+2026-12-07T16:13:23Z   1        default       ReplicaSet            grace-operator-f9495b665          SuccessfulDelete                  Deleted pod: grace-operator-f9495b665-98fjd
+2026-12-07T16:13:23Z   1        default       Pod                   grace-operator-f9495b665-98fjd    Killing                           Stopping container operator
+2026-12-07T16:13:23Z   1        default       Pod                   grace-operator-6c9744f856-pdm8r   Started                           Started container operator
+2026-12-07T16:14:48Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T16:15:11Z   12       default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:15:13Z   4        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.39:4000/readyz": dial tcp 10.42.1.39:4000: connect: connection refused
+2026-12-07T16:15:15Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:15:15Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T16:15:15Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T16:15:16Z   1        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.0.50:4000/readyz": dial tcp 10.42.0.50:4000: connect: connection refused
+2026-12-07T16:15:23Z   1        default       Pod                   grace-1                           Killing                           Stopping container grace
+2026-12-07T16:15:28Z   1        kube-system   Pod                   coredns-645bdb8675-vsgq7          Killing                           Stopping container coredns
+2026-12-07T16:15:28Z   1        kube-system   ReplicaSet            coredns-645bdb8675                SuccessfulCreate                  Created pod: coredns-645bdb8675-bxm5m
+2026-12-07T16:15:34Z   4        default       Node                  envy                              NodeNotSchedulable                Node envy status is now: NodeNotSchedulable
+2026-12-07T16:15:58Z   18       default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:16:39Z   12       default       StatefulSet           grace                             SuccessfulCreate                  create Pod grace-1 in StatefulSet grace successful
+2026-12-07T16:16:41Z   1        default       Pod                   grace-1                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:16:41Z   1        default       Pod                   grace-1                           Created                           Created container: grace
+2026-12-07T16:16:41Z   1        default       Pod                   grace-1                           Started                           Started container grace
+2026-12-07T16:16:44Z   4        default       Pod                   grace-1                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.44:4000/readyz": dial tcp 10.42.1.44:4000: connect: connection refused
+2026-12-07T16:16:49Z   1        default       Pod                   grace-0                           Killing                           Stopping container grace
+2026-12-07T16:18:17Z   45       default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:18:22Z   1        default       Pod                   grace-0                           Started                           Started container grace
+2026-12-07T16:18:22Z   1        default       Pod                   grace-0                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:18:22Z   1        default       Pod                   grace-0                           Created                           Created container: grace
+2026-12-07T16:18:26Z   4        default       Pod                   grace-0                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.45:4000/readyz": dial tcp 10.42.1.45:4000: connect: connection refused
+2026-12-07T16:18:28Z   1        default       Pod                   grace-2                           Killing                           Stopping container grace
+2026-12-07T16:19:07Z   20       default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-07T16:19:47Z   1        default       Pod                   grace-2                           Started                           Started container grace
+2026-12-07T16:19:47Z   1        default       Pod                   grace-2                           Created                           Created container: grace
+2026-12-07T16:19:47Z   1        default       Pod                   grace-2                           Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:19:51Z   3        default       Pod                   grace-2                           Unhealthy                         Readiness probe failed: Get "http://10.42.1.46:4000/readyz": dial tcp 10.42.1.46:4000: connect: connection refused
+2026-12-07T16:20:00Z   1        kube-system   Pod                   coredns-645bdb8675-bxm5m          Created                           Created container: coredns
+2026-12-07T16:20:00Z   1        kube-system   Pod                   coredns-645bdb8675-bxm5m          Pulled                            Container image "rancher/mirrored-coredns-coredns:1.12.1" already present on machine
+2026-12-07T16:20:00Z   1        kube-system   Pod                   coredns-645bdb8675-bxm5m          Started                           Started container coredns
+2026-12-07T16:20:09Z   4        default       Node                  envy                              NodeSchedulable                   Node envy status is now: NodeSchedulable
+2026-12-07T16:20:16Z   1        default       ReplicaSet            grace-operator-789c4fbb9d         SuccessfulCreate                  Created pod: grace-operator-789c4fbb9d-nn46q
+2026-12-07T16:20:17Z   1        default       Pod                   grace-operator-789c4fbb9d-nn46q   Pulled                            Container image "grace:v2" already present on machine
+2026-12-07T16:20:17Z   1        default       Pod                   grace-operator-789c4fbb9d-nn46q   Created                           Created container: operator
+2026-12-07T16:20:17Z   1        default       Pod                   grace-operator-789c4fbb9d-nn46q   Started                           Started container operator
+2026-12-07T16:20:18Z   9        default       Deployment            grace-operator                    ScalingReplicaSet                 (combined from similar events): Scaled down replica set grace-operator-6c9744f856 to 0 from 1
+2026-12-07T16:20:18Z   1        default       ReplicaSet            grace-operator-6c9744f856         SuccessfulDelete                  Deleted pod: grace-operator-6c9744f856-pdm8r
+2026-12-07T16:20:18Z   1        default       Pod                   grace-operator-6c9744f856-pdm8r   Killing                           Stopping container operator

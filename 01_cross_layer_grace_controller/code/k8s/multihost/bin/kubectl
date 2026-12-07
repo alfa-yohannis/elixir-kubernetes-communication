@@ -1,0 +1,11 @@
+#!/bin/sh
+# kubectl of the cluster's minor version (1.30) for the scripts of code/k8s/multihost, which put this
+# directory first in PATH. Uses the copy of the Envy's kubectl v1.30.0 (the one the kind traces used) in
+# ~/grace-mh/bin when present, otherwise the kubectl built into k3s. The laptop's /usr/local/bin/kubectl
+# is v1.35, outside kubectl's supported skew of one minor version.
+. "$(dirname "$0")/../mh.env"
+k="$HOME/$STAGE_DIR/bin/kubectl"
+[ -x "$k" ] && exec "$k" "$@"
+[ -x /usr/local/bin/k3s ] && exec /usr/local/bin/k3s kubectl "$@"
+echo "kubectl wrapper: neither $k nor /usr/local/bin/k3s exists" >&2
+exit 127

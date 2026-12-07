@@ -1,0 +1,4 @@
+this node primary@192.168.43.209 on HP-ENVY; peers [:"surv@192.168.43.241", :"cclient@192.168.43.209"]
+survivor host: {:ok, ~c"ThinkPadL13"}
+calib quiet: 29976 ms, 33.4/s, lost 0 | traffic 1000000 B every 300 ms: 117979 ms, 8.5/s, lost 0 | slowdown 3.94x
+DONE twohost

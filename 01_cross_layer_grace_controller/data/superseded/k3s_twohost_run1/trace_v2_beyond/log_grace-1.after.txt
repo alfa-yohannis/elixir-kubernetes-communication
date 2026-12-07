@@ -1,0 +1,12 @@
+2026-12-07T22:26:17.250608649+07:00 
+2026-12-07T22:26:17.250668584+07:00 15:26:17.250 [info] [libcluster:k8s] connected to :"grace@10.42.0.9"
+2026-12-07T22:26:17.305928367+07:00 
+2026-12-07T22:26:17.305965041+07:00 15:26:17.305 [info] [libcluster:k8s] connected to :"grace@10.42.0.10"
+2026-12-07T22:26:17.306346359+07:00 
+2026-12-07T22:26:17.306360646+07:00 15:26:17.305 [info] Starting Horde.RegistryImpl with name GraceConvergence.Registry
+2026-12-07T22:26:17.315045318+07:00 
+2026-12-07T22:26:17.315099940+07:00 15:26:17.314 [info] Running GraceConvergence.ProbeHTTP with Bandit 1.12.0 at 0.0.0.0:4000 (http)
+2026-12-07T22:27:49.360308450+07:00 
+2026-12-07T22:27:49.360342932+07:00 15:27:49.359 [warning] 'global' at node :"grace@10.42.1.8" requested disconnect from node :"grace@10.42.0.9" in order to prevent overlapping partitions
+2026-12-07T22:27:59.231207795+07:00 
+2026-12-07T22:27:59.231266297+07:00 15:27:59.230 [debug] {:"grace@10.42.1.8", 1796657177307249}: falling back to sending entire crdt

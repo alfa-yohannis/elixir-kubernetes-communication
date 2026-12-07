@@ -1,0 +1,79 @@
+Change to code/k8s/trace_conditions.sh for clusters other than kind (code/k8s/multihost).
+Three optional settings replace the two `docker exec grace2-control-plane ...` uses: OBSERVER_KUBECTL
+(the undelayed kubectl of the recorder and the trace driver's polling) and NETEM_ON / NETEM_OFF /
+NETEM_SHOW (the control-plane delay). Unset, the script runs as before on kind; conditions.txt then
+logs the whole observer command (observer=docker,exec,grace2-control-plane,...) instead of its first
+word. Apply from the project root:   patch -p1 < code/k8s/multihost/patches/trace_conditions.sh.patch
+Undo:                                 patch -p1 -R < code/k8s/multihost/patches/trace_conditions.sh.patch
+
+--- a/code/k8s/trace_conditions.sh
++++ b/code/k8s/trace_conditions.sh
+@@ -20,6 +20,10 @@
+ # coordinator, the kubelets, the drain and `kubectl exec` do get it. Live workers are counted before and
+ # after, and the latency of one kubectl call from this host is sampled without and with the delay.
+ #   OUT=data/trace_cond_combined DELAY_MS=300 RATE_AFTER=5 DRAIN_DURING=1 bash code/k8s/trace_conditions.sh
++# On a cluster that is not kind, three settings replace the `docker exec` into the control-plane node
++# (code/k8s/multihost/ sets them for the two-machine k3s cluster); unset, the script does as above:
++#   OBSERVER_KUBECTL="kubectl --kubeconfig FILE"   a kubectl whose path to the API server is not delayed
++#   NETEM_ON="CMD" NETEM_OFF="CMD" NETEM_SHOW="CMD"  apply (CMD DELAY_MS), remove and print the delay
+ set -uo pipefail
+ export PATH="$HOME/.local/bin:$PATH"
+ HERE="$(cd "$(dirname "$0")/../.." && pwd)"
+@@ -41,7 +45,11 @@
+ IO.puts("LIVE total=#{Enum.sum(cs)} nodes=#{length(ns)} per=#{inspect(cs)}")' | grep '^LIVE' || echo "LIVE unavailable"
+ }
+ # kubectl inside the control-plane node reaches the API server over localhost, past the netem delay
+-KQ=(docker exec "$CP" kubectl --kubeconfig /etc/kubernetes/admin.conf)
++if [ -n "${OBSERVER_KUBECTL:-}" ]; then
++  read -r -a KQ <<< "$OBSERVER_KUBECTL"
++else
++  KQ=(docker exec "$CP" kubectl --kubeconfig /etc/kubernetes/admin.conf)
++fi
+ "${KQ[@]}" get --raw /readyz > /dev/null 2>&1 || KQ=(kubectl)
+ kq() { "${KQ[@]}" "$@"; }
+ pods_state() { # name|uid|revision|ready|deletionTimestamp|node, one line per application pod
+@@ -54,7 +62,19 @@
+   done
+   printf '%s\n' "${xs[@]}" | sort -n | sed -n 4p
+ }
+-netem_off() { docker exec "$CP" tc qdisc del dev eth0 root 2> /dev/null || true; }
++run_hook() { local c; read -r -a c <<< "$1"; shift; "${c[@]}" "$@"; } # runs NETEM_ON/NETEM_OFF/NETEM_SHOW
++netem_on() {
++  if [ -n "${NETEM_ON:-}" ]; then run_hook "$NETEM_ON" "$1"
++  else docker exec "$CP" tc qdisc replace dev eth0 root netem delay "${1}ms"; fi
++}
++netem_off() {
++  if [ -n "${NETEM_OFF:-}" ]; then run_hook "$NETEM_OFF" 2> /dev/null || true
++  else docker exec "$CP" tc qdisc del dev eth0 root 2> /dev/null || true; fi
++}
++netem_show() {
++  if [ -n "${NETEM_SHOW:-}" ]; then run_hook "$NETEM_SHOW"
++  else docker exec "$CP" tc qdisc show dev eth0; fi
++}
+ DRAINED=""
+ AFFINITY=0
+ cleanup() {
+@@ -67,7 +87,7 @@
+ trap cleanup EXIT
+ netem_off
+ echo "conditions: delay_ms=$DELAY_MS rate=$RATE rate_after=${RATE_AFTER:-none} drain_during=$DRAIN_DURING" \
+-     "backlogs=${BL[*]} observer=${KQ[0]}" | tee "$OUT/conditions.txt"
++     "backlogs=${BL[*]} observer=$(IFS=,; echo "${KQ[*]}")" | tee "$OUT/conditions.txt"
+ 
+ echo "== 0. fresh coordinator, pods Ready ($(date -Is))"
+ if [ "$DRAIN_DURING" = 1 ]; then
+@@ -121,12 +141,12 @@
+ echo "kubectl_ms_without_delay=$(kubectl_ms)" | tee "$OUT/api_latency.txt"
+ echo "coordinator_pass_ms_without_delay=$(pass_ms)" | tee -a "$OUT/api_latency.txt"
+ if [ "$DELAY_MS" -gt 0 ]; then
+-  docker exec "$CP" tc qdisc replace dev eth0 root netem delay "${DELAY_MS}ms" || { echo "netem failed"; exit 1; }
++  netem_on "$DELAY_MS" || { echo "netem failed"; exit 1; }
+   sleep 2
+   echo "kubectl_ms_with_delay=$(kubectl_ms)" | tee -a "$OUT/api_latency.txt"
+   echo "coordinator_pass_ms_with_delay=$(pass_ms)" | tee -a "$OUT/api_latency.txt"
+ fi
+-docker exec "$CP" tc qdisc show dev eth0 >> "$OUT/api_latency.txt" 2>&1
++netem_show >> "$OUT/api_latency.txt" 2>&1
+ 
+ echo "== 2. template change -> coordinator-driven rollout ($(date -Is))"
+ REV0=$(kq get sts grace -o jsonpath='{.status.updateRevision}')

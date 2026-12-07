@@ -5,8 +5,8 @@ import Config
 # which the kubelet enforces; :hook_cap only bounds a drain nothing else would stop.
 config :grace_convergence, grace_policy: :until_done, hook_cap: 600
 
-# In Kubernetes, form the cluster from the headless service via the Kubernetes strategy.
-# (Requires RBAC for the pod to list endpoints; see ../k8s/.)
+# In Kubernetes, form the cluster via libcluster's Kubernetes strategy, which lists the pods labelled
+# app=grace through the API server. (Requires RBAC for the pod to list pods; see ../k8s/rbac.yaml.)
 config :grace_convergence, :topologies,
   k8s: [
     strategy: Cluster.Strategy.Kubernetes,

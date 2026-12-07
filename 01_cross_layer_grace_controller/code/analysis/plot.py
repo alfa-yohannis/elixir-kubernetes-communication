@@ -111,7 +111,7 @@ def rollout_fig(rs):
                 ha="center", va="bottom", fontsize=8,
                 color=("#C0504D" if l else "#1F3B73"))
     ax.set_ylabel("end-to-end rollout time (s)")
-    ax.set_title("Rolling-update time, 3 pods (A)")
+    ax.set_title("Rolling-update time, 3 pods")
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
     save(fig, "eval_rollout.pdf")
@@ -132,7 +132,7 @@ def sensitivity_fig(rs):
         ax.set_xlabel(xlab, fontsize=9)
         ax.set_ylabel("grace (s)", fontsize=9)
         ax.grid(alpha=0.3)
-    fig.suptitle("Grace sensitivity (D)", fontsize=11)
+    fig.suptitle("Grace sensitivity", fontsize=11)
     fig.tight_layout()
     save(fig, "eval_sensitivity.pdf")
 
@@ -164,11 +164,12 @@ def invariant_fig(rs):
             if lossy:
                 ax.scatter([x], [g], s=140, facecolors="none", edgecolors="#C0504D",
                            linewidths=2.2, zorder=5)
-    ax.annotate("fixed 300 s: safe but $\\approx$6--7$\\times$ over-provisioned (off-chart)",
-                xy=(hi, hi * 1.05), xytext=(hi * 0.30, hi * 1.02), fontsize=8, color="#5F7530",
-                arrowprops=dict(arrowstyle="->", color="#5F7530"))
+    # The fixed 300 s grace lies far above the plotted range, so it gets a legend entry only.
+    ax.plot([], [], ls="none", marker=MARK.get("static300", "s"),
+            color=COLORS.get("static300", "#5F7530"),
+            label="fixed 300 s (off-chart): 7.5 to 30$\\times$ the need")
     ax.set_xlim(0, hi * 1.12)
-    ax.set_ylim(0, hi * 1.18)
+    ax.set_ylim(0, hi * 1.3)  # headroom for the legend above the data
     ax.set_xlabel("handoff need  $|H|/\\rho$  (s)")
     ax.set_ylabel("granted grace  $g$  (s)")
     ax.set_title("Invariant validation: grace vs. required handoff (RQ1)")

@@ -1,0 +1,4 @@
+NAME      READY   STATUS    RESTARTS   AGE    IP           NODE       NOMINATED NODE   READINESS GATES
+grace-0   1/1     Running   0          30s    10.42.0.36   envy       <none>           <none>
+grace-1   1/1     Running   0          75s    10.42.0.35   envy       <none>           <none>
+grace-2   1/1     Running   0          108s   10.42.1.26   thinkpad   <none>           <none>

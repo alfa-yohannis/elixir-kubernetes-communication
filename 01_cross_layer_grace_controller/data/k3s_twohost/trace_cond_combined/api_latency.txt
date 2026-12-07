@@ -1,0 +1,11 @@
+kubectl_ms_without_delay=159
+coordinator_pass_ms_without_delay=747.2
+kubectl_ms_with_delay=1072
+coordinator_pass_ms_with_delay=2654.4
+qdisc prio 1: root refcnt 2 bands 4 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1
+qdisc netem 40: parent 1:4 limit 10000 delay 300ms
+filter protocol ip pref 1 u32 chain 0 
+filter protocol ip pref 1 u32 chain 0 fh 800: ht divisor 1 
+filter protocol ip pref 1 u32 chain 0 fh 800::800 order 2048 key ht 800 bkt 0 *flowid 1:4 not_in_hw 
+  match c0a82bf1/ffffffff at 16
+  match 192b0000/ffff0000 at 20

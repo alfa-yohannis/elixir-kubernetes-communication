@@ -1,0 +1,17 @@
+run,pod,uid,revision,by,delete_s,backlog_decide,basis,rate_used,g_decide,grace_applied,hook_backlog,handed_off,unplaced,hook_s,exit_after_s,exit,reason,censored,measured_rate
+trace_cond_delay0,grace-2,3c821efe,old,coordinator,0.59,150,no_history,none,120,120,150,150,0,15.23,,,,false,8.62
+trace_cond_delay0,grace-1,a8d69e8d,old,coordinator,20.59,214,history,4.31,56,56,214,214,0,25.1,26.0,0,Completed,false,7.22
+trace_cond_delay0,grace-0,c01f6303,old,coordinator,51.59,352,history,3.61,104,104,352,352,0,43.71,45.0,0,Completed,false,7.44
+trace_cond_delay100,grace-2,70104e43,old,coordinator,1.81,150,no_history,none,120,120,150,150,0,16.81,17.0,0,Completed,false,7.73
+trace_cond_delay100,grace-1,4d7c6196,old,coordinator,22.81,233,history,3.86,66,66,233,233,0,33.26,35.0,0,Completed,false,6.52
+trace_cond_delay100,grace-0,0cd978b9,old,coordinator,61.81,339,history,3.26,110,110,339,339,0,51.19,,,,false,6.13
+trace_cond_delay300,grace-2,ae0f064c,old,coordinator,5.2,150,no_history,none,120,120,150,150,0,23.54,24.0,0,Completed,false,5.43
+trace_cond_delay300,grace-1,4aaadb1e,old,coordinator,38.2,217,history,2.71,86,86,217,217,0,26.54,,,,false,7.58
+trace_cond_delay300,grace-0,cbf5c14e,old,coordinator,73.2,334,history,3.79,94,94,334,334,0,58.56,60.0,0,Completed,false,5.26
+trace_cond_drain,grace-2,f23e5df5,old,coordinator,2.23,150,no_history,none,120,120,150,150,0,15.17,16.0,0,Completed,false,8.33
+trace_cond_drain,grace-1,df251aef,old,coordinator,24.23,222,history,4.17,59,59,222,222,0,29.71,31.0,0,Completed,false,6.73
+trace_cond_drain,grace-0,794ac3be,old,drain,61.23,,,,,120,336,336,0,61.56,63.0,0,Completed,,
+trace_cond_combined,grace-2,c8ebc6f0,old,coordinator,4.38,150,no_history,none,120,120,150,150,0,24.23,26.0,0,Completed,false,5.19
+trace_cond_combined,grace-1,a3d05310,old,coordinator,40.38,220,history,2.60,91,91,220,220,0,73.02,75.0,0,Completed,false,2.84
+trace_cond_combined,grace-0,40b8fd59,old,coordinator,126.38,321,history,1.42,120,120,321,321,0,89.69,90.0,0,Completed,false,3.45
+trace_cond_combined,grace-2,0f159d9e,new,drain,225.38,,,,,120,287,287,0,75.02,76.0,0,Completed,,

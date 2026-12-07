@@ -17,14 +17,20 @@ Manuscript pada 7 Desember; slot utama kosong, jadi semua berkas diunggah ulang.
 | Berkas | Isi | Slot di Wiley |
 |---|---|---|
 | `main-document-latex.zip` | sumber LaTeX revisi (tex, bib, bbl, class, style, gambar) | Main Manuscript (LaTeX, wajib) |
-| `main-document-latex.pdf` | naskah revisi (XeLaTeX) | kalau diminta setelah zip diunggah (di submisi awal: "Main Document - LaTeX PDF") |
+| `main-document-latex.pdf` | naskah revisi (XeLaTeX) | Main Manuscript, lewat dialog "Add Files" bersama zip-nya (tercatat sebagai "Main Document - LaTeX PDF"); di dialog itu `main.tex` dipilih sebagai berkas utama |
 | `response-to-reviewers.pdf` | jawaban untuk tiap komentar editor | Author Response (wajib, maks 1 berkas) |
 | `marked-up-manuscript.pdf` | latexdiff versi submit terhadap revisi | Additional File for Review but Not for Publication |
 | `cover-letter.pdf` | cover letter revisi | Cover letter / Comments |
-| `topic-and-scope-form.docx` (juga `.doc`) | formulir baru SPE (versi 23 Nov 2026), sudah diisi di `submission/scope_form/`; keduanya dicek di LibreOffice | Submission Topic and Scope Form (wajib) |
+| `topic-and-scope-form.docx` (`.doc` cadangan, tidak diunggah) | formulir baru SPE (versi 23 Nov 2026), sudah diisi di `submission/scope_form/`; keduanya dicek di LibreOffice | Supplementary Material Not for Review. Halaman revisi tidak punya slot khusus untuk formulir ini, juga tidak di Additional Information; deskripsi slot ini menyebut berkas yang "meet regulatory or submission requirements" |
 
 Slot Figure bersifat opsional, tetapi halamannya menulis "At Revision, figures should be provided as
 separate, high-resolution files"; gambar sudah ada di dalam zip LaTeX.
+
+Setelah zip baru masuk, Wiley membuka ulang langkah Title, Abstract, Authors, dan Affiliations. Isinya
+tidak diketik: Wiley menyorot teks di PDF yang diunggah dan meminta konfirmasi. Pada 7 Desember
+sorotannya sudah benar (judul revisi, abstrak utuh tanpa judul bagian dan keywords, dua penulis, dua
+afiliasi). Short title tidak ditanyakan. Di Additional Information, kata kunci taksonominya pilihan
+Wiley; saat ditawari "Replace" dengan istilah baru, kami memilih "Keep".
 
 ### Title
 Closing the Grace Gap: Sizing Shutdown Deadlines for Stateful Clustered Applications on Kubernetes
@@ -73,7 +79,8 @@ memang sudah diperiksa.
 3. Commit ke branch `spe-revision-1` lalu push; setelah semuanya diperiksa, merge ke `main` dan push.
    Kode revisi sudah publik sejak commit `fef735c`.
 4. `build_revision.sh` jalan tanpa galat; buka semua berkas di `submission/revision1/` dan periksa sekilas.
-5. Upload di Wiley; berhenti sebelum Submit dan periksa bersama.
+5. Upload di Wiley; berhenti sebelum Submit dan periksa bersama. Tombol terakhirnya bernama
+   "Complete my revision" di halaman Final Review.
 
 ---
 

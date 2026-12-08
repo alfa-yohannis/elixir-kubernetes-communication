@@ -6,7 +6,7 @@ CSV outputs from `../code/app/harness/` (BEAM experiments) and `../code/k8s/` (c
 
 | File | Produced by | Contents |
 |---|---|---|
-| `results_runs.csv` | `harness/run.exs` | two-load matrix (Table 1): policy, need, grace, drain, lost |
+| `results_runs.csv` | `harness/run.exs` | two-load matrix (RQ1, RQ2): policy, need, grace, drain, lost |
 | `results_runs_ci.csv` | `harness/repeats.exs` | the two table loads × 4 policies × **10 repeats** (confidence intervals) |
 | `results_sweep.csv` | `harness/sweep.exs` | load sweep, need ∈ {10,25,40}s × 4 policies × 3 repeats (RQ1/RQ2 curves) |
 | `results_rollout.csv` | `harness/sweep.exs` | three-pod rolling-update time per policy (RQ2) |
